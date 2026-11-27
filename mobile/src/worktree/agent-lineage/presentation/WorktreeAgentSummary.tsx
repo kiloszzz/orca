@@ -5,6 +5,7 @@ import { colors, radii, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import { agentDotState } from '../agent-row-display'
+import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -15,28 +16,41 @@ type Props = {
   agents: RuntimeWorktreeAgentRow[]
   expanded: boolean
   unread: boolean
+  unreadCount?: number
   now: number
   onToggle: () => void
 }
 
-export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }: Props) {
+export function WorktreeAgentSummary({
+  agents,
+  expanded,
+  unread,
+  unreadCount = 0,
+  now,
+  onToggle
+}: Props) {
   useMobileColorScheme()
   const t = useMobileTranslation()
   const visibleAgents = agents.slice(0, MAX_VISIBLE_AGENTS)
   const hiddenCount = agents.length - visibleAgents.length
   const subject = `${agents.length} agents`
+  const unreadLabel =
+    unreadCount > 0
+      ? `${unreadCount} ${t('agents.list.unread', 'Unread')}`
+      : t('agents.list.unread', 'Unread')
 
   return (
     <Pressable
       style={({ pressed }) => [
         styles.summary,
         !expanded && styles.summaryCollapsed,
+        !expanded && unread && styles.summaryUnread,
         pressed && styles.summaryPressed
       ]}
       accessibilityRole="button"
       accessibilityLabel={[
         `${expanded ? 'Collapse' : 'Expand'} ${subject}`,
-        unread ? t('agents.list.unread', 'Unread') : null
+        unread ? unreadLabel : null
       ]
         .filter(Boolean)
         .join(', ')}
@@ -52,7 +66,10 @@ export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }
         <View style={styles.agentIcons}>
           {visibleAgents.map((agent) => (
             <View key={agent.paneKey} style={styles.agentStatus}>
-              <AgentStateDot state={agentDotState(agent, now)} />
+              <AgentStateDot
+                state={agentDotState(agent, now)}
+                unread={listedAgentVerdict(agent)?.unread === true}
+              />
               {agent.agentType ? <MobileAgentIcon agentId={agent.agentType} size={13} /> : null}
             </View>
           ))}
@@ -60,12 +77,19 @@ export function WorktreeAgentSummary({ agents, expanded, unread, now, onToggle }
         </View>
       )}
       {unread ? (
-        <Bell
-          size={12}
-          color={colors.statusAmber}
-          fill={colors.statusAmber}
-          accessibilityLabel={t('agents.list.unread', 'Unread')}
-        />
+        <View style={styles.unreadIndicator}>
+          {unreadCount > 0 ? (
+            <View style={styles.unreadPill}>
+              <Text style={styles.unreadPillText}>{unreadLabel}</Text>
+            </View>
+          ) : null}
+          <Bell
+            size={12}
+            color={colors.agentUnread}
+            fill={colors.agentUnread}
+            accessibilityLabel={unreadLabel}
+          />
+        </View>
       ) : null}
       {expanded ? (
         <ChevronDown size={12} color={colors.textMuted} />
@@ -89,6 +113,10 @@ const styles = themedStyleSheet(() => ({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     backgroundColor: colors.bgRaised
+  },
+  summaryUnread: {
+    borderColor: colors.agentUnreadRing,
+    backgroundColor: colors.agentUnreadCardSurface
   },
   summaryPressed: {
     opacity: 0.72
@@ -119,5 +147,22 @@ const styles = themedStyleSheet(() => ({
   hiddenCount: {
     fontSize: 10,
     color: colors.textMuted
+  },
+  unreadIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs
+  },
+  unreadPill: {
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.xs + 2,
+    paddingVertical: 1,
+    backgroundColor: colors.agentUnreadPillSurface
+  },
+  unreadPillText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: colors.agentUnreadText,
+    fontVariant: ['tabular-nums']
   }
 }))

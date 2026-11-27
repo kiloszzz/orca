@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ExecutionHostId } from '../../../src/shared/execution-host/execution-host'
 import type { ExecutionHostHealth } from '../../../src/shared/execution-host/execution-host-health'
+import type { RuntimeWorktreeAgentRow } from '../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { storedHostDescriptor, type HostStoredDescriptor } from './identity/host-stored-identity'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import type { HostProfile } from '../host-catalog/host-profile'
@@ -19,6 +20,11 @@ import {
 import type { ProjectGroup } from '../../../src/shared/project/groups/project-group-types'
 import { cachedHostWorktrees } from './catalog/host-list-queries'
 import { cachedHostView, useHostViewMemory } from './view-settings/host-view-memory'
+
+export type HostAgentActionTarget = Readonly<{
+  worktree: Worktree
+  agent: RuntimeWorktreeAgentRow
+}>
 
 export function useHostScreenState(
   hostId: string | undefined,
@@ -68,6 +74,7 @@ export function useHostScreenState(
   const [serverNotice, setServerNotice] = useState<string | null>(null)
   const [showWorkspaceOptions, setShowWorkspaceOptions] = useState(false)
   const [actionTarget, setActionTarget] = useState<Worktree | null>(null)
+  const [agentActionTarget, setAgentActionTarget] = useState<HostAgentActionTarget | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Worktree | null>(null)
   const [confirmRemoveHost, setConfirmRemoveHost] = useState(false)
   const [showNewWorktree, setShowNewWorktree] = useState(false)
@@ -79,6 +86,7 @@ export function useHostScreenState(
 
   return {
     actionTarget,
+    agentActionTarget,
     catalogError,
     clientRef,
     confirmDelete,
@@ -101,6 +109,7 @@ export function useHostScreenState(
     serverNotice,
     serverWorkspaces,
     setActionTarget,
+    setAgentActionTarget,
     setCatalogError,
     setConfirmDelete,
     setConfirmRemoveHost,

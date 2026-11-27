@@ -21,6 +21,13 @@ export const worktreeListRowStyles = themedStyleSheet(() => ({
   worktreeRowPressed: {
     backgroundColor: colors.bgRaised
   },
+  worktreeRowUnread: {
+    backgroundColor: colors.agentUnreadCardSurface,
+    borderLeftColor: colors.agentUnread
+  },
+  worktreeRowUnreadPressed: {
+    backgroundColor: colors.agentUnreadSurface
+  },
   // The active row already wears bgPanel, so its press needs a wash that reads over it.
   worktreeRowActivePressed: {
     backgroundColor: colors.translucentFill
@@ -30,6 +37,9 @@ export const worktreeListRowStyles = themedStyleSheet(() => ({
     backgroundColor: colors.bgPanel,
     // Use desktop active-tab neutral accent, not blue.
     borderLeftColor: colors.textSecondary
+  },
+  worktreeRowActiveUnread: {
+    borderLeftColor: colors.agentUnread
   },
   indicatorCol: {
     width: WORKTREE_ROW_LAYOUT.indicatorWidth,
@@ -156,8 +166,14 @@ export const worktreeListRowStyles = themedStyleSheet(() => ({
     color: colors.textSecondary,
     fontWeight: '600'
   },
-  terminalCount: {
+  titleTrailing: {
     marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flexShrink: 0
+  },
+  terminalCount: {
     fontSize: typography.metaSize,
     color: colors.textMuted
   }

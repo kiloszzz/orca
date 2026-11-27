@@ -14,9 +14,15 @@ import type {
 import type { WorktreeCardDetails } from '../../../../src/shared/worktree/row-display/card-properties'
 import { isRemoteExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import type { AgentActivityDisplayMode } from '../../../../src/shared/ui-chrome/ui-chrome-types'
+import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
+import { listedAgentVerdict } from '../../agents/agent-list-rows'
 import { areStructurallyEqual } from '../catalog/structural-equality'
+import { buildAgentRowLineageTree } from '../agent-lineage/agent-row-lineage'
+import { useMobileWorktreeAgentExpansionState } from '../agent-lineage/mobile-worktree-agent-expansion'
+import { WorktreeAgentCollapseToggle } from '../agent-lineage/presentation/WorktreeAgentCollapseToggle'
 import { projectGroupRowIndent } from '../project-sections/project-group-indent'
+import { getWorktreeRowIdentity } from './worktree-host-row-identity'
 import { getWorktreeMetaGlyphPresence } from './worktree-meta-glyph-presence'
 import { MobileBotHomeRow } from '../../bots/MobileBotHomeRow'
 import { MobileBotWorkerLine } from '../../bots/MobileBotChatRows'
@@ -51,6 +57,7 @@ type Props = {
   status: WorktreeStatus | null
   onPress: (item: Worktree) => void
   onAgentPress?: (item: Worktree, paneKey: string) => void
+  onAgentLongPress?: (item: Worktree, agent: RuntimeWorktreeAgentRow) => void
   statusLive?: boolean
   onLongPress?: (item: Worktree) => void
   onToggleLineage?: (item: WorkspaceListItem) => void
@@ -73,6 +80,7 @@ function WorktreeListRowComponent({
   status: rowStatus,
   onPress,
   onAgentPress,
+  onAgentLongPress,
   statusLive,
   onLongPress,
   onToggleLineage,
@@ -81,6 +89,9 @@ function WorktreeListRowComponent({
 }: Props) {
   useMobileColorScheme()
   const t = useMobileTranslation()
+  const worktreeIdentity = getWorktreeRowIdentity(item)
+  const { agentsCollapsed, compactRootListExpanded, toggleAgentsCollapsed, toggleCompactRootList } =
+    useMobileWorktreeAgentExpansionState(worktreeIdentity)
   // Only a bot's worker line reads the clock here; other rows leave ticking to their agent list.
   const now = useNow(30_000, Boolean(view.botWorkspace))
   // A bot worker line shows its own agents' state.
@@ -134,6 +145,30 @@ function WorktreeListRowComponent({
       }
     : undefined
 
+  const inlineAgents =
+    !view.botWorkspace && cardDetails.inlineAgents && item.agents && item.agents.length > 0
+      ? item.agents
+      : null
+  const inlineAgentRootCount = (() => {
+    if (!inlineAgents) {
+      return 0
+    }
+    const lineage = buildAgentRowLineageTree(inlineAgents)
+    return lineage.childrenByParentPaneKey.size > 0 ? lineage.rootRows.length : inlineAgents.length
+  })()
+  const unreadAgentCount = inlineAgents
+    ? inlineAgents.filter((agent) => listedAgentVerdict(agent)?.unread === true).length
+    : 0
+  const hasUnread = Boolean(item.unread) || unreadAgentCount > 0
+  const openAgentActions = onAgentLongPress
+    ? (agent: RuntimeWorktreeAgentRow) => {
+        triggerMediumImpact()
+        onAgentLongPress(item, agent)
+      }
+    : openActions
+      ? () => openActions()
+      : undefined
+
   if (view.botChatLine) {
     return (
       <MobileBotWorkerLine
@@ -175,9 +210,16 @@ function WorktreeListRowComponent({
       style={({ pressed }) => [
         styles.worktreeRow,
         indent > 0 && { paddingLeft: spacing.lg + indent },
+        hasUnread && !item.isActive && styles.worktreeRowUnread,
         item.isActive && styles.worktreeRowActive,
+        hasUnread && item.isActive && styles.worktreeRowActiveUnread,
         view.dimmed && styles.worktreeRowDimmed,
-        pressed && (item.isActive ? styles.worktreeRowActivePressed : styles.worktreeRowPressed)
+        pressed &&
+          (item.isActive
+            ? styles.worktreeRowActivePressed
+            : hasUnread
+              ? styles.worktreeRowUnreadPressed
+              : styles.worktreeRowPressed)
       ]}
       disabled={isReadOnly}
       onPress={() => onPress(item)}
@@ -185,12 +227,12 @@ function WorktreeListRowComponent({
       delayLongPress={400}
     >
       <View style={styles.indicatorCol}>
-        <AgentSpinner status={status} workingMode={item.workingMode} />
-        {item.unread && (
+        <AgentSpinner status={status} workingMode={item.workingMode} unread={hasUnread} />
+        {hasUnread && (
           <Bell
             size={10}
-            color={colors.statusAmber}
-            fill={colors.statusAmber}
+            color={colors.agentUnread}
+            fill={colors.agentUnread}
             style={styles.unreadBell}
           />
         )}
@@ -229,7 +271,7 @@ function WorktreeListRowComponent({
           <Text
             style={[
               styles.worktreeName,
-              item.unread && styles.worktreeNameUnread,
+              hasUnread && styles.worktreeNameUnread,
               isReadOnly && styles.textReadOnly
             ]}
             numberOfLines={1}
@@ -256,8 +298,20 @@ function WorktreeListRowComponent({
               ...(view.botWorkspace ? { gitLabMR: false } : {})
             }}
           />
-          {item.liveTerminalCount > 0 ? (
-            <Text style={styles.terminalCount}>{item.liveTerminalCount}</Text>
+          {inlineAgentRootCount > 0 || item.liveTerminalCount > 0 ? (
+            <View style={styles.titleTrailing}>
+              {inlineAgentRootCount > 0 ? (
+                <WorktreeAgentCollapseToggle
+                  rootCount={inlineAgentRootCount}
+                  unreadCount={unreadAgentCount}
+                  collapsed={agentsCollapsed}
+                  onToggle={toggleAgentsCollapsed}
+                />
+              ) : null}
+              {item.liveTerminalCount > 0 ? (
+                <Text style={styles.terminalCount}>{item.liveTerminalCount}</Text>
+              ) : null}
+            </View>
           ) : null}
         </View>
         {showMetaRow && (
@@ -295,15 +349,17 @@ function WorktreeListRowComponent({
         )}
         {unsavedName ? <WorktreeUnsavedName name={unsavedName} /> : null}
         {/* Match desktop agent activity only; plain terminal shell-output tails stay hidden. */}
-        {!view.botWorkspace && cardDetails.inlineAgents && item.agents && item.agents.length > 0 ? (
+        {inlineAgents && !agentsCollapsed ? (
           <WorktreeAgentList
-            agents={item.agents}
+            agents={inlineAgents}
             unvisited={item.unread}
             statusLive={statusLive}
             isReadOnly={isReadOnly}
             onAgentPress={onAgentPress ? (paneKey) => onAgentPress(item, paneKey) : undefined}
-            onAgentLongPress={openActions}
+            onAgentLongPress={openAgentActions}
             fullList={agentActivityDisplayMode === 'full'}
+            compactExpanded={compactRootListExpanded}
+            onToggleCompact={toggleCompactRootList}
           />
         ) : null}
         {count > 0 && onToggleLineage ? (

@@ -19,6 +19,7 @@ import type { AgentListStatus as AgentDotState } from '../../../../../src/shared
 import { WorktreeAgentChildToggle, WorktreeAgentIdleGroupRow } from './WorktreeAgentChildDisclosure'
 import { WorktreeAgentRow } from './WorktreeAgentRow'
 import { WorktreeAgentSummary } from './WorktreeAgentSummary'
+import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { useSharedNow } from '../../../hooks/use-now'
 import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
 
@@ -28,9 +29,11 @@ type Props = {
   statusLive?: boolean
   isReadOnly?: boolean
   onAgentPress?: (paneKey: string) => void
-  onAgentLongPress?: () => void
+  onAgentLongPress?: (agent: RuntimeWorktreeAgentRow) => void
   /** The desktop's "Full list" agent activity layout: every row, no summary. */
   fullList?: boolean
+  compactExpanded?: boolean
+  onToggleCompact?: () => void
 }
 
 // A parent's direct children: its sub-agent rows, then its spawned lineage agents.
@@ -50,7 +53,9 @@ export function WorktreeAgentList({
   isReadOnly = false,
   onAgentPress,
   onAgentLongPress,
-  fullList = false
+  fullList = false,
+  compactExpanded,
+  onToggleCompact
 }: Props) {
   // Only lists that draw agent times tick, so the rest of the host list skips the 30 s clock.
   const now = useSharedNow(30_000)
@@ -62,7 +67,19 @@ export function WorktreeAgentList({
     const lineage = buildAgentRowLineageTree(agents)
     return lineage.childrenByParentPaneKey.size > 0 ? lineage.rootRows : agents
   }, [agents])
-  const [expanded, setExpanded] = useState(false)
+  const unreadCount = useMemo(
+    () => agents.filter((agent) => listedAgentVerdict(agent)?.unread === true).length,
+    [agents]
+  )
+  const [localExpanded, setLocalExpanded] = useState(false)
+  const expanded = compactExpanded ?? localExpanded
+  const toggleCompact = useCallback(() => {
+    if (onToggleCompact) {
+      onToggleCompact()
+    } else {
+      setLocalExpanded((value) => !value)
+    }
+  }, [onToggleCompact])
   // Disclosure state lives in a module cache; this counter only re-renders after a toggle.
   const [, setDisclosureRevision] = useState(0)
   const toggle = useCallback((key: string) => {
@@ -167,9 +184,10 @@ export function WorktreeAgentList({
         <WorktreeAgentSummary
           agents={summaryAgents}
           expanded={expanded}
-          unread={hidesUnreadAgent(agents)}
+          unread={unreadCount > 0 || hidesUnreadAgent(agents)}
+          unreadCount={unreadCount}
           now={now}
-          onToggle={() => setExpanded((value) => !value)}
+          onToggle={toggleCompact}
         />
       ) : null}
       {!usesSummary || expanded ? roots.map(renderNode) : null}

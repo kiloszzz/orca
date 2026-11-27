@@ -28,6 +28,7 @@ import type {
   WorkspaceListItem,
   Worktree
 } from '../../worktree/workspace-list/workspace-list-types'
+import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { DEFAULT_REPO_BADGE_COLOR } from '../../../../src/shared/repository/appearance/repo-badge-color'
 import { getWorktreeCardDetails } from '../../../../src/shared/worktree/row-display/card-properties'
 import { hostScreenStyles as styles } from '../host-screen-styles'
@@ -117,9 +118,15 @@ export function HostWorkspaceList({
   const { collapsedGroups } = controller
   const { groupBy, agentActivityDisplayMode } = state.view
   const { toggleCollapsed, toggleWorktreeLineage } = settings
-  const { setActionTarget } = state
+  const { setActionTarget, setAgentActionTarget } = state
   const { openWorktreeSession } = actions
   const statusLive = connState === 'connected'
+  const handleAgentLongPress = useCallback(
+    (worktree: Worktree, agent: RuntimeWorktreeAgentRow) => {
+      setAgentActionTarget({ worktree, agent })
+    },
+    [setAgentActionTarget]
+  )
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: Section }) => {
@@ -174,6 +181,9 @@ export function HostWorkspaceList({
           agentActivityDisplayMode={agentActivityDisplayMode}
           onPress={openWorktreeSession}
           onAgentPress={openWorktreeSession}
+          onAgentLongPress={
+            item.botHome === true || view.botFacts ? undefined : handleAgentLongPress
+          }
           statusLive={statusLive && !view.hostContextHealthLabel}
           // A bot's home goes through the bot's own delete, not the workspace menu.
           onLongPress={item.botHome === true || view.botFacts ? undefined : setActionTarget}
@@ -192,6 +202,7 @@ export function HostWorkspaceList({
       groupBy,
       agentActivityDisplayMode,
       openWorktreeSession,
+      handleAgentLongPress,
       statusLive,
       setActionTarget,
       toggleWorktreeLineage

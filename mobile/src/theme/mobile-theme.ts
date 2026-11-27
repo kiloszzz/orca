@@ -54,6 +54,13 @@ const darkColors = {
   // --status-success, --status-warning, --destructive
   statusGreen: '#86efac',
   statusAmber: '#eab308',
+  // Desktop's --agent-unread tokens for unread workspaces, inline agent rows, and collapse pills.
+  agentUnread: '#f59e0b',
+  agentUnreadText: '#fbbf24',
+  agentUnreadSurface: 'rgba(245, 158, 11, 0.14)',
+  agentUnreadCardSurface: 'rgba(245, 158, 11, 0.08)',
+  agentUnreadPillSurface: 'rgba(245, 158, 11, 0.2)',
+  agentUnreadRing: 'rgba(245, 158, 11, 0.28)',
   // Desktop's --agent-question: something waits on the owner (an item that needs you).
   agentQuestion: '#f97316',
   // Desktop's --agent-question-text and bg-agent-question/12: the Needs you tag's words and fill.
@@ -141,6 +148,12 @@ const lightColors: MobilePalette = {
 
   statusGreen: '#147638',
   statusAmber: '#ca8a04',
+  agentUnread: '#d97706',
+  agentUnreadText: '#b45309',
+  agentUnreadSurface: 'rgba(217, 119, 6, 0.13)',
+  agentUnreadCardSurface: 'rgba(217, 119, 6, 0.08)',
+  agentUnreadPillSurface: 'rgba(217, 119, 6, 0.18)',
+  agentUnreadRing: 'rgba(217, 119, 6, 0.25)',
   agentQuestion: '#ea580c',
   agentQuestionText: '#c2410c',
   agentQuestionTint: 'rgba(234, 88, 12, 0.12)',

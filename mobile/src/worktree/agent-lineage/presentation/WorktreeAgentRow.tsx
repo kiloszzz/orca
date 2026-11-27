@@ -8,7 +8,7 @@ import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { Pressable, Text, View } from 'react-native'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import { withoutNativeChatVisualDirectiveLines } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
-import { colors, spacing, pressedStyle } from '../../../theme/mobile-theme'
+import { colors, radii, spacing, pressedStyle } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
 import {
@@ -34,7 +34,7 @@ type Props = {
   childRow?: AgentChildRowModel
   isReadOnly?: boolean
   onPress?: (paneKey: string) => void
-  onLongPress?: () => void
+  onLongPress?: (agent: RuntimeWorktreeAgentRow) => void
   trailing?: ReactNode
 }
 
@@ -72,15 +72,25 @@ function WorktreeAgentRowComponent({
         ? agentNoUpdateLabel(agent, now)
         : formatTimeAgo(timeAt, now)
 
+  const agentUnread = !childRow && listedAgentVerdict(agent)?.unread === true
+  const hasHostVerdict = !childRow && agent.activity !== undefined
+  const emphasizeLabel = hasHostVerdict ? agentUnread : unvisited
+
   const content = (
-    <View style={[styles.row, { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH }]}>
-      <AgentStateDot state={dotState} />
+    <View
+      style={[
+        styles.row,
+        agentUnread && styles.rowUnread,
+        { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH + (agentUnread ? 6 : 0) }
+      ]}
+    >
+      <AgentStateDot state={dotState} unread={agentUnread} />
       {/* Use desktop-style agent identity logo instead of two-letter code. */}
       {!childRow && agent.agentType ? (
         <MobileAgentIcon agentId={agent.agentType} size={13} />
       ) : null}
       <Text
-        style={[styles.label, unvisited && styles.labelUnvisited]}
+        style={[styles.label, emphasizeLabel && styles.labelUnvisited]}
         numberOfLines={1}
         accessibilityLabel={
           !childText && forkedLead
@@ -102,16 +112,16 @@ function WorktreeAgentRowComponent({
           label
         )}
       </Text>
-      {!childRow && listedAgentVerdict(agent)?.unread ? (
+      {agentUnread ? (
         <Bell
           size={12}
-          color={colors.statusAmber}
-          fill={colors.statusAmber}
+          color={colors.agentUnread}
+          fill={colors.agentUnread}
           accessibilityLabel={t('agents.list.unread', 'Unread')}
         />
       ) : null}
       {trailing}
-      <Text style={styles.time}>{ts}</Text>
+      <Text style={[styles.time, agentUnread && styles.timeUnread]}>{ts}</Text>
     </View>
   )
   return onPress ? (
@@ -123,7 +133,7 @@ function WorktreeAgentRowComponent({
         event.stopPropagation()
         onPress(agent.paneKey)
       }}
-      onLongPress={onLongPress}
+      onLongPress={onLongPress ? () => onLongPress(agent) : undefined}
       delayLongPress={400}
     >
       {content}
@@ -142,6 +152,14 @@ const styles = themedStyleSheet(() => ({
     gap: spacing.xs,
     marginTop: 3
   },
+  rowUnread: {
+    backgroundColor: colors.agentUnreadSurface,
+    borderLeftWidth: 2.5,
+    borderLeftColor: colors.agentUnread,
+    borderRadius: radii.mark,
+    paddingVertical: 3,
+    paddingRight: spacing.xs
+  },
   label: {
     flex: 1,
     fontSize: 11,
@@ -154,5 +172,8 @@ const styles = themedStyleSheet(() => ({
   time: {
     fontSize: 10,
     color: colors.textMuted
+  },
+  timeUnread: {
+    color: colors.agentUnreadText
   }
 }))

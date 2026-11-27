@@ -16,7 +16,9 @@ import { HostNewBotSheet } from './host-new-bot-sheet'
 import { WorkspaceDetailsSheet } from './workspace-actions/workspace-details-sheet'
 import { WorkspaceRenameSheet } from './workspace-actions/workspace-rename-sheet'
 import { WorkspaceStatusSheet } from './workspace-actions/workspace-status-sheet'
+import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { WorkspaceDeleteConfirmSheet } from './workspace-actions/workspace-delete-confirm-sheet'
+import { useHostAgentRowActions } from './workspace-actions/use-host-agent-row-actions'
 import { useWorkspaceRowMenuActions } from './workspace-actions/use-workspace-row-menu-actions'
 import { useWorkspaceHandToBot } from './workspace-actions/use-workspace-hand-to-bot'
 import { useBottomDrawerFollowUp } from '../components/bottom-drawer/use-bottom-drawer-follow-up'
@@ -38,6 +40,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     state
   } = controller
   const actionTarget = state.actionTarget
+  const agentActionTarget = state.agentActionTarget
   // Tied to the menu's row, so a menu closed elsewhere never reopens on the rename sheet.
   const [renameTarget, setRenameTarget] = useState<Worktree | null>(null)
   const [statusTarget, setStatusTarget] = useState<Worktree | null>(null)
@@ -50,6 +53,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     setStatusTarget(null)
     handToBot.reset()
     state.setConfirmDelete(null)
+    state.setAgentActionTarget(null)
     state.setActionTarget(null)
   }
   const menuFollowUp = useBottomDrawerFollowUp(closeActionSheet)
@@ -68,6 +72,15 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
     onMoveToStatus: setStatusTarget,
     onHandToBot: handToBot.open
   })
+  const agentMenu = useHostAgentRowActions({
+    controller,
+    target: agentActionTarget,
+    onOpenWorkspaceActions: (worktree) => {
+      state.setAgentActionTarget(null)
+      state.setActionTarget(worktree)
+    },
+    onClose: closeActionSheet
+  })
 
   return (
     <>
@@ -78,7 +91,7 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
       {/* iOS cannot present over a closing sibling Modal; delete's confirm, trust prompt and failure share one. */}
       <BottomDrawerModalHost>
         <BottomDrawer
-          visible={actionTarget != null}
+          visible={actionTarget != null || agentActionTarget != null}
           dismissible={!handToBot.busy}
           {...menuFollowUp.drawerProps}
         >
@@ -119,6 +132,17 @@ export function HostScreenOverlays({ controller }: { controller: HostScreenContr
             />
           ) : actionTarget && handToBot.target === actionTarget ? (
             handToBot.sheet(actionTarget, closeActionSheet)
+          ) : agentActionTarget && !actionTarget ? (
+            <ActionSheetContent
+              title={agentMenu.title}
+              message={agentMenu.subtitle}
+              headerIcon={
+                agentActionTarget.agent.agentType ? (
+                  <MobileAgentIcon agentId={agentActionTarget.agent.agentType} size={20} />
+                ) : undefined
+              }
+              actions={agentMenu.actions}
+            />
           ) : (
             <ActionSheetContent actions={rowMenuActions}>
               {actionTarget ? (

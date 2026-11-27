@@ -61,10 +61,12 @@ export function WorkingRing({ color, style }: { color: string; style: ViewStyle 
  *  mark rather than a state claim. */
 export function AgentStateDot({
   state,
-  decorative = false
+  decorative = false,
+  unread = false
 }: {
   state: AgentDotState
   decorative?: boolean
+  unread?: boolean
 }) {
   const t = useMobileTranslation()
   useMobileColorScheme()
@@ -128,6 +130,14 @@ export function AgentStateDot({
     )
   }
 
+  if (state === 'done' && unread) {
+    return (
+      <View style={[styles.wrapper, styles.unreadHalo]}>
+        <View style={[styles.dot, { backgroundColor: colors.agentUnread }]} />
+      </View>
+    )
+  }
+
   return (
     <View style={styles.wrapper}>
       <View style={[styles.dot, { backgroundColor: dotColors()[state] }]} />
@@ -141,6 +151,10 @@ const styles = themedStyleSheet(() => ({
     height: AGENT_STATE_DOT_SIZE,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  unreadHalo: {
+    borderRadius: radii.pill,
+    backgroundColor: colors.agentUnreadRing
   },
   dot: { width: 6, height: 6, borderRadius: radii.pill },
   dashedRing: {

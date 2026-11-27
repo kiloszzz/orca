@@ -31,29 +31,33 @@ const agentStatusColors = (): Record<Exclude<WorktreeStatus, 'permission'>, stri
 /** `status` null is a state not known yet (rows from the phone's store): the slot keeps its width, empty. */
 export function AgentSpinner({
   status,
-  workingMode
+  workingMode,
+  unread = false
 }: {
   status: AgentSpinnerStatus | null
   workingMode?: AgentWorkingMode
+  unread?: boolean
 }) {
   const [startedEmpty] = useState(status === null)
   if (startedEmpty) {
-    return <ArrivingAgentStatus status={status} workingMode={workingMode} />
+    return <ArrivingAgentStatus status={status} workingMode={workingMode} unread={unread} />
   }
   return status === null ? (
     <View style={styles.wrapper} />
   ) : (
-    <AgentStatusGlyph status={status} workingMode={workingMode} />
+    <AgentStatusGlyph status={status} workingMode={workingMode} unread={unread} />
   )
 }
 
 // Mounted with the empty slot, so the motion preference is read before the dot arrives and fades in.
 function ArrivingAgentStatus({
   status,
-  workingMode
+  workingMode,
+  unread
 }: {
   status: AgentSpinnerStatus | null
   workingMode?: AgentWorkingMode
+  unread: boolean
 }) {
   const reducedMotion = useReducedMotionEnabled()
   if (status === null) {
@@ -61,17 +65,19 @@ function ArrivingAgentStatus({
   }
   return (
     <ArrivalFade animate={reducedMotion === false}>
-      <AgentStatusGlyph status={status} workingMode={workingMode} />
+      <AgentStatusGlyph status={status} workingMode={workingMode} unread={unread} />
     </ArrivalFade>
   )
 }
 
 function AgentStatusGlyph({
   status,
-  workingMode
+  workingMode,
+  unread
 }: {
   status: AgentSpinnerStatus
   workingMode?: AgentWorkingMode
+  unread: boolean
 }) {
   const t = useMobileTranslation()
   useMobileColorScheme()
@@ -120,6 +126,14 @@ function AgentStatusGlyph({
     )
   }
 
+  if (status === 'done' && unread) {
+    return (
+      <View style={[styles.wrapper, styles.unreadHalo]}>
+        <View style={[styles.dot, { backgroundColor: colors.agentUnread }]} />
+      </View>
+    )
+  }
+
   return (
     <View style={styles.wrapper}>
       <View style={[styles.dot, { backgroundColor: color }]} />
@@ -134,6 +148,10 @@ const styles = themedStyleSheet(() => ({
     height: STATUS_SLOT_SIZE,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  unreadHalo: {
+    borderRadius: radii.pill,
+    backgroundColor: colors.agentUnreadRing
   },
   dot: {
     width: 8,

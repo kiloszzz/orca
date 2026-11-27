@@ -20,6 +20,7 @@ import {
   getWorktreeRowIdentity,
   isSameWorktreeRow
 } from '../../worktree/row-presentation/worktree-host-row-identity'
+import { expandCollapsedMobileWorktreeAgents } from '../../worktree/agent-lineage/mobile-worktree-agent-expansion'
 import { noteLastVisitedWorktree } from '../../worktree/navigation/last-visited-worktree-by-host'
 import { isWorktreePinned } from '../../worktree/workspace-list/workspace-list-sections'
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
@@ -276,6 +277,7 @@ export function useHostWorktreeActions(args: {
       const pane = paneKey ? `&paneKey=${encodeURIComponent(paneKey)}` : ''
       const target = `/h/${encodeURIComponent(hostId ?? '')}/session/${encodeURIComponent(item.worktreeId)}?name=${encodeURIComponent(item.displayName || item.repo)}${executionHost}${pane}`
       navigateFromHostList(target, Boolean(paneKey), () => {
+        expandCollapsedMobileWorktreeAgents(getWorktreeRowIdentity(item))
         // Record this phone’s visit before navigation; a session opened in another page cannot publish its stored write back here.
         if (!ORCA_SIDEBAR_INPUTS_IS_MAIN) {
           setOptimisticActiveWorktreeIdentity(getWorktreeRowIdentity(item))

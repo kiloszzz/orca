@@ -2,7 +2,47 @@ import { useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { approvalDetailPreview } from '../../../../../shared/agent-session/requests/prompts/agent-session-approval-detail-preview'
+
+/** Quiet card command/argument detail in a rounded code box with clamp toggle. */
+export function NativeChatApprovalQuietDetail({
+  text,
+  otherArguments,
+  open,
+  textRef,
+  otherArgumentsRef
+}: {
+  text: string
+  otherArguments: string | null
+  open: boolean
+  textRef: React.RefObject<HTMLDivElement | null>
+  otherArgumentsRef: React.RefObject<HTMLDivElement | null>
+}): React.JSX.Element {
+  return (
+    <>
+      <div
+        ref={textRef}
+        data-native-chat-approval-detail="true"
+        data-native-chat-code-content
+        className={cn(
+          'rounded-lg border border-chat-code-border bg-chat-code-surface/70 px-2.5 py-2 whitespace-pre-wrap break-words font-mono text-chat-code text-chat-code-foreground',
+          !open && 'line-clamp-3'
+        )}
+      >
+        {text}
+      </div>
+      {otherArguments !== null ? (
+        <div
+          ref={otherArgumentsRef}
+          className={cn('break-words font-mono text-chat-code', !open && 'line-clamp-2')}
+        >
+          {otherArguments}
+        </div>
+      ) : null}
+    </>
+  )
+}
 
 /** The full card's detail: a preview, and the whole text behind a Details row. */
 export function NativeChatApprovalDetail({

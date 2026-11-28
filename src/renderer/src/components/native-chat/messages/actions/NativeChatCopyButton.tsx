@@ -59,12 +59,26 @@ export function NativeChatCopyButton({
       aria-label={label}
       title={label}
       className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-md text-chat-foreground-faint transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        copied && 'text-status-success',
+        'relative flex size-6 shrink-0 items-center justify-center rounded-md text-chat-foreground-faint transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-accent-foreground active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:active:scale-100',
+        copied &&
+          'bg-status-success/12 text-status-success hover:bg-status-success/15 hover:text-status-success',
         className
       )}
     >
-      {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      <Copy
+        aria-hidden="true"
+        className={cn(
+          'size-3.5 transition-[transform,opacity,filter] duration-200 ease-[cubic-bezier(0.22,1.12,0.36,1)] motion-reduce:transition-none',
+          copied ? 'scale-50 rotate-12 opacity-0 blur-[1px]' : 'scale-100 rotate-0 opacity-100'
+        )}
+      />
+      <Check
+        aria-hidden="true"
+        className={cn(
+          'absolute size-3.5 transition-[transform,opacity,filter] duration-200 ease-[cubic-bezier(0.22,1.12,0.36,1)] motion-reduce:transition-none',
+          copied ? 'scale-100 rotate-0 opacity-100' : 'scale-50 -rotate-12 opacity-0 blur-[1px]'
+        )}
+      />
     </button>
   )
 }

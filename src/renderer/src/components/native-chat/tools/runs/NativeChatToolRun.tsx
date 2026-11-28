@@ -28,6 +28,7 @@ import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
+import { NativeChatShimmerText } from '../../messages/reasoning/NativeChatShimmerText'
 import { nativeChatToolRunViewedImages } from '../../../../../../shared/native-chat/tools/native-chat-tool-viewed-images'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 
@@ -146,7 +147,14 @@ export function NativeChatToolRun({
   }
 
   return (
-    <div className={cn(spacing, showsHeader && 'border-l-[1.5px] border-chat-code-border pl-2.5')}>
+    <div
+      className={cn(
+        spacing,
+        showsHeader &&
+          'border-l-[1.5px] pl-2.5 transition-colors duration-300 motion-reduce:transition-none',
+        showsHeader && (live ? 'border-chat-foreground/35' : 'border-chat-code-border')
+      )}
+    >
       {standaloneRows}
       {hasAskCall ? (
         <NativeChatAwaitingInputRow
@@ -186,11 +194,15 @@ export function NativeChatToolRun({
               className={cn(
                 'min-w-0 line-clamp-2 whitespace-normal break-words text-sm leading-relaxed transition-colors',
                 live
-                  ? 'max-w-[72%] shrink-0 animate-pulse text-chat-foreground motion-reduce:animate-none'
+                  ? 'max-w-[72%] shrink-0 text-chat-foreground'
                   : 'min-w-0 text-chat-foreground-faint group-hover/tool-run:text-chat-foreground'
               )}
             >
-              {runSentence ?? fallbackLabel}
+              {live ? (
+                <NativeChatShimmerText text={runSentence ?? fallbackLabel} />
+              ) : (
+                (runSentence ?? fallbackLabel)
+              )}
             </span>
             <NativeChatToolRunCallCounts
               failed={failedCallCount}
@@ -199,7 +211,10 @@ export function NativeChatToolRun({
             {/* Mark only stated success after settlement; idle gaps between live calls are not completion. */}
             {!live && runSucceeded ? (
               <span className="flex h-[1lh] shrink-0 items-center">
-                <Check aria-hidden className="size-3 shrink-0 text-chat-foreground-faint" />
+                <Check
+                  aria-hidden
+                  className="orca-check-draw size-3 shrink-0 text-chat-foreground-faint"
+                />
               </span>
             ) : null}
             {latestCallLabel ? (
@@ -228,6 +243,7 @@ export function NativeChatToolRun({
           previousUpdatePlan={previousUpdatePlan}
           revealedDiff={revealedDiff}
           onRevealDiff={onRevealDiff}
+          live={live}
           disclosureId={disclosureId}
         />
       </NativeChatExpandable>

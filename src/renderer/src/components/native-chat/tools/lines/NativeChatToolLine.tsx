@@ -1,7 +1,9 @@
 import { useMemo } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { NativeChatShimmerText } from '../../messages/reasoning/NativeChatShimmerText'
 import {
   isToolCallBlock,
   isToolResultBlock,
@@ -76,13 +78,16 @@ function ToolLineDetail({
 export function NativeChatToolLine({
   block,
   result,
-  disclosureKey
+  disclosureKey,
+  runLive = false
 }: {
   block: NativeChatBlock
   /** Pair output with its call instead of adding a separate Result row. */
   result?: NativeChatToolResultBlock
   /** Identity this line's open state is remembered under while it is unmounted. */
   disclosureKey?: string
+  /** Parent run is still working, so a call without a result is actively executing. */
+  runLive?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const { open: expanded, setOpen: setExpanded } = useNativeChatDisclosure(disclosureKey, false)
@@ -109,6 +114,8 @@ export function NativeChatToolLine({
   // A call opens to its output; its arguments are the row's own words, bar a shortened command.
   const fullCommand = label?.commandDetail ?? null
   const commandAlone = label?.command === true && label.verb !== null && label.target.length > 0
+  const stepRunning = runLive && isCall && result === undefined
+  const stepDone = isCall && result !== undefined && !failed
 
   return (
     <div>
@@ -121,7 +128,9 @@ export function NativeChatToolLine({
         )}
         aria-expanded={hasDetail ? expanded : undefined}
       >
-        {isCall ? (
+        {stepRunning ? (
+          <LoadingSpinner className="size-3.5 shrink-0" />
+        ) : isCall ? (
           <NativeChatToolIcon
             mcpIdentity={block.mcpIdentity}
             rowWord={name}
@@ -139,12 +148,17 @@ export function NativeChatToolLine({
         ) : (
           <span
             className={cn(
-              'text-chat-foreground-faint transition-colors group-hover/tool-line:text-chat-foreground',
+              'transition-colors group-hover/tool-line:text-chat-foreground',
+              stepRunning ? 'text-chat-foreground' : 'text-chat-foreground-faint',
               label?.verb ? 'shrink-0' : 'min-w-0 truncate'
             )}
           >
-            {label?.verb ??
-              (isCall ? <NativeChatToolName name={name} mcpIdentity={block.mcpIdentity} /> : name)}
+            {stepRunning && label?.verb ? (
+              <NativeChatShimmerText text={label.verb} />
+            ) : (
+              (label?.verb ??
+              (isCall ? <NativeChatToolName name={name} mcpIdentity={block.mcpIdentity} /> : name))
+            )}
           </span>
         )}
         {label?.filePath ? (
@@ -155,11 +169,21 @@ export function NativeChatToolLine({
           />
         ) : (label?.target ?? resultPreview) ? (
           <span className={TARGET_CLASS} title={label?.title ?? resultPreview}>
-            {label?.target ?? resultPreview}
+            {stepRunning && commandAlone && label?.target ? (
+              <NativeChatShimmerText text={label.target} />
+            ) : (
+              (label?.target ?? resultPreview)
+            )}
           </span>
         ) : null}
         <span className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
           {isCall ? <NativeChatCommandMetadata block={block} /> : null}
+          {stepDone ? (
+            <Check
+              aria-hidden
+              className="orca-check-draw size-3 shrink-0 text-chat-foreground-faint/70"
+            />
+          ) : null}
           {hasDetail ? (
             <ChevronRight
               className={cn(

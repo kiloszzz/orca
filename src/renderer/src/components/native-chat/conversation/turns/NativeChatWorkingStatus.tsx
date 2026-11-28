@@ -10,6 +10,10 @@ import {
   NATIVE_CHAT_TURN_STATUS_COPY
 } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
+import {
+  NativeChatShimmerText,
+  NativeChatThinkingDots
+} from '../../messages/reasoning/NativeChatShimmerText'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -110,8 +114,13 @@ export function NativeChatWorkingStatus({
   const content = (
     <>
       {identity}
+      {active ? <NativeChatThinkingDots className="mr-0.5 text-chat-foreground-faint" /> : null}
       {bot?.showName ? <span className="mr-1 text-chat-foreground">{bot.name}</span> : null}
-      <span>{label}</span>
+      {active ? (
+        <NativeChatShimmerText text={label} className="text-chat-foreground" />
+      ) : (
+        <span>{label}</span>
+      )}
       {caret}
     </>
   )

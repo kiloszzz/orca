@@ -4631,3 +4631,100 @@ body:has([data-contextual-tour-target='tab-create-menu'][data-state='open'])
 :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
   display: none;
 }
+
+/* Springy overlay entrance for Popover and DropdownMenu without extra motion dependencies. */
+.orca-spring-overlay[data-state='open'] {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+.orca-spring-overlay[data-state='closed'] {
+  animation-duration: 110ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@keyframes orca-ai-wave {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.orca-ai-wave-char {
+  display: inline-block;
+  animation: orca-ai-wave 1.6s ease-in-out infinite both;
+}
+
+@keyframes orca-ai-shimmer-sweep {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.orca-ai-shimmer-line {
+  background: linear-gradient(
+    90deg,
+    var(--chat-foreground-faint) 0%,
+    var(--chat-foreground) 48%,
+    var(--chat-foreground-faint) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: orca-ai-shimmer-sweep 2s linear infinite;
+}
+
+@keyframes orca-thinking-dot {
+  0%,
+  100% {
+    transform: scale(0.72);
+    opacity: 0.32;
+  }
+  45% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+.orca-thinking-dot {
+  animation: orca-thinking-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes orca-check-draw {
+  from {
+    stroke-dashoffset: 24;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.orca-check-draw path {
+  stroke-dasharray: 24;
+  animation: orca-check-draw 300ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+[data-animation-offscreen] .orca-ai-wave-char,
+[data-animation-offscreen] .orca-ai-shimmer-line,
+[data-animation-offscreen] .orca-thinking-dot {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orca-ai-wave-char,
+  .orca-thinking-dot,
+  .orca-check-draw path {
+    animation: none;
+  }
+
+  .orca-ai-shimmer-line {
+    animation: none;
+    background: none;
+    color: var(--chat-foreground);
+  }
+}

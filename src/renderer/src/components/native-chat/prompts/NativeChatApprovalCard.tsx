@@ -1,7 +1,7 @@
 import { SecuritySurface } from '@/components/ui/security-surface'
 import { useId, useRef } from 'react'
 import { ChevronDown, ShieldQuestion, X } from 'lucide-react'
-import { NativeChatApprovalDetail } from './NativeChatApprovalDetail'
+import { NativeChatApprovalDetail, NativeChatApprovalQuietDetail } from './NativeChatApprovalDetail'
 import { NativeChatApprovalOption } from './NativeChatApprovalOption'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -25,6 +25,7 @@ import {
 import { useNativeChatApprovalQuietDetail } from './use-native-chat-approval-quiet-detail'
 import { useApprovalCardFrameClasses } from './native-chat-approval-card-frame'
 import { useNativeChatDockRefit } from '../pane/dock/use-native-chat-dock-fit'
+import { isDestructiveApprovalRequest } from './destructive-approval-command'
 import { NativeChatUrlTarget, openUrlRequestPage } from './NativeChatUrlRequest'
 
 export type NativeChatApprovalCardProps = {
@@ -132,6 +133,7 @@ export function NativeChatApprovalCard({
   ])
   const escape = onCancel ?? (isSubmitting ? undefined : onCollapse)
   const frame = useApprovalCardFrameClasses({ stacked, joined, quiet })
+  const destructive = isDestructiveApprovalRequest(approval)
 
   return (
     <SecuritySurface>
@@ -175,9 +177,12 @@ export function NativeChatApprovalCard({
                 <ShieldQuestion
                   className={cn(
                     'shrink-0',
-                    quiet
-                      ? 'mt-[5px] size-3.5 text-chat-foreground-faint'
-                      : 'mt-0.5 size-4 text-muted-foreground'
+                    quiet ? 'mt-[5px] size-3.5' : 'mt-0.5 size-4',
+                    destructive
+                      ? 'text-destructive'
+                      : quiet
+                        ? 'text-chat-foreground-faint'
+                        : 'text-muted-foreground'
                   )}
                 />
                 <div className="min-w-0 flex-1">
@@ -317,30 +322,13 @@ export function NativeChatApprovalCard({
                   ) : url !== null ? (
                     <NativeChatUrlTarget url={url} />
                   ) : quietDetailText !== null ? (
-                    <>
-                      <div
-                        ref={quietDetailRef}
-                        data-native-chat-approval-detail="true"
-                        data-native-chat-code-content
-                        className={cn(
-                          'whitespace-pre-wrap break-words font-mono text-chat-code text-chat-code-foreground',
-                          !quietDetailOpen && 'line-clamp-3'
-                        )}
-                      >
-                        {quietDetailText}
-                      </div>
-                      {quietOtherArguments !== null ? (
-                        <div
-                          ref={quietOtherArgumentsRef}
-                          className={cn(
-                            'break-words font-mono text-chat-code',
-                            !quietDetailOpen && 'line-clamp-2'
-                          )}
-                        >
-                          {quietOtherArguments}
-                        </div>
-                      ) : null}
-                    </>
+                    <NativeChatApprovalQuietDetail
+                      text={quietDetailText}
+                      otherArguments={quietOtherArguments}
+                      open={quietDetailOpen}
+                      textRef={quietDetailRef}
+                      otherArgumentsRef={quietOtherArgumentsRef}
+                    />
                   ) : approval.detail ? (
                     <NativeChatApprovalDetail
                       detail={approval.detail}
@@ -380,6 +368,7 @@ export function NativeChatApprovalCard({
                         newerSubject || isSubmitting || (opensUrl && readApprovalUrl(url) === null)
                       }
                       sending={isSubmitting && opt.send === submittingOption}
+                      requireHold={destructive && i === 0 && !approval.neutralOptions}
                       onClick={() => {
                         if (opensUrl) {
                           openUrlRequestPage(url)

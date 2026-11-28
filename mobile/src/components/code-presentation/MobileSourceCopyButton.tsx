@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { Alert, Platform, Pressable, Text } from 'react-native'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Alert, Animated, Easing, Platform, Pressable, Text } from 'react-native'
 import { Check, Copy } from 'lucide-react-native'
 import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -97,6 +97,28 @@ export function MobileSourceCopyButton({
   }
   const copied = feedback?.status === 'copied' && feedback.text === text
   const failed = feedback?.status === 'failed'
+  const iconScale = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    if (!copied) {
+      iconScale.setValue(1)
+      return
+    }
+    iconScale.setValue(0.72)
+    Animated.sequence([
+      Animated.timing(iconScale, {
+        toValue: 1.15,
+        duration: 150,
+        easing: Easing.out(Easing.back(1.6)),
+        useNativeDriver: true
+      }),
+      Animated.timing(iconScale, {
+        toValue: 1,
+        duration: 120,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true
+      })
+    ]).start()
+  }, [copied, iconScale])
   const label = failed
     ? t('components.sourceCopyButton.failed', 'Failed')
     : copied
@@ -111,7 +133,12 @@ export function MobileSourceCopyButton({
   const iconColor = failed ? colors.statusRed : copied ? colors.statusGreen : colors.textMuted
   return (
     <Pressable
-      style={({ pressed }) => [styles.button, partial && styles.partial, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.button,
+        partial && styles.partial,
+        copied && styles.copied,
+        pressed && styles.pressed
+      ]}
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={failed ? failureLabel : accessibilityLabel}
@@ -122,7 +149,9 @@ export function MobileSourceCopyButton({
       disabled={text.length === 0}
       onPress={() => void copy()}
     >
-      <Icon size={14} color={iconColor} />
+      <Animated.View style={{ transform: [{ scale: iconScale }] }}>
+        <Icon size={14} color={iconColor} />
+      </Animated.View>
       {partial ? <Text style={styles.label}>{label}</Text> : null}
     </Pressable>
   )
@@ -139,6 +168,7 @@ const styles = themedStyleSheet(() => ({
     borderRadius: radii.control
   },
   partial: { width: 128, height: 32, paddingHorizontal: spacing.sm },
+  copied: { backgroundColor: colors.choiceSelectedFill },
   pressed: { backgroundColor: colors.bgRaised },
   label: { color: colors.textMuted, fontSize: typography.metaSize }
 }))

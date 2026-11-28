@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native'
-import { ChevronRight, Circle, CircleCheck, CircleDot, ListChecks } from 'lucide-react-native'
+import { useEffect, useRef } from 'react'
+import { Animated, Easing, Pressable, Text, View } from 'react-native'
+import { Check, ChevronRight, Circle, CircleDot, ListChecks } from 'lucide-react-native'
 import {
   diffNativeChatTaskLists,
   nativeChatCompletedTaskCount,
@@ -33,11 +34,13 @@ function occurrenceKeyed<T>(items: readonly T[], content: (item: T) => string): 
 function TaskRow({
   task,
   label,
-  fontScale
+  fontScale,
+  animateOnMount = false
 }: {
   task: NativeChatTask
   label?: string
   fontScale: number
+  animateOnMount?: boolean
 }): React.JSX.Element {
   useMobileColorScheme()
   const t = useMobileTranslation()
@@ -47,9 +50,36 @@ function TaskRow({
     in_progress: copy.inProgress,
     pending: copy.pending
   }
-  const Icon =
-    task.status === 'completed' ? CircleCheck : task.status === 'in_progress' ? CircleDot : Circle
   const active = task.status === 'in_progress'
+  const completed = task.status === 'completed'
+  const iconSize = 14 * fontScale
+  const checkScale = useRef(new Animated.Value(animateOnMount && completed ? 0.72 : 1)).current
+  const prevStatusRef = useRef(task.status)
+
+  useEffect(() => {
+    const becameCompleted =
+      (prevStatusRef.current !== 'completed' && completed) || (animateOnMount && completed)
+    prevStatusRef.current = task.status
+    if (!becameCompleted) {
+      return
+    }
+    checkScale.setValue(0.72)
+    Animated.sequence([
+      Animated.timing(checkScale, {
+        toValue: 1.15,
+        duration: 160,
+        easing: Easing.out(Easing.back(1.8)),
+        useNativeDriver: true
+      }),
+      Animated.timing(checkScale, {
+        toValue: 1,
+        duration: 120,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true
+      })
+    ]).start()
+  }, [animateOnMount, checkScale, completed, task.status])
+
   return (
     <View
       style={styles.taskRow}
@@ -59,18 +89,32 @@ function TaskRow({
       })}
     >
       <View style={[styles.taskIcon, { height: toolType(fontScale).row.lineHeight }]}>
-        <Icon
-          size={14 * fontScale}
-          color={active ? colors.textPrimary : colors.textMuted}
-          strokeWidth={2}
-        />
+        {completed ? (
+          <Animated.View
+            style={{
+              width: iconSize,
+              height: iconSize,
+              borderRadius: iconSize / 2,
+              backgroundColor: colors.choiceSelectedFill,
+              alignItems: 'center',
+              justifyContent: 'center',
+              transform: [{ scale: checkScale }]
+            }}
+          >
+            <Check size={10 * fontScale} color={colors.statusGreen} strokeWidth={2.6} />
+          </Animated.View>
+        ) : active ? (
+          <CircleDot size={iconSize} color={colors.textPrimary} strokeWidth={2} />
+        ) : (
+          <Circle size={iconSize} color={colors.textMuted} strokeWidth={2} />
+        )}
       </View>
       <Text
         style={[
           styles.taskText,
           toolType(fontScale).row,
           active && styles.taskActive,
-          !label && task.status === 'completed' && styles.struck
+          !label && completed && styles.struck
         ]}
       >
         {label ?? nativeChatTaskLabel(task)}
@@ -179,6 +223,7 @@ export function MobileNativeChatTaskList({
                       task={change.task}
                       label={nativeChatTaskListCopy(t, { task })[key]}
                       fontScale={fontScale}
+                      animateOnMount={change.kind === 'completed'}
                     />
                   )
                 }

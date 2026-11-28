@@ -2,12 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState
 } from 'react'
-import { Paperclip } from 'lucide-react'
+import { Check, Paperclip } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { toast } from 'sonner'
 import {
@@ -86,7 +87,17 @@ export function NativeChatPaneFileDropSurface({
     [registration, registrations]
   )
   const [isDragActive, setIsDragActive] = useState(false)
+  const [dropAcceptedKey, setDropAcceptedKey] = useState(0)
+  const dropFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const ownerRef = useRef<HTMLElement | null>(null)
+  useEffect(
+    () => () => {
+      if (dropFeedbackTimerRef.current !== null) {
+        clearTimeout(dropFeedbackTimerRef.current)
+      }
+    },
+    []
+  )
   const [sequence] = useState(createOsFileDropSequence)
   const attachOwner = useOsFileDropOwner<CapturedNativeChatDrop | undefined>(ownerRef, {
     consumer: (destination) => destination?.preparationConsumer ?? 'agent',
@@ -105,6 +116,16 @@ export function NativeChatPaneFileDropSurface({
         toast.error(message.title, { description: message.description })
       }
       await destination?.(prepared.paths)
+      if (prepared.paths.length > 0 && prepared.failures.length === 0) {
+        if (dropFeedbackTimerRef.current !== null) {
+          clearTimeout(dropFeedbackTimerRef.current)
+        }
+        setDropAcceptedKey((key) => key + 1)
+        dropFeedbackTimerRef.current = setTimeout(() => {
+          dropFeedbackTimerRef.current = null
+          setDropAcceptedKey(0)
+        }, 680)
+      }
     }
   })
   const register = useMemo<RegisterPaneDropClaim>(
@@ -167,6 +188,17 @@ export function NativeChatPaneFileDropSurface({
       >
         {children}
         {isDragActive ? <NativeChatPaneFileDropOverlay /> : null}
+        {!isDragActive && dropAcceptedKey > 0 ? (
+          <div
+            key={dropAcceptedKey}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+          >
+            <span className="orca-drop-confirm-pop flex size-11 items-center justify-center rounded-full border border-status-success-border bg-card/95 text-status-success shadow-floating backdrop-blur-sm">
+              <Check className="size-5" />
+            </span>
+          </div>
+        ) : null}
       </div>
     </NativeChatPaneFileDropContext.Provider>
   )
@@ -181,10 +213,10 @@ export function NativeChatPaneFileDropOverlay({
   return (
     <div
       data-native-chat-drop-overlay="true"
-      className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-chat-canvas/80"
+      className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-chat-canvas/80 backdrop-blur-[2px]"
     >
-      <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-foreground/30 bg-card px-8 py-5 text-center shadow-floating">
-        <span className="mb-1 flex size-9 items-center justify-center rounded-full bg-foreground/10">
+      <div className="orca-drop-card-enter orca-drop-border-pulse flex flex-col items-center gap-1 rounded-xl border border-dashed border-primary/55 bg-card px-8 py-5 text-center shadow-floating">
+        <span className="orca-drop-badge-float mb-1 flex size-9 items-center justify-center rounded-full bg-primary/12 text-primary">
           <Paperclip className="size-4.5" />
         </span>
         <span className="text-sm font-medium">

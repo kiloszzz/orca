@@ -1,16 +1,18 @@
 import { useContext } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Animated, Pressable, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { nativeChatReasoningDisclosureKey } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-reasoning-row'
 import { formatMobileNativeChatActiveTurnLabel } from './native-chat-turn-status-copy'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
-import { LoadingSpinner } from '../../../../components/feedback/LoadingSpinner'
+import { MobileThinkingDots } from '../../../../components/motion/MobileThinkingDots'
+import { useWorkingPulse } from '../../../../components/motion/use-working-motion'
 import { colors, spacing, typography } from '../../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../../theme/themed-styles'
 import { useMobileColorScheme } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatReasoningBody } from '../message-content/MobileNativeChatReasoningRow'
 import { MobileNativeChatRowOverlaysContext } from '../message-actions/mobile-native-chat-row-overlays'
+import { MobileNativeChatReplyRevealsContext } from '../tool-results/mobile-native-chat-reply-reveals'
 import type { MobileNativeChatLiveLine as LiveLine } from '../turn-state/use-mobile-native-chat-turn-disclosure'
 
 // Keep the clock in the turn bar; the live line may disclose reasoning whose standalone row is hidden.
@@ -28,6 +30,8 @@ export function MobileNativeChatLiveLine({
   const { reasoning, reasoningExpanded } = line
   const open = reasoning !== null && reasoningExpanded
   const label = formatMobileNativeChatActiveTurnLabel(line, t)
+  const reducedMotion = useContext(MobileNativeChatReplyRevealsContext)?.reducedMotion ?? false
+  const pulse = useWorkingPulse(!reducedMotion)
   // Android has no inline selection; the finished row's long-press sheet copies the live text too.
   const { openActions } = useContext(MobileNativeChatRowOverlaysContext)
   return (
@@ -49,11 +53,11 @@ export function MobileNativeChatLiveLine({
         accessibilityLiveRegion="polite"
       >
         <View style={styles.glyph}>
-          <LoadingSpinner size={15} color={colors.textMuted} />
+          <MobileThinkingDots animated={!reducedMotion} color={colors.textMuted} />
         </View>
-        <Text style={styles.label} numberOfLines={1}>
+        <Animated.Text ref={pulse.ref} style={[styles.label, pulse.style]} numberOfLines={1}>
           {label}
-        </Text>
+        </Animated.Text>
         {reasoning ? (
           <View style={open ? styles.caretOpen : undefined}>
             <ChevronRight size={14} color={colors.textMuted} strokeWidth={2} />
@@ -84,7 +88,7 @@ const styles = themedStyleSheet(() => ({
     minHeight: 32,
     paddingHorizontal: spacing.lg
   },
-  // The spinner is wider than the brain; centred in the brain's slot it keeps the text column.
+  // The dots are centered in the brain's slot so the text column stays aligned.
   glyph: {
     width: 15,
     alignItems: 'center',

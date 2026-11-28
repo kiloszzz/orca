@@ -6,9 +6,9 @@ import {
   ExternalLink,
   GitMerge,
   GitPullRequest,
-  GitPullRequestClosed,
-  LoaderCircle
+  GitPullRequestClosed
 } from 'lucide-react'
+import { ActionStatusGlyph } from '@/components/ui/ActionStatusGlyph'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
@@ -59,6 +59,8 @@ export function PRActionsPanel({
   const t = useTranslate()
   const [statePending, setStatePending] = useState(false)
   const [mergePending, setMergePending] = useState(false)
+  const [mergeSuccessSignal, setMergeSuccessSignal] = useState(0)
+  const [stateSuccessSignal, setStateSuccessSignal] = useState(0)
   const patchWorkItem = useAppStore((s) => s.patchWorkItem)
   const patchProjectRowContent = useAppStore((s) => s.patchProjectRowContent)
   const confirm = useConfirmationDialog()
@@ -121,11 +123,13 @@ export function PRActionsPanel({
                     'disabled:cursor-not-allowed disabled:opacity-50'
                   )}
                 >
-                  {mergePending ? (
-                    <LoaderCircle className="size-3.5 animate-spin" />
-                  ) : (
-                    <GitMerge className="size-3.5" />
-                  )}
+                  <ActionStatusGlyph
+                    pending={mergePending}
+                    successSignal={mergeSuccessSignal}
+                    resetKey={item.id}
+                    successTone="inherit"
+                    idleIcon={<GitMerge className="size-3.5" aria-hidden="true" />}
+                  />
                   {mergePresentation.autoMergeAction?.label ??
                     (mergePresentation.directMergeAvailable
                       ? getPullRequestMergeMethodLabel(mergeMethods.defaultMethod, t)
@@ -147,7 +151,7 @@ export function PRActionsPanel({
             {mergePresentation.autoMergeAction && (
               <DropdownMenuItem
                 disabled={!canMergeWithRepoContext || mergePending}
-                onSelect={() =>
+                onSelect={() => {
                   void setPullRequestAutoMerge({
                     canMergeWithRepoContext,
                     mergePresentation,
@@ -160,8 +164,12 @@ export function PRActionsPanel({
                     mergeMethods,
                     setMergePending,
                     onMutated
+                  }).then((ok) => {
+                    if (ok) {
+                      setMergeSuccessSignal((n) => n + 1)
+                    }
                   })
-                }
+                }}
               >
                 <GitMerge className="size-4" />
                 {mergePresentation.autoMergeAction.label}
@@ -172,7 +180,7 @@ export function PRActionsPanel({
               <DropdownMenuItem
                 key={method}
                 disabled={mergeDisabled}
-                onSelect={() =>
+                onSelect={() => {
                   void mergePullRequest({
                     mergeDisabled,
                     method,
@@ -187,8 +195,12 @@ export function PRActionsPanel({
                     setMergePending,
                     applyStatePatch,
                     onMutated
+                  }).then((ok) => {
+                    if (ok) {
+                      setMergeSuccessSignal((n) => n + 1)
+                    }
                   })
-                }
+                }}
               >
                 <GitMerge className="size-4" />
                 {getPullRequestMergeMethodLabel(method, t)}
@@ -211,7 +223,7 @@ export function PRActionsPanel({
               'border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50'
           )}
           disabled={!canMutateState || statePending}
-          onClick={() =>
+          onClick={() => {
             void changePullRequestState({
               canMutateState,
               statePending,
@@ -227,16 +239,25 @@ export function PRActionsPanel({
               setStatePending,
               applyStatePatch,
               onMutated
+            }).then((ok) => {
+              if (ok) {
+                setStateSuccessSignal((n) => n + 1)
+              }
             })
-          }
+          }}
         >
-          {statePending ? (
-            <LoaderCircle className="size-3.5 animate-spin" />
-          ) : nextState === 'closed' ? (
-            <GitPullRequestClosed className="size-3.5 text-destructive" />
-          ) : (
-            <CircleDot className="size-3.5" />
-          )}
+          <ActionStatusGlyph
+            pending={statePending}
+            successSignal={stateSuccessSignal}
+            resetKey={item.id}
+            idleIcon={
+              nextState === 'closed' ? (
+                <GitPullRequestClosed className="size-3.5 text-destructive" aria-hidden="true" />
+              ) : (
+                <CircleDot className="size-3.5" aria-hidden="true" />
+              )
+            }
+          />
           {nextState === 'closed'
             ? t('auto.components.PullRequestPage.96d013ed28', 'Close pull request')
             : t('auto.components.PullRequestPage.9d5425918e', 'Reopen PR')}

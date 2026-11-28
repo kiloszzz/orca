@@ -1,6 +1,7 @@
 import { QueuedMessageImageCount } from '@/components/native-chat/queue/NativeChatQueuedMessageImageCount'
 import type { QueuedMessageDragPresentation } from '@/components/native-chat/queue/NativeChatQueuedMessageRows'
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { spawnDustDissolve } from '@/lib/motion/dust-dissolve'
 import {
   AlertCircle,
   ChevronDown,
@@ -170,6 +171,7 @@ export function NativeChatQueuedMessageCard({
   // Allow inspecting clipped text before acting; another agent may have authored the card.
   const [expanded, setExpanded] = useState(false)
   const [clipped, measureLine] = useNativeChatClippedLine(false)
+  const cardBodyRef = useRef<HTMLDivElement>(null)
   const textId = useId()
   const sender = card.from ? (
     <NativeChatAgentMessageSenders from={card.from} chatWorktreeId={chatWorktreeId} queued />
@@ -221,7 +223,7 @@ export function NativeChatQueuedMessageCard({
           )}
         />
       ) : null}
-      <div className="flex items-center gap-1">
+      <div ref={cardBodyRef} className="flex items-center gap-1">
         <span className="relative flex size-3.5 shrink-0 items-center justify-center">
           {attention && !drag?.grip ? (
             <AlertCircle className="size-3.5 text-destructive" aria-hidden />
@@ -295,7 +297,10 @@ export function NativeChatQueuedMessageCard({
               <QueuedMessageRowTool
                 label={t('components.native-chat.queuedMessages.delete', 'Delete')}
                 disabled={busy}
-                onClick={onDelete}
+                onClick={() => {
+                  spawnDustDissolve(cardBodyRef.current)
+                  onDelete()
+                }}
               >
                 <NativeChatPendingIcon pending={pending === 'delete'} className="size-3.5">
                   <Trash2 className="size-3.5" />

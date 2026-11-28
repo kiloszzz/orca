@@ -1,6 +1,10 @@
+import { useEffect, useRef, useState } from 'react'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { RollingCount } from '@/components/ui/RollingCount'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+
+const BELL_RING_MS = 560
 
 export function SidebarActivityBadge({
   counts
@@ -9,6 +13,24 @@ export function SidebarActivityBadge({
 }): React.JSX.Element {
   const t = useTranslate()
   const activityCount = counts.attention || counts.working
+  const [ringing, setRinging] = useState(false)
+  const prevRef = useRef<{ attention: number; total: number }>({
+    attention: counts.attention,
+    total: activityCount
+  })
+
+  useEffect(() => {
+    const prev = prevRef.current
+    const increased = counts.attention > prev.attention || activityCount > prev.total
+    prevRef.current = { attention: counts.attention, total: activityCount }
+    if (!increased) {
+      return
+    }
+    setRinging(true)
+    const timer = setTimeout(() => setRinging(false), BELL_RING_MS)
+    return () => clearTimeout(timer)
+  }, [activityCount, counts.attention])
+
   const activityStatusLabel = counts.attention
     ? t('dashboardPopout.bucket.attention', 'Needs You')
     : counts.working
@@ -17,6 +39,7 @@ export function SidebarActivityBadge({
   return (
     <span
       className="pointer-events-none absolute inset-0"
+      data-bell-ring={ringing ? 'true' : undefined}
       aria-label={`${activityStatusLabel}: ${activityCount}`}
     >
       <span className="absolute right-0 top-0 flex h-2 w-3 items-center justify-center">
@@ -36,7 +59,7 @@ export function SidebarActivityBadge({
           className={cn('icon-superscript-count', activityCount > 99 && 'origin-center scale-x-65')}
           data-multiple-digits={activityCount > 9}
         >
-          {activityCount > 99 ? '99+' : activityCount}
+          <RollingCount value={activityCount > 99 ? '99+' : activityCount} />
         </span>
       </span>
     </span>

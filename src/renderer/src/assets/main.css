@@ -4711,15 +4711,281 @@ body:has([data-contextual-tour-target='tab-create-menu'][data-state='open'])
 
 [data-animation-offscreen] .orca-ai-wave-char,
 [data-animation-offscreen] .orca-ai-shimmer-line,
-[data-animation-offscreen] .orca-thinking-dot {
+[data-animation-offscreen] .orca-thinking-dot,
+[data-animation-offscreen] .orca-drop-border-pulse,
+[data-animation-offscreen] .orca-drop-badge-float,
+[data-animation-offscreen] .orca-voice-orb-ring,
+[data-animation-offscreen] .orca-voice-orb-bar {
   animation-play-state: paused;
+}
+
+@keyframes orca-island-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.orca-island-enter {
+  animation: orca-island-in 260ms cubic-bezier(0.22, 1.12, 0.36, 1) both;
+}
+
+@keyframes orca-bell-swing {
+  0% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(15deg);
+  }
+  36% {
+    transform: rotate(-12deg);
+  }
+  54% {
+    transform: rotate(8deg);
+  }
+  72% {
+    transform: rotate(-5deg);
+  }
+  88% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.orca-bell-icon {
+  transform-origin: 50% 12%;
+}
+
+.orca-bell-host[data-bell-ring='true'] .orca-bell-icon,
+.orca-bell-host:has([data-bell-ring='true']) .orca-bell-icon {
+  animation: orca-bell-swing 540ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes orca-roll-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(65%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes orca-roll-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-65%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.orca-roll-in-up {
+  animation: orca-roll-in-up 220ms cubic-bezier(0.22, 1.08, 0.36, 1) both;
+}
+
+.orca-roll-in-down {
+  animation: orca-roll-in-down 220ms cubic-bezier(0.22, 1.08, 0.36, 1) both;
+}
+
+@keyframes orca-badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.orca-badge-pop {
+  animation: orca-badge-pop 340ms cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+/* Multi-line safe progressive strike-through that glides left-to-right on live completion. */
+.orca-task-label {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 56%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition:
+    background-size 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 240ms ease,
+    opacity 240ms ease;
+}
+
+.orca-task-label[data-completed='true'] {
+  background-size: 100% 1px;
+}
+
+@keyframes orca-task-check-pop {
+  0% {
+    transform: scale(0.76);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.orca-task-check-pop {
+  animation: orca-task-check-pop 280ms cubic-bezier(0.22, 1.15, 0.36, 1) both;
+}
+
+@keyframes orca-drop-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.orca-drop-card-enter {
+  animation: orca-drop-card-in 220ms cubic-bezier(0.22, 1.1, 0.36, 1) both;
+}
+
+@keyframes orca-drop-border-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+}
+
+.orca-drop-border-pulse {
+  animation: orca-drop-border-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes orca-drop-badge-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.orca-drop-badge-float {
+  animation: orca-drop-badge-float 1.6s ease-in-out infinite;
+}
+
+@keyframes orca-drop-confirm-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.orca-drop-confirm-pop {
+  animation: orca-drop-confirm-pop 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes orca-voice-orb-pulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+.orca-voice-orb-ring {
+  animation: orca-voice-orb-pulse 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes orca-voice-orb-bar {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.orca-voice-orb-bar {
+  animation: orca-voice-orb-bar 0.75s ease-in-out infinite;
+}
+
+@keyframes orca-action-glyph-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.16) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.orca-action-glyph-pop {
+  animation: orca-action-glyph-pop 280ms cubic-bezier(0.22, 1.18, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .orca-ai-wave-char,
   .orca-thinking-dot,
-  .orca-check-draw path {
+  .orca-check-draw path,
+  .orca-island-enter,
+  .orca-bell-host[data-bell-ring='true'] .orca-bell-icon,
+  .orca-bell-host:has([data-bell-ring='true']) .orca-bell-icon,
+  .orca-roll-in-up,
+  .orca-roll-in-down,
+  .orca-badge-pop,
+  .orca-task-check-pop,
+  .orca-drop-card-enter,
+  .orca-drop-border-pulse,
+  .orca-drop-badge-float,
+  .orca-drop-confirm-pop,
+  .orca-voice-orb-ring,
+  .orca-voice-orb-bar,
+  .orca-action-glyph-pop {
     animation: none;
+  }
+
+  .orca-task-label {
+    transition: none;
   }
 
   .orca-ai-shimmer-line {

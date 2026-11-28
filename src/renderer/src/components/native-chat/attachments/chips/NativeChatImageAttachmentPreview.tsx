@@ -17,6 +17,7 @@ import { chatImageAccess } from '@/lib/files/access/local-file-access'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import { nativeChatImageNumberLabel } from '../../composer/editor/NativeChatImageReferencePill'
+import { spawnDustDissolve } from '@/lib/motion/dust-dissolve'
 
 type Props = {
   attachment: NativeChatComposerImageAttachment
@@ -105,6 +106,7 @@ function NativeChatUnavailableImageChip({
   onRemove?: (id: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const chipRef = useRef<HTMLDivElement>(null)
   const pasted = isNativeChatPastedImagePath(name)
   const label = attachmentLabel(name, t)
   const explanation = pasted
@@ -121,7 +123,7 @@ function NativeChatUnavailableImageChip({
     ? t('components.native-chat.composer.pastedImageNotKeptLabel', 'Not kept')
     : t('components.native-chat.composer.imageAttachAgainLabel', 'Attach again')
   return (
-    <div className="relative h-14 max-w-40 shrink-0">
+    <div ref={chipRef} className="relative h-14 max-w-40 shrink-0">
       <div
         role="img"
         aria-label={numberedLabel(number, explanation, t)}
@@ -135,7 +137,14 @@ function NativeChatUnavailableImageChip({
         </div>
         <ImageNumberBadge number={number} />
       </div>
-      {onRemove ? <RemoveAttachmentButton onRemove={() => onRemove(id)} /> : null}
+      {onRemove ? (
+        <RemoveAttachmentButton
+          onRemove={() => {
+            spawnDustDissolve(chipRef.current)
+            onRemove(id)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
@@ -256,7 +265,14 @@ function NativeChatImageThumbnail({
           </span>
         ) : null}
         <ImageNumberBadge number={number} />
-        {onRemove ? <RemoveAttachmentButton onRemove={() => onRemove(attachment.id)} /> : null}
+        {onRemove ? (
+          <RemoveAttachmentButton
+            onRemove={() => {
+              spawnDustDissolve(thumbnailRef.current)
+              onRemove(attachment.id)
+            }}
+          />
+        ) : null}
       </div>
       <PanZoomImageDialog
         open={isOpen}

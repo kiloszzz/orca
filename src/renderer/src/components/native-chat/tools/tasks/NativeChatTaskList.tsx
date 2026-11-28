@@ -1,4 +1,5 @@
-import { Circle, CircleCheck, CircleDot, ChevronRight, ListChecks } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronRight, ListChecks } from 'lucide-react'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
@@ -44,10 +45,86 @@ function changeLabel(change: NativeChatTaskChange, t: Translate = translate): st
   }
 }
 
-function TaskRow({ task, label }: { task: NativeChatTask; label?: string }): React.JSX.Element {
+function TaskStatusGlyph({
+  status,
+  animateCheck
+}: {
+  status: NativeChatTask['status']
+  animateCheck: boolean
+}): React.JSX.Element {
+  if (status === 'completed') {
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          'mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center rounded-full bg-status-success-background text-status-success',
+          animateCheck && 'orca-task-check-pop'
+        )}
+      >
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          className={cn('size-3', animateCheck && 'orca-check-draw')}
+        >
+          <path
+            d="M3.5 8.3 6.6 11.4 12.5 5.2"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    )
+  }
+  if (status === 'in_progress') {
+    return (
+      <span
+        aria-hidden
+        className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center text-chat-foreground-strong"
+      >
+        <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" opacity="0.45" />
+          <circle cx="8" cy="8" r="2.6" fill="currentColor" />
+        </svg>
+      </span>
+    )
+  }
+  return (
+    <span
+      aria-hidden
+      className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center text-chat-foreground-faint"
+    >
+      <svg viewBox="0 0 16 16" fill="none" className="size-3.5">
+        <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    </span>
+  )
+}
+
+function TaskRow({
+  task,
+  label,
+  animateOnMount = false
+}: {
+  task: NativeChatTask
+  label?: string
+  animateOnMount?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
-  const Icon =
-    task.status === 'completed' ? CircleCheck : task.status === 'in_progress' ? CircleDot : Circle
+  const [prevStatus, setPrevStatus] = useState(task.status)
+  const [animateCheck, setAnimateCheck] = useState(
+    () => animateOnMount && task.status === 'completed'
+  )
+
+  if (prevStatus !== task.status) {
+    setPrevStatus(task.status)
+    if (task.status === 'completed') {
+      setAnimateCheck(true)
+    }
+  }
+
+  const completed = !label && task.status === 'completed'
   return (
     <li
       className={cn(
@@ -55,15 +132,15 @@ function TaskRow({ task, label }: { task: NativeChatTask; label?: string }): Rea
         task.status === 'in_progress' && 'font-medium text-chat-foreground-strong'
       )}
     >
-      <Icon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+      <TaskStatusGlyph status={task.status} animateCheck={animateCheck} />
       <span className="sr-only">{statusLabel(task, t)}: </span>
-      <span
-        className={cn(
-          'min-w-0 whitespace-pre-wrap break-words',
-          !label && task.status === 'completed' && 'line-through'
-        )}
-      >
-        {label ?? nativeChatTaskLabel(task)}
+      <span className="min-w-0 whitespace-pre-wrap break-words">
+        <span
+          data-completed={completed ? 'true' : 'false'}
+          className={cn('orca-task-label', completed && 'opacity-70')}
+        >
+          {label ?? nativeChatTaskLabel(task)}
+        </span>
       </span>
     </li>
   )
@@ -156,6 +233,7 @@ export function NativeChatTaskList({
                   key={`${change.kind}:${index}`}
                   task={change.task}
                   label={changeLabel(change, t)}
+                  animateOnMount={change.kind === 'completed'}
                 />
               ))}
             </ul>

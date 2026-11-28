@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  Animated,
   Pressable,
   ScrollView,
   Text,
@@ -51,6 +52,14 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
   const scrollRef = useRef<ScrollViewInstance>(null)
   const scrollX = useRef(0)
   const [widths] = useState(() => new Map<string, number>())
+  const [layoutVersion, setLayoutVersion] = useState(0)
+  const indicatorX = useRef(new Animated.Value(TRACK_INSET)).current
+  const indicatorW = useRef(new Animated.Value(0)).current
+  const indicatorInitialized = useRef(false)
+  const selectedSpan =
+    layoutVersion > 0 ? segmentSpan(props.segments, widths, props.selected) : undefined
+  const indicatorReady = selectedSpan !== undefined
+
   const revealSelected = (): void => {
     if (!scrollRef.current || trackWidth === 0) {
       return
@@ -69,7 +78,33 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
   const segmentValues = props.segments.map((segment) => segment.value).join('\n')
 
   // Not on every render: a re-render must not undo the user's own scroll.
-  useEffect(revealSelected, [props.selected, trackWidth, segmentValues])
+  useEffect(() => {
+    revealSelected()
+    const span = segmentSpan(props.segments, widths, props.selected)
+    if (!span) {
+      return
+    }
+    if (!indicatorInitialized.current) {
+      indicatorInitialized.current = true
+      indicatorX.setValue(span.tabX)
+      indicatorW.setValue(span.tabWidth)
+      return
+    }
+    Animated.parallel([
+      Animated.spring(indicatorX, {
+        toValue: span.tabX,
+        tension: 240,
+        friction: 24,
+        useNativeDriver: false
+      }),
+      Animated.spring(indicatorW, {
+        toValue: span.tabWidth,
+        tension: 220,
+        friction: 24,
+        useNativeDriver: false
+      })
+    ]).start()
+  }, [props.selected, trackWidth, segmentValues, layoutVersion])
 
   // Equal shares that exactly fill the track while every label fits.
   const equalShare = props.scrollWhenCrowded &&
@@ -82,15 +117,24 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
     return (
       <Pressable
         key={segment.value}
-        onLayout={
-          props.scrollWhenCrowded
-            ? (event) => {
-                // Widths, not x: web reports only size changes, so a shifted segment's x goes stale.
-                widths.set(segment.value, event.nativeEvent.layout.width)
-                revealSelected()
-              }
-            : undefined
-        }
+        onLayout={(event) => {
+          // Widths, not x: web reports only size changes, so a shifted segment's x goes stale.
+          const width = event.nativeEvent.layout.width
+          if (widths.get(segment.value) === width) {
+            return
+          }
+          widths.set(segment.value, width)
+          const span = segmentSpan(props.segments, widths, props.selected)
+          if (span) {
+            indicatorInitialized.current = true
+            indicatorX.setValue(span.tabX)
+            indicatorW.setValue(span.tabWidth)
+          }
+          if (props.scrollWhenCrowded) {
+            revealSelected()
+          }
+          setLayoutVersion((version) => version + 1)
+        }}
         accessibilityRole={props.tabs ? 'tab' : 'radio'}
         aria-checked={props.tabs ? undefined : active}
         accessibilityState={{
@@ -113,7 +157,9 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
           props.fill && !props.scrollWhenCrowded && styles.segmentFill,
           props.scrollWhenCrowded && styles.segmentCrowdable,
           equalShare,
-          active && (props.onSheet ? styles.segmentActiveOnSheet : styles.segmentActive),
+          active &&
+            !indicatorReady &&
+            (props.onSheet ? styles.segmentActiveOnSheet : styles.segmentActive),
           pressed && !active && styles.segmentPressed
         ]}
       >
@@ -135,6 +181,16 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
       </Pressable>
     )
   })
+  const indicator = indicatorReady ? (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.indicator,
+        props.onSheet ? styles.segmentActiveOnSheet : styles.segmentActive,
+        { left: indicatorX, width: indicatorW }
+      ]}
+    />
+  ) : null
   const sheetStyle = props.onSheet && styles.segmentedOnSheet
   if (!props.scrollWhenCrowded) {
     return (
@@ -142,6 +198,7 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
         style={[styles.segmented, sheetStyle, props.style]}
         accessibilityRole={accessibilityRole}
       >
+        {indicator}
         {segments}
       </View>
     )
@@ -162,6 +219,7 @@ export function MobileSegmentedControl<Value extends string>(props: Props<Value>
       }}
       scrollEventThrottle={16}
     >
+      {indicator}
       {segments}
     </ScrollView>
   )
@@ -192,14 +250,22 @@ function segmentSpan(
 
 const styles = themedStyleSheet(() => ({
   segmented: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.bgBase,
     borderRadius: radii.control,
     padding: TRACK_INSET
   },
+  indicator: {
+    position: 'absolute',
+    top: TRACK_INSET,
+    bottom: TRACK_INSET,
+    borderRadius: concentricRadius(radii.control, TRACK_INSET)
+  },
   // Room above and below the label, so it doesn't sit against the track's edges.
   segment: {
+    zIndex: 1,
     minHeight: 34,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
@@ -210,7 +276,7 @@ const styles = themedStyleSheet(() => ({
   segmentCrowdable: { flexGrow: 1, alignItems: 'center', paddingHorizontal: spacing.xs },
   // The inset sits on the content, so segments scroll out under the track's rounded edge.
   scrollTrack: { flexGrow: 0, backgroundColor: colors.bgBase, borderRadius: radii.control },
-  scrollContent: { flexGrow: 1, alignItems: 'center', padding: TRACK_INSET },
+  scrollContent: { position: 'relative', flexGrow: 1, alignItems: 'center', padding: TRACK_INSET },
   segmentedOnSheet: { backgroundColor: colors.sheetGroup },
   segmentActive: { backgroundColor: colors.bgRaised },
   // bgRaised is the sheet group's own color in dark; the switch's grey fill lifts off it in both themes.

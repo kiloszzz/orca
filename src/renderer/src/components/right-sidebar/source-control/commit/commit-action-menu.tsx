@@ -1,5 +1,6 @@
 import React from 'react'
 import { ChevronDown, Loader2 } from 'lucide-react'
+import { ActionStatusGlyph } from '@/components/ui/ActionStatusGlyph'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -13,6 +14,8 @@ export function CommitActionMenu({
   PrimaryIcon,
   showSpinner,
   showChevronSpinner,
+  hasActionError = false,
+  resetKey,
   moreCommitAndRemoteActionsLabel,
   dropdownMenuContent,
   onPrimaryAction
@@ -25,6 +28,8 @@ export function CommitActionMenu({
   }>
   showSpinner: boolean
   showChevronSpinner: boolean
+  hasActionError?: boolean
+  resetKey?: string | null
   moreCommitAndRemoteActionsLabel: string
   dropdownMenuContent: React.ReactNode
   onPrimaryAction: () => void
@@ -43,11 +48,14 @@ export function CommitActionMenu({
               onClick={() => onPrimaryAction()}
               className="w-full rounded-r-none px-3 text-[11px]"
             >
-              {showSpinner ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : PrimaryIcon ? (
-                <PrimaryIcon className="size-3.5" aria-hidden="true" />
-              ) : null}
+              <ActionStatusGlyph
+                pending={showSpinner}
+                hasError={hasActionError}
+                resetKey={resetKey}
+                idleIcon={
+                  PrimaryIcon ? <PrimaryIcon className="size-3.5" aria-hidden="true" /> : undefined
+                }
+              />
               <span className="truncate">{primaryAction.label}</span>
             </Button>
           </span>

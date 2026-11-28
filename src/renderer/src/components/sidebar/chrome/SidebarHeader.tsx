@@ -115,8 +115,8 @@ const SidebarHeader = React.memo(function SidebarHeader({
                       aria-describedby={activityBadgeId}
                       onClick={() => setSidebarBody?.(agentsViewActive ? 'workspaces' : 'agents')}
                     >
-                      <span className="relative h-5 w-6 shrink-0">
-                        <Bell className="absolute left-0 top-1 size-3" />
+                      <span className="orca-bell-host relative h-5 w-6 shrink-0">
+                        <Bell className="orca-bell-icon absolute left-0 top-1 size-3" />
                         <span
                           id={activityBadgeId}
                           ref={activityBadgeTarget}

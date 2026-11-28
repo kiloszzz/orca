@@ -4,6 +4,8 @@ import { ChevronDown, ShieldQuestion } from 'lucide-react-native'
 import { approvalDetailPreview } from '../../../../../../src/shared/agent-session/requests/prompts/agent-session-approval-detail-preview'
 import { approvalBlockedPathToShow } from '../../../../../../src/shared/agent-session/requests/prompts/agent-session-approval-blocked-path'
 import { readShellApprovalDetail } from '../../../../../../src/shared/agent-session/requests/prompts/agent-session-approval-shell-detail'
+import { isDestructiveApprovalRequest } from '../../../../../../src/shared/native-chat/prompts/destructive-approval-command'
+import { MobileDestructiveHoldButton } from './MobileDestructiveHoldButton'
 import { MobileNativeChatCardHeaderAction } from './MobileNativeChatCardHeaderAction'
 import { MobilePendingButton } from '../../../../components/controls/MobilePendingButton'
 import { useMobilePendingControl } from '../../../../components/controls/use-mobile-pending-control'
@@ -71,6 +73,7 @@ function MobileNativeChatPermissionImpl({
   // A page to open: its option opens it, and the back-out stays quiet.
   const url = isUrlApprovalSubject(permission.subject) ? permission.subject.url : null
   const title = url === null ? permission.title : t('chat.urlRequest.title', 'Sign-in requested')
+  const isDestructive = isDestructiveApprovalRequest(permission)
   const optionLabel = (option: MobileChatPermission['options'][number]): string =>
     url === null
       ? option.label
@@ -123,6 +126,19 @@ function MobileNativeChatPermissionImpl({
           const opensUrl =
             url !== null && structuredApprovalOptionId(option.send) === URL_APPROVAL_OPEN_OPTION_ID
           const unopenable = opensUrl && !canOpenUrlRequestPage(url)
+          if (isDestructive && isPrimary && !option.declines && !opensUrl) {
+            return (
+              <MobileDestructiveHoldButton
+                key={`${option.send}:${option.label}`}
+                label={optionLabel(option)}
+                style={[askStyles.next, styles.answer]}
+                labelStyle={[askStyles.nextText, styles.answerText]}
+                pending={pending === option.send}
+                disabled={submitting || newerSubject}
+                onConfirm={() => void run(option.send, () => onRespond(option.send))}
+              />
+            )
+          }
           return (
             <MobilePendingButton
               key={`${option.send}:${option.label}`}

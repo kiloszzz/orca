@@ -128,6 +128,26 @@ const MobileNativeChatContextUsageRing = memo(function MobileNativeChatContextUs
   const rows = keyContextUsageRows(usage.rows)
   const counted = rows.filter(({ row }) => !row.deferred)
   const deferred = rows.filter(({ row }) => row.deferred)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const segmentColors = [
+    colors.accentBlue,
+    colors.chatDiffAdded,
+    colors.agentUnread,
+    colors.statusPurple,
+    colors.statusAmber,
+    colors.textMuted
+  ]
+  const totalCountedPct = counted.reduce((sum, { row }) => sum + Math.max(0, row.percentage), 0)
+  const segments = counted
+    .map((entry, idx) => ({
+      ...entry,
+      color: segmentColors[idx % segmentColors.length]!,
+      widthPct:
+        totalCountedPct > 0
+          ? (Math.max(0, entry.row.percentage) / Math.max(100, totalCountedPct)) * 100
+          : 0
+    }))
+    .filter((seg) => seg.widthPct > 0)
   const tint = critical ? colors.statusRed : warning ? colors.statusAmber : colors.textMuted
   const label = t(
     'chat.contextUsage.label',
@@ -186,17 +206,44 @@ const MobileNativeChatContextUsageRing = memo(function MobileNativeChatContextUs
         titleTrailing={`${used}/${window}`}
       >
         <View style={styles.track}>
-          <View
-            style={[
-              styles.fill,
-              warning && styles.fillWarning,
-              critical && styles.fillCritical,
-              { width: `${filled}%` }
-            ]}
-          />
+          {segments.length > 0 ? (
+            <View style={styles.segmentedTrack}>
+              {segments.map((seg) => (
+                <View
+                  key={seg.key}
+                  style={[
+                    styles.segment,
+                    {
+                      width: `${seg.widthPct}%`,
+                      backgroundColor: seg.color,
+                      opacity: selectedKey && selectedKey !== seg.key ? 0.35 : 1
+                    }
+                  ]}
+                />
+              ))}
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.fill,
+                warning && styles.fillWarning,
+                critical && styles.fillCritical,
+                { width: `${filled}%` }
+              ]}
+            />
+          )}
         </View>
         {counted.length > 0 ? (
-          <View style={styles.rows}>{counted.map(renderContextUsageRow)}</View>
+          <View style={styles.rows}>
+            {counted.map((entry, idx) =>
+              renderContextUsageRow(
+                entry,
+                segmentColors[idx % segmentColors.length],
+                selectedKey,
+                setSelectedKey
+              )
+            )}
+          </View>
         ) : null}
         {deferred.length > 0 ? (
           <View style={[styles.rows, styles.deferred]}>
@@ -206,7 +253,7 @@ const MobileNativeChatContextUsageRing = memo(function MobileNativeChatContextUs
                 'Loaded on demand. Not counted in the used total.'
               )}
             </Text>
-            {deferred.map(renderContextUsageRow)}
+            {deferred.map((entry) => renderContextUsageRow(entry))}
           </View>
         ) : null}
         {usage.estimated ? (
@@ -220,19 +267,33 @@ const MobileNativeChatContextUsageRing = memo(function MobileNativeChatContextUs
 })
 
 /** Deferred rows sit outside the window, so they show tokens rather than a share of it. */
-function renderContextUsageRow({
-  key,
-  row
-}: ReturnType<typeof keyContextUsageRows>[number]): React.JSX.Element {
-  return (
-    <View key={key} style={styles.row}>
-      <Text style={styles.rowName} numberOfLines={1}>
-        {row.name}
-      </Text>
+function renderContextUsageRow(
+  { key, row }: ReturnType<typeof keyContextUsageRows>[number],
+  swatchColor?: string,
+  selectedKey?: string | null,
+  onSelectKey?: (next: string | null) => void
+): React.JSX.Element {
+  const dimmed = Boolean(selectedKey && selectedKey !== key)
+  const content = (
+    <View style={[styles.row, dimmed && styles.rowDimmed]}>
+      <View style={styles.rowLeft}>
+        {swatchColor ? <View style={[styles.swatch, { backgroundColor: swatchColor }]} /> : null}
+        <Text style={styles.rowName} numberOfLines={1}>
+          {row.name}
+        </Text>
+      </View>
       <Text style={styles.rowValue}>
         {row.deferred ? formatContextTokenCount(row.tokens) : `${row.percentage}%`}
       </Text>
     </View>
+  )
+  if (!swatchColor || !onSelectKey) {
+    return <View key={key}>{content}</View>
+  }
+  return (
+    <Pressable key={key} onPress={() => onSelectKey(selectedKey === key ? null : key)}>
+      {content}
+    </Pressable>
   )
 }
 
@@ -242,11 +303,21 @@ const ringStyles = StyleSheet.create({
 
 const styles = themedStyleSheet(() => ({
   track: {
-    height: 6,
+    height: 7,
     marginTop: spacing.sm,
     borderRadius: radii.pill,
     backgroundColor: colors.translucentFill,
     overflow: 'hidden'
+  },
+  segmentedTrack: {
+    flexDirection: 'row',
+    height: '100%',
+    width: '100%',
+    gap: 1.5
+  },
+  segment: {
+    height: '100%',
+    borderRadius: 2
   },
   fill: { height: '100%', borderRadius: radii.pill, backgroundColor: colors.textPrimary },
   fillWarning: { backgroundColor: colors.statusAmber },
@@ -257,8 +328,24 @@ const styles = themedStyleSheet(() => ({
   },
   row: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md
+  },
+  rowDimmed: {
+    opacity: 0.45
+  },
+  rowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1
+  },
+  swatch: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    flexShrink: 0
   },
   rowName: {
     flexShrink: 1,

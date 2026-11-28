@@ -39,9 +39,9 @@ export async function changePullRequestState(args: {
   setStatePending: (value: boolean) => void
   applyStatePatch: (state: GitHubWorkItem['state']) => void
   onMutated: () => void
-}): Promise<void> {
+}): Promise<boolean> {
   if (!args.canMutateState || args.statePending) {
-    return
+    return false
   }
   const label =
     args.nextState === 'closed'
@@ -63,7 +63,7 @@ export async function changePullRequestState(args: {
     confirmVariant: args.nextState === 'closed' ? 'destructive' : 'default'
   })
   if (!confirmed) {
-    return
+    return false
   }
   const previousState = args.localState
   args.setStatePending(true)
@@ -83,6 +83,7 @@ export async function changePullRequestState(args: {
         ? translate('auto.components.PullRequestPage.7aa3b5f706', 'Pull request closed')
         : translate('auto.components.PullRequestPage.710e47aa06', 'Pull request reopened')
     )
+    return true
   } catch (err) {
     args.applyStatePatch(previousState)
     // Why: full sentences per state — interpolating the localized verb into a template mangles other locales.
@@ -99,6 +100,7 @@ export async function changePullRequestState(args: {
               'Failed to reopen pull request'
             )
     )
+    return false
   } finally {
     args.setStatePending(false)
     // Why: a failed response doesn't prove the host kept the old state; reread after the revert so the page shows what landed.
@@ -125,9 +127,9 @@ export async function mergePullRequest(args: {
   setMergePending: (value: boolean) => void
   applyStatePatch: (state: GitHubWorkItem['state']) => void
   onMutated: () => void
-}): Promise<void> {
+}): Promise<boolean> {
   if (args.mergeDisabled) {
-    return
+    return false
   }
   const label = getPullRequestMergeMethodLabel(args.method)
   const confirmed = await args.confirm({
@@ -139,7 +141,7 @@ export async function mergePullRequest(args: {
     confirmLabel: label
   })
   if (!confirmed) {
-    return
+    return false
   }
   args.setMergePending(true)
   try {
@@ -168,7 +170,7 @@ export async function mergePullRequest(args: {
           })
     if (!result.ok) {
       toast.error(codeHostErrorText(result))
-      return
+      return false
     }
     args.applyStatePatch('merged')
     if (args.mergeTarget.kind === 'environment') {
@@ -184,12 +186,14 @@ export async function mergePullRequest(args: {
       )
     }
     toast.success(translate('auto.components.PullRequestPage.c57873d721', 'Pull request merged'))
+    return true
   } catch (err) {
     toast.error(
       err instanceof Error
         ? err.message
         : translate('auto.components.PullRequestPage.aae645d36d', 'Failed to merge pull request')
     )
+    return false
   } finally {
     args.setMergePending(false)
     // Why: a failed response doesn't prove the host kept the old state; reread on every attempted write.
@@ -209,9 +213,9 @@ export async function setPullRequestAutoMerge(args: {
   mergeMethods: ReturnType<typeof resolveGitHubPRMergeMethods>
   setMergePending: (value: boolean) => void
   onMutated: () => void
-}): Promise<void> {
+}): Promise<boolean> {
   if (!args.canMergeWithRepoContext || !args.mergePresentation.autoMergeAction) {
-    return
+    return false
   }
   const enabled = args.mergePresentation.autoMergeAction.kind === 'enable'
   args.setMergePending(true)
@@ -241,7 +245,7 @@ export async function setPullRequestAutoMerge(args: {
           })
     if (!result.ok) {
       toast.error(codeHostErrorText(result))
-      return
+      return false
     }
     if (args.mergeTarget.kind === 'environment') {
       notifyWorkItemDetailsMutation(
@@ -260,6 +264,7 @@ export async function setPullRequestAutoMerge(args: {
         ? translate('auto.components.PullRequestPage.5edbe7eefa', 'Auto-merge enabled')
         : translate('auto.components.PullRequestPage.0f5821b035', 'Auto-merge disabled')
     )
+    return true
   } catch (err) {
     toast.error(
       err instanceof Error
@@ -268,6 +273,7 @@ export async function setPullRequestAutoMerge(args: {
           ? translate('auto.components.PullRequestPage.d31f4b508c', 'Failed to enable auto-merge')
           : translate('auto.components.PullRequestPage.973ef2fac9', 'Failed to disable auto-merge')
     )
+    return false
   } finally {
     args.setMergePending(false)
     args.onMutated()

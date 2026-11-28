@@ -2,6 +2,7 @@ import { Mic, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 
 /** The composer's mic: a tap toggles dictation, or in hold mode it records while pressed. */
 export function NativeChatDictationButton({
@@ -29,7 +30,7 @@ export function NativeChatDictationButton({
       <TooltipTrigger asChild>
         <Button
           type="button"
-          variant={isDictating ? 'secondary' : 'ghost'}
+          variant={isDictating ? 'destructive-chip' : 'ghost'}
           size="icon-sm"
           aria-label={label}
           disabled={disabled}
@@ -56,9 +57,24 @@ export function NativeChatDictationButton({
               onHoldEnd()
             }
           }}
-          className="pointer-coarse:size-11"
+          className={cn('pointer-coarse:size-11', isDictating && 'relative overflow-visible')}
         >
-          {isDictating ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
+          {isDictating ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="orca-voice-orb-ring pointer-events-none absolute inset-0 rounded-md border border-destructive/55"
+              />
+              <span
+                aria-hidden="true"
+                className="orca-voice-orb-ring pointer-events-none absolute inset-0 rounded-md border border-destructive/35"
+                style={{ animationDelay: '0.45s' }}
+              />
+              <Square className="relative z-[1] size-3.5 fill-current" />
+            </>
+          ) : (
+            <Mic className="size-4" />
+          )}
         </Button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>

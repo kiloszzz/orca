@@ -1,5 +1,6 @@
-import React, { useCallback } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { RollingCount } from '@/components/ui/RollingCount'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -27,6 +28,19 @@ export const WorktreeCardAgentsCollapseToggle = React.memo(
       worktreeId,
       executionHostId
     )
+    const [badgePopping, setBadgePopping] = useState(false)
+    const prevUnreadRef = useRef(unreadDoneCount)
+
+    useEffect(() => {
+      const increased = unreadDoneCount > prevUnreadRef.current
+      prevUnreadRef.current = unreadDoneCount
+      if (!increased) {
+        return
+      }
+      setBadgePopping(true)
+      const timer = setTimeout(() => setBadgePopping(false), 360)
+      return () => clearTimeout(timer)
+    }, [unreadDoneCount])
 
     const handleClick = useCallback(
       (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -108,10 +122,11 @@ export const WorktreeCardAgentsCollapseToggle = React.memo(
             'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none',
             hasUnread
               ? 'bg-agent-unread/20 text-agent-unread-text'
-              : 'bg-worktree-sidebar-foreground/[0.07] text-muted-foreground'
+              : 'bg-worktree-sidebar-foreground/[0.07] text-muted-foreground',
+            badgePopping && 'orca-badge-pop'
           )}
         >
-          {pillText}
+          <RollingCount value={pillText} />
         </span>
         <ChevronDown
           className={cn(

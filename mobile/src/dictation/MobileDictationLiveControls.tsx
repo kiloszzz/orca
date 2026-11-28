@@ -1,5 +1,13 @@
-import { useEffect, useMemo, useState, type Ref } from 'react'
-import { ActivityIndicator, Pressable, Text, View, type HostInstance } from 'react-native'
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Pressable,
+  Text,
+  View,
+  type HostInstance
+} from 'react-native'
 import { CircleAlert, Laptop, Mic, RotateCcw, Smartphone, Square, X } from 'lucide-react-native'
 import type { MobileDictationMeter } from '../hooks/mobile-dictation-meter'
 import type { MobileDictationEngineShown } from '../hooks/mobile-dictation-session-state'
@@ -64,7 +72,7 @@ export function MobileDictationCancelButton({
   )
 }
 
-// The mic's face: a spinner while finishing, a red Stop while live, else the mic. Icons ignore touches, so a swap mid-hold keeps the press.
+// The mic's face: a spinner while finishing, a red Stop with a pulsing orb aura while live, else the mic. Icons ignore touches, so a swap mid-hold keeps the press.
 export function MobileDictationMicIcon({
   active,
   processing,
@@ -77,17 +85,49 @@ export function MobileDictationMicIcon({
   micStroke: number
 }): React.JSX.Element {
   useMobileColorScheme()
-  return processing ? (
-    <ActivityIndicator pointerEvents="none" size="small" color={colors.textSecondary} />
-  ) : active ? (
-    <Square
-      pointerEvents="none"
-      size={16}
-      color={colors.statusRed}
-      strokeWidth={2.4}
-      fill={colors.statusRed}
-    />
-  ) : (
+  const pulse = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+    if (!active || processing) {
+      pulse.setValue(0)
+      return undefined
+    }
+    const animation = Animated.loop(
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: 1350,
+        easing: Easing.out(Easing.cubic),
+        isInteraction: false,
+        useNativeDriver: true
+      })
+    )
+    animation.start()
+    return () => animation.stop()
+  }, [active, processing, pulse])
+
+  if (processing) {
+    return <ActivityIndicator pointerEvents="none" size="small" color={colors.textSecondary} />
+  }
+  if (active) {
+    const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.55] })
+    const opacity = pulse.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.65, 0.12, 0] })
+    return (
+      <View pointerEvents="none" style={styles.micOrbWrap}>
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.micOrbRing, { opacity, transform: [{ scale }] }]}
+        />
+        <Square
+          pointerEvents="none"
+          size={16}
+          color={colors.statusRed}
+          strokeWidth={2.4}
+          fill={colors.statusRed}
+        />
+      </View>
+    )
+  }
+  return (
     <Mic pointerEvents="none" size={micSize} color={colors.textSecondary} strokeWidth={micStroke} />
   )
 }
@@ -252,6 +292,20 @@ const styles = themedStyleSheet(() => ({
     gap: spacing.sm,
     minWidth: 0,
     flexShrink: 1
+  },
+  micOrbWrap: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  micOrbRing: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.statusRed
   },
   compactCancel: {
     width: 36,

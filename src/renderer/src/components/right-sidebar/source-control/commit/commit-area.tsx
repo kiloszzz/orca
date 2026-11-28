@@ -239,6 +239,8 @@ export function CommitArea({
         PrimaryIcon={PrimaryIcon}
         showSpinner={showSpinner}
         showChevronSpinner={showChevronSpinner}
+        hasActionError={Boolean(commitError || remoteActionError || pushRecovery)}
+        resetKey={worktreeId}
         moreCommitAndRemoteActionsLabel={moreCommitAndRemoteActionsLabel}
         dropdownMenuContent={dropdownMenuContent}
         onPrimaryAction={onPrimaryAction}

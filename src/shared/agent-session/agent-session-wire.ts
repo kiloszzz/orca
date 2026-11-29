@@ -115,6 +115,9 @@ export type AgentSessionHistoryPage = {
   /** Names the subagents with rows on the page whose roster row is older than it; bounded.
    *  Absent from older hosts, and when every such roster row is on the page. */
   subagentRoster?: AgentSessionSubagentRosterEntry[]
+  /** Turn records referenced by rows on the page whose own turn row is older than it; bounded.
+   *  Absent from older hosts, and when every referenced turn row is on the page. */
+  referencedTurns?: AgentSessionLatestTurn[]
   /** As of the page's read; a client applies it only from a page that replaces its state. */
   latestTurn?: AgentSessionLatestTurn | null
 } & AgentSessionCurrentWorkFields
@@ -298,12 +301,7 @@ export type AgentSessionStatusSummary = {
 } & AgentSessionStatusPermissionFields
 
 /** `failedAt` dates the run, so a repeat failure with the same message still republishes. */
-export type AgentSessionNamingError = {
-  message: string
-  failedAt: number
-  /** Names Orca-authored copy; `message` stays English for older clients. */
-  messageCode?: string
-}
+export type AgentSessionNamingError = { message: string; failedAt: number; messageCode?: string }
 
 export type AgentSessionConversationName = {
   sessionId: string

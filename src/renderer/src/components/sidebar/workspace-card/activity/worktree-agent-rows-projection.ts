@@ -4,6 +4,7 @@ import { isExecutionHostAliasForWorktree } from '@/lib/workspace/ownership/workt
 import { structuredAgentSessionOwnerInputs } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
+import { readSidebarBackgroundSessionTabsForState } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
 import { applyAgentRowLineage } from '@/components/dashboard/rows/agent-row-lineage'
 import type { AppState } from '@/store/types'
@@ -108,8 +109,10 @@ function createHostOwnership(worktreeId: string, hostId: ExecutionHostId) {
         }
       }
     }
+    const backgroundTabs = readSidebarBackgroundSessionTabsForState(state)
     return [
       representedTabs,
+      backgroundTabs,
       state.unifiedTabsByWorktree[worktreeId],
       workspaceOwner?.hostId,
       workspaceOwner?.worktree.runtimeOwnerEnvironmentId,
@@ -235,6 +238,7 @@ export function worktreeAgentProjectionInputs(state: AppState): readonly unknown
   return [
     state.tabsByWorktree,
     state.unifiedTabsByWorktree,
+    readSidebarBackgroundSessionTabsForState(state),
     state.migrationUnsupportedByPtyId,
     state.ptyIdsByTabId,
     state.terminalLayoutsByTabId,

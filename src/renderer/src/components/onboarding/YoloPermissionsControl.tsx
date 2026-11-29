@@ -8,6 +8,7 @@ import {
   applyAgentPermissionOverrides,
   PERMISSION_CHOICE_AGENTS
 } from '../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
+import { isCustomEnabledTuiAgent } from '../../../../shared/custom-build/custom-feature-profile'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 
 export function YoloPermissionsControl({
@@ -23,7 +24,7 @@ export function YoloPermissionsControl({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)
   const fullAccessAgents = PERMISSION_CHOICE_AGENTS.filter(
-    (agent) => overrides?.[agent] === 'full-access'
+    (agent) => isCustomEnabledTuiAgent(agent) && overrides?.[agent] === 'full-access'
   )
   const handleUseOwnSettings = async (agent: TuiAgent): Promise<void> => {
     setSaving(true)

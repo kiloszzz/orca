@@ -311,6 +311,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                 journalItems={controller.journalItems}
                                 journalSubmissions={controller.submissions}
                                 journalLatestTurn={controller.latestTurn}
+                                journalRetainedTurns={controller.retainedTurns}
                                 journalHostWork={controller.hostWork}
                                 subagentRoster={controller.subagentRoster}
                                 railOutline={controller.railOutline}
@@ -324,9 +325,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                                 stopping={bot.stopControls.stopping}
                                 structuredAttachments
                                 runtimeContext={imageRuntimeContext}
-                                deliveryNotices={deliveryNotices}
-                                {...{ turnBot, botHome: bot.kickoff }}
-                                timedRows={timedRows}
+                                {...{ deliveryNotices, turnBot, botHome: bot.kickoff, timedRows }}
                               />
                             )}
                           </NativeChatWorkerApprovalTimeline>

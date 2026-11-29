@@ -94,9 +94,14 @@ function boundedHistoryFrame(event: HistoryFrame): HistoryFrame {
     within(actionablePromptIds, BOUNDED_FRAME_LATEST_TURN_BYTES)
       ? frame.page
       : pageFields
-  const { latestTurn, ...page } = boundedPage
+  const { referencedTurns, ...pageWithoutReferenced } = boundedPage
+  const pageWithReferenced =
+    referencedTurns === undefined || within(referencedTurns, BOUNDED_FRAME_LATEST_TURN_BYTES)
+      ? boundedPage
+      : pageWithoutReferenced
+  const { latestTurn, ...page } = pageWithReferenced
   return latestTurn === undefined || within(latestTurn, BOUNDED_FRAME_LATEST_TURN_BYTES)
-    ? { ...frame, page: boundedPage }
+    ? { ...frame, page: pageWithReferenced }
     : { ...frame, page }
 }
 

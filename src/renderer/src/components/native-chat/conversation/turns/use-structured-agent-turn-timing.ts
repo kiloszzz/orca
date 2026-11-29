@@ -5,6 +5,7 @@ import type {
 } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatSettledTurns } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentSessionLatestTurn } from '../../../../../../shared/agent-session/agent-session-wire'
+import type { StructuredAgentRetainedTurns } from '../../../../../../shared/agent-session/view/structured-agent-session-retained-turns'
 import type { StructuredAgentHostClock } from '../../../../../../shared/agent-session/view/live-read/structured-agent-session-reducer'
 import { selectStructuredAgentTurnBars } from '../../../../../../shared/agent-session/view/structured-agent-session-turn-timing'
 import { rowsBesideStreamedText } from '../../../../../../shared/agent-session/view/structured-agent-session-streamed-text-rows'
@@ -19,11 +20,13 @@ export function useStructuredAgentTurnTiming(
     items,
     submissions,
     latestTurn,
+    retainedTurns,
     hostClock
   }: {
     items: readonly AgentJournalRenderItem[]
     submissions: readonly AgentJournalSubmission[]
     latestTurn?: AgentSessionLatestTurn | null
+    retainedTurns?: StructuredAgentRetainedTurns
     hostClock?: StructuredAgentHostClock | null
   },
   turnId: string | null
@@ -31,8 +34,8 @@ export function useStructuredAgentTurnTiming(
   // Turn timing never reads reply text, so a streaming reply keeps the memo.
   const rows = rowsBesideStreamedText(items)
   const { settledTurns, runningTiming } = useMemo(
-    () => selectStructuredAgentTurnBars(rows, submissions, turnId, latestTurn),
-    [rows, submissions, turnId, latestTurn]
+    () => selectStructuredAgentTurnBars(rows, submissions, turnId, latestTurn, retainedTurns),
+    [rows, submissions, turnId, latestTurn, retainedTurns]
   )
   const [latch, setLatch] = useState<StructuredAgentTurnClockLatch | null>(null)
   // Derive during render so the first paint of each turn already uses its correct start.

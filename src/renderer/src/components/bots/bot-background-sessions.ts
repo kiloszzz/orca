@@ -180,7 +180,8 @@ function recompute(): void {
     const prior = currentBySession.get(tab.entityId)
     return prior?.worktreeId === tab.worktreeId &&
       prior.agentSessionAgent === tab.agentSessionAgent &&
-      prior.executionHostId === tab.executionHostId
+      prior.executionHostId === tab.executionHostId &&
+      prior.label === tab.label
       ? prior
       : tab
   })

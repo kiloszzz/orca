@@ -5,6 +5,7 @@ import type {
 } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { AgentSessionLatestTurn } from '../../../../../../shared/agent-session/agent-session-wire'
+import type { StructuredAgentRetainedTurns } from '../../../../../../shared/agent-session/view/structured-agent-session-retained-turns'
 import { nativeChatTurnMembership } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-membership'
 import {
   nativeChatRowsInDrawOrder,
@@ -33,7 +34,8 @@ export function useNativeChatTurnMembership(
   messages: readonly NativeChatMessage[],
   journalItems: readonly AgentJournalRenderItem[] | undefined,
   journalSubmissions: readonly AgentJournalSubmission[] | undefined,
-  latestTurn?: AgentSessionLatestTurn | null
+  latestTurn?: AgentSessionLatestTurn | null,
+  retainedTurns?: StructuredAgentRetainedTurns
 ): NativeChatTurnRows {
   // Membership reads message order and turns, never reply text, so it holds while one streams.
   const structure = projectionBesideStreamedText(messages)
@@ -42,7 +44,7 @@ export function useNativeChatTurnMembership(
     const { turnKeys, liveTurnKey, drawOrder, partialTurnKey, unresolvedRowIds } =
       nativeChatTurnMembership(
         structure,
-        items ? { items, submissions: journalSubmissions ?? [], latestTurn } : null
+        items ? { items, submissions: journalSubmissions ?? [], latestTurn, retainedTurns } : null
       )
     return {
       drawOrder,
@@ -52,7 +54,7 @@ export function useNativeChatTurnMembership(
       unresolvedRowIds,
       ...(partialTurnKey !== undefined ? { partialTurnKey } : {})
     }
-  }, [items, journalSubmissions, latestTurn, structure])
+  }, [items, journalSubmissions, latestTurn, retainedTurns, structure])
   return useMemo(() => {
     const { drawOrder, ...turns } = membership
     return { ...turns, messages: nativeChatRevisedRowsInDrawOrder(messages, drawOrder) }

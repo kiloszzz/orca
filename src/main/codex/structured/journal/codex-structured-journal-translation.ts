@@ -230,7 +230,7 @@ function createCodexTranslation(
         const admission = turnBoundaries.complete(event)
         if (admission.accepted && turnId) {
           genericFrames.forgetTurnFailure(event.threadId, turnId)
-          turnUsage.forgetTurn(event.threadId, turnId)
+          turnUsage.observeTurnCompleted(event.threadId, turnId)
         }
         return admission
       }

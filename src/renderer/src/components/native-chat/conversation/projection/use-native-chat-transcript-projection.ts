@@ -6,6 +6,7 @@ import type {
 import type { NativeChatSubagentRow } from '../../../../../../shared/native-chat/transcript/native-chat-transcript-projection'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { AgentSessionLatestTurn } from '../../../../../../shared/agent-session/agent-session-wire'
+import type { StructuredAgentRetainedTurns } from '../../../../../../shared/agent-session/view/structured-agent-session-retained-turns'
 import { createNativeChatMessageListProjection } from './native-chat-message-list-projection'
 import { createNativeChatConversationProjection } from './native-chat-conversation-projection'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
@@ -19,7 +20,8 @@ export function useNativeChatTranscriptProjection(
   session: NativeChatLiveSession,
   journalItems: readonly AgentJournalRenderItem[] | undefined,
   journalSubmissions: readonly AgentJournalSubmission[] | undefined,
-  latestTurn?: AgentSessionLatestTurn | null
+  latestTurn?: AgentSessionLatestTurn | null,
+  retainedTurns?: StructuredAgentRetainedTurns
 ): {
   messages: NativeChatMessage[]
   subagentRows: ReadonlyMap<string, readonly NativeChatSubagentRow[]>
@@ -34,18 +36,26 @@ export function useNativeChatTranscriptProjection(
     const projected = projectMessages(
       session.messages,
       journalItems
-        ? { items: journalItems, submissions: journalSubmissions ?? [], latestTurn }
+        ? { items: journalItems, submissions: journalSubmissions ?? [], latestTurn, retainedTurns }
         : null
     )
     // Each stage keeps the link across a reply's text-only revisions, so turn structure holds.
     const structure = [
       journalItems && rowsBesideStreamedText(journalItems),
       journalSubmissions,
-      latestTurn
+      latestTurn,
+      retainedTurns
     ]
     noteStreamedTextDerivation(projectMessages, session.messages, structure, projected.conversation)
     return projected
-  }, [journalItems, journalSubmissions, latestTurn, projectMessages, session.messages])
+  }, [
+    journalItems,
+    journalSubmissions,
+    latestTurn,
+    retainedTurns,
+    projectMessages,
+    session.messages
+  ])
   const projectConversation = useMemo(
     () => createNativeChatConversationProjection(),
     // eslint-disable-next-line react-hooks/exhaustive-deps

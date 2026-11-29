@@ -257,6 +257,8 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
     forkSupport: transportEnabled ? forkSupport : undefined,
     /** The host's newest turn record, which places a live turn whose record is not loaded. */
     latestTurn: transportState.latestTurn,
+    /** Turn records retained past the loaded window so boundary turns keep their anchor and usage. */
+    retainedTurns: transportState.retainedTurns,
     /** The host's prompts still waiting on the person and its working answer. */
     hostWork: transportState.hostWork,
     subagentRoster: transportState.subagentRoster,

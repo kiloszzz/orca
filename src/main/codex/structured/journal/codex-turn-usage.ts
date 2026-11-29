@@ -98,8 +98,14 @@ export class CodexTurnUsageTracker {
   private readonly lastTotalByThread = new Map<string, CodexTokenBreakdown>()
   private readonly turnBaselineByKey = new Map<string, CodexTokenBreakdown>()
   private readonly publishedByKey = new Map<string, AgentSessionTurnUsage>()
+  /** Most recently completed turn per thread so a tokenUsage frame arriving right after turn/completed still lands. */
+  private readonly lastCompletedByThread = new Map<string, string>()
 
   observeTurnStarted(threadId: string, turnId: string | null): void {
+    const previousCompleted = this.lastCompletedByThread.get(threadId)
+    if (previousCompleted && previousCompleted !== turnId) {
+      this.forgetTurn(threadId, previousCompleted)
+    }
     if (!turnId) {
       return
     }
@@ -109,6 +115,17 @@ export class CodexTurnUsageTracker {
     }
   }
 
+  observeTurnCompleted(threadId: string, turnId: string | null): void {
+    if (!turnId) {
+      return
+    }
+    const previousCompleted = this.lastCompletedByThread.get(threadId)
+    if (previousCompleted && previousCompleted !== turnId) {
+      this.forgetTurn(threadId, previousCompleted)
+    }
+    this.lastCompletedByThread.set(threadId, turnId)
+  }
+
   forgetTurn(threadId: string, turnId: string | null): void {
     if (!turnId) {
       return
@@ -116,12 +133,16 @@ export class CodexTurnUsageTracker {
     const key = `${threadId}:${turnId}`
     this.turnBaselineByKey.delete(key)
     this.publishedByKey.delete(key)
+    if (this.lastCompletedByThread.get(threadId) === turnId) {
+      this.lastCompletedByThread.delete(threadId)
+    }
   }
 
   clear(): void {
     this.lastTotalByThread.clear()
     this.turnBaselineByKey.clear()
     this.publishedByKey.clear()
+    this.lastCompletedByThread.clear()
   }
 
   record(input: {
@@ -137,8 +158,10 @@ export class CodexTurnUsageTracker {
     if (total) {
       this.lastTotalByThread.set(input.threadId, total)
     }
-    const turnId = readCodexTurnId(input.params) ?? input.activeTurns.current(input.threadId)
-    if (!turnId || !input.activeTurns.has(input.threadId, turnId)) {
+    const explicitTurnId = readCodexTurnId(input.params)
+    const lastCompleted = this.lastCompletedByThread.get(input.threadId) ?? null
+    const turnId = explicitTurnId ?? input.activeTurns.current(input.threadId) ?? lastCompleted
+    if (!turnId || (!input.activeTurns.has(input.threadId, turnId) && turnId !== lastCompleted)) {
       return
     }
     const key = `${input.threadId}:${turnId}`

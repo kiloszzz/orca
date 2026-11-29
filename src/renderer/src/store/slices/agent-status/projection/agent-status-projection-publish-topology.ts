@@ -25,6 +25,7 @@ export function publishProjectionTopology(
   }
   data.inputs = state
   data.remoteRows = topology.remoteRows
+  data.backgroundTabs = topology.backgroundTabs
   represented.commitInto(data.represented)
   for (const [id, tab] of nextTabs) {
     if (tab) {

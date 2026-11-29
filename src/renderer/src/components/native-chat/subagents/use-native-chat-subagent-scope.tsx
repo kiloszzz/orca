@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { latestAgentSessionContextClearSequence } from '../../../../../shared/agent-session/conversation-context/agent-session-context-clear'
 import type { AgentSessionLatestTurn } from '../../../../../shared/agent-session/agent-session-wire'
+import type { StructuredAgentRetainedTurns } from '../../../../../shared/agent-session/view/structured-agent-session-retained-turns'
 import type {
   AgentJournalRenderItem,
   AgentJournalSubmission
@@ -81,6 +82,7 @@ export function useNativeChatSubagentScope({
   journalItems,
   journalSubmissions,
   latestTurn,
+  retainedTurns,
   isWorking
 }: {
   view: NativeChatSubagentView | undefined
@@ -90,6 +92,7 @@ export function useNativeChatSubagentScope({
   journalItems: readonly AgentJournalRenderItem[] | undefined
   journalSubmissions: readonly AgentJournalSubmission[] | undefined
   latestTurn: AgentSessionLatestTurn | null | undefined
+  retainedTurns?: StructuredAgentRetainedTurns
   isWorking: boolean
 }) {
   const agentId = view?.agentId ?? null
@@ -217,7 +220,8 @@ export function useNativeChatSubagentScope({
     agentId === null ? messages : NO_MESSAGES,
     journalItems,
     journalSubmissions,
-    latestTurn
+    latestTurn,
+    retainedTurns
   )
   const ownTurns = useMemo<NativeChatTurnRows>(
     () => ({

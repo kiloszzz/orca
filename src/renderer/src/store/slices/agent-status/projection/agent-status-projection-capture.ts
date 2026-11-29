@@ -23,6 +23,7 @@ export function captureProjectionState(
   for (const [key, tab] of data.represented) {
     captured.represented.set(key, tab)
   }
+  captured.backgroundTabs = data.backgroundTabs
   captured.nextRank = data.nextRank
   captured.nextRowRevision = data.nextRowRevision
   captured.freshEvidence = data.freshEvidence

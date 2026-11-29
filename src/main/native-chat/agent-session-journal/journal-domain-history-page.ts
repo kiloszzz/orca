@@ -42,6 +42,7 @@ import {
   itemSubmissions
 } from './journal-domain-history-after'
 import { readJournalDomainHistoryRoster } from './journal-domain-history-roster'
+import { readJournalDomainReferencedTurns } from './journal-domain-history-referenced-turns'
 import { formJournalDomainHistoryGroups } from './journal-domain-history-groups'
 import {
   admitJournalDomainHistoryGroups,
@@ -303,7 +304,8 @@ function historyPage(
     fallbackCursor: cursor ?? { epoch: head.cursor.epoch, sequence: 0 },
     nextCursor: items[0] ? { epoch: head.cursor.epoch, sequence: items[0].sequence } : undefined,
     fence: request.fence,
-    subagentRoster: readJournalDomainHistoryRoster(db, prefix, items)
+    subagentRoster: readJournalDomainHistoryRoster(db, prefix, items),
+    referencedTurns: readJournalDomainReferencedTurns(db, head, items, turn)
   })
 }
 

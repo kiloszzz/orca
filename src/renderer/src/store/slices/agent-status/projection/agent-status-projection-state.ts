@@ -13,6 +13,7 @@ import type {
 import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
+import type { StructuredTab } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import { KeyedDeadlines } from '../../../../../../shared/collections/keyed-deadlines'
 import type { TabAgentPane } from '@/lib/agent-session/tab-identity/tab-agent-status-index'
 import { structuralValuesEqualIgnoringUndefined as equal } from '../../../../../../shared/collections/structural-value-equality'
@@ -49,6 +50,8 @@ export class AgentStatusProjectionState {
   readonly tabs = new Map<string, TerminalTab>()
   readonly tabWorktrees = new Map<string, string>()
   readonly represented = new Map<string, Tab>()
+  /** Parked sidebar background chat tabs represented in this projection without an open top tab. */
+  backgroundTabs: readonly StructuredTab[] = []
   readonly orphanOwners = new Map<string, string>()
   readonly orphansByOwner = new Map<string, Set<string>>()
   readonly handleByKey = new Map<string, string>()

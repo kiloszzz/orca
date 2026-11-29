@@ -6,45 +6,31 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { AgentSessionStatusSummary } from '../../../../../../shared/agent-session/agent-session-wire'
-import { isStructuredAgentId } from '../../../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
-import {
-  structuredAgentSessionPaneKey,
-  structuredAgentSessionTabId
-} from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
+import { structuredAgentSessionPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   getStructuredAgentSessionStatusFeed,
-  structuredAgentSessionStatusFeedKey,
-  type StructuredAgentSessionStatusFeedOwner
+  structuredAgentSessionStatusFeedKey
 } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
-import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStore } from '@/store'
-import { getStructuredAgentSessionTabs, type StructuredTab } from './structured-agent-session-tabs'
+import type { StructuredTab } from './structured-agent-session-tabs'
+import {
+  openedStructuredSessionsByHost,
+  projectSidebarBackgroundSessions,
+  sidebarBackgroundTabKey,
+  type ParkedSidebarSessionHint,
+  type SidebarBackgroundHostWatcher,
+  type SidebarBackgroundTabsState
+} from './sidebar-background-session-projection'
 
 const NO_SESSIONS: readonly StructuredTab[] = []
-
-type ParkedHint = {
-  worktreeId: string
-  agent?: string
-  label?: string
-  awaitingClose?: boolean
-  seenInFeed?: boolean
-}
-
-type HostWatcher = {
-  hostId: ExecutionHostId
-  target: RuntimeClientTarget
-  feed: StructuredAgentSessionStatusFeedOwner
-  release: () => void
-  unsubscribe: () => void
-}
 
 let current: readonly StructuredTab[] = NO_SESSIONS
 let currentByKey = new Map<string, StructuredTab>()
 let currentByPaneKey = new Map<string, StructuredTab>()
 const listeners = new Set<() => void>()
-const parkedHints = new Map<string, ParkedHint>()
-const hostWatchers = new Map<string, HostWatcher>()
+const parkedHints = new Map<string, ParkedSidebarSessionHint>()
+const hostWatchers = new Map<string, SidebarBackgroundHostWatcher>()
 let stopWatching: (() => void) | null = null
 
 function parkedKey(target: RuntimeClientTarget, sessionId: string): string {
@@ -57,123 +43,21 @@ function executionHostIdOf(target: RuntimeClientTarget): ExecutionHostId {
     : toRuntimeExecutionHostId(target.environmentId)
 }
 
-function tabKey(hostId: ExecutionHostId, sessionId: string): string {
-  return `${hostId}\0${sessionId}`
-}
-
-function openedSessionsByHost(state: ReturnType<typeof useAppStore.getState>): Set<string> {
-  const opened = new Set<string>()
-  for (const tab of getStructuredAgentSessionTabs(state.unifiedTabsByWorktree)) {
-    const owner = structuredAgentSessionOwnerForTab(state, tab) ?? LOCAL_EXECUTION_HOST_ID
-    opened.add(tabKey(owner, tab.entityId))
-  }
-  return opened
-}
-
-function projectHostBackgroundSessions(
-  watcher: HostWatcher,
-  opened: ReadonlySet<string>,
-  out: StructuredTab[]
-): void {
-  const feedKey = structuredAgentSessionStatusFeedKey(watcher.target)
-  const snapshot = watcher.feed.getSnapshot()
-  const emitted = new Set<string>()
-  const push = (sessionId: string, workspaceId: string, agent: string, label: string): void => {
-    const hintKey = `${feedKey}\0${sessionId}`
-    const hint = parkedHints.get(hintKey)
-    if (opened.has(tabKey(watcher.hostId, sessionId))) {
-      // Keep the hint until the closing tab actually leaves unifiedTabsByWorktree; clear it on later reopen.
-      if (!hint?.awaitingClose) {
-        parkedHints.delete(hintKey)
-      }
-      return
-    }
-    if (hint?.awaitingClose) {
-      hint.awaitingClose = false
-    }
-    if (!workspaceId || !isStructuredAgentId(agent) || emitted.has(sessionId)) {
-      return
-    }
-    emitted.add(sessionId)
-    const id = structuredAgentSessionTabId(sessionId)
-    const key = tabKey(watcher.hostId, sessionId)
-    const prior = currentByKey.get(key)
-    out.push(
-      prior?.worktreeId === workspaceId &&
-        prior.agentSessionAgent === agent &&
-        prior.executionHostId === watcher.hostId
-        ? prior
-        : {
-            id,
-            entityId: sessionId,
-            groupId: id,
-            worktreeId: workspaceId,
-            executionHostId: watcher.hostId,
-            contentType: 'agent-session',
-            agentSessionAgent: agent,
-            label,
-            customLabel: null,
-            color: null,
-            sortOrder: 0,
-            createdAt: 0
-          }
-    )
-  }
-
-  for (const summary of snapshot.values()) {
-    const hintKey = `${feedKey}\0${summary.sessionId}`
-    const hint = parkedHints.get(hintKey)
-    if (summary.background === true) {
-      if (!opened.has(tabKey(watcher.hostId, summary.sessionId)) || !hint?.awaitingClose) {
-        parkedHints.delete(hintKey)
-      }
-      push(summary.sessionId, summary.workspaceId, summary.agent, summary.conversationName ?? '')
-    } else if (hint) {
-      hint.seenInFeed = true
-      push(summary.sessionId, summary.workspaceId, summary.agent, summary.conversationName ?? '')
-    }
-  }
-
-  for (const [hintKey, hint] of parkedHints) {
-    if (!hintKey.startsWith(`${feedKey}\0`)) {
-      continue
-    }
-    const sessionId = hintKey.slice(feedKey.length + 1)
-    if (emitted.has(sessionId)) {
-      continue
-    }
-    if (hint.seenInFeed && !snapshot.has(sessionId)) {
-      // The host removed this session from the status feed (e.g. deleted concurrently); drop the optimistic row.
-      parkedHints.delete(hintKey)
-      continue
-    }
-    if (opened.has(tabKey(watcher.hostId, sessionId))) {
-      if (!hint.awaitingClose) {
-        parkedHints.delete(hintKey)
-      }
-      continue
-    }
-    hint.awaitingClose = false
-    if (hint.agent) {
-      push(sessionId, hint.worktreeId, hint.agent, hint.label ?? '')
-    }
-  }
-}
-
 function recompute(): void {
-  const state = useAppStore.getState()
-  const opened = openedSessionsByHost(state)
-  const next: StructuredTab[] = []
-  for (const watcher of hostWatchers.values()) {
-    projectHostBackgroundSessions(watcher, opened, next)
-  }
+  const next = projectSidebarBackgroundSessions({
+    state: useAppStore.getState(),
+    hostWatchers,
+    parkedHints,
+    currentByKey,
+    mutateHints: true
+  })
   if (next.length === current.length && next.every((tab, index) => tab === current[index])) {
     return
   }
   current = next.length > 0 ? next : NO_SESSIONS
   currentByKey = new Map(
     current.map((tab) => [
-      tabKey(tab.executionHostId ?? LOCAL_EXECUTION_HOST_ID, tab.entityId),
+      sidebarBackgroundTabKey(tab.executionHostId ?? LOCAL_EXECUTION_HOST_ID, tab.entityId),
       tab
     ])
   )
@@ -239,12 +123,13 @@ function watch(): () => void {
 export function markSidebarSessionParked(
   target: RuntimeClientTarget,
   sessionId: string,
-  hint: Pick<ParkedHint, 'worktreeId' | 'agent' | 'label'>
+  hint: Pick<ParkedSidebarSessionHint, 'worktreeId' | 'agent' | 'label'>
 ): void {
-  const awaitingClose = openedSessionsByHost(useAppStore.getState()).has(
-    tabKey(executionHostIdOf(target), sessionId)
+  const hostId = executionHostIdOf(target)
+  const awaitingClose = openedStructuredSessionsByHost(useAppStore.getState()).has(
+    sidebarBackgroundTabKey(hostId, sessionId)
   )
-  parkedHints.set(parkedKey(target, sessionId), { ...hint, awaitingClose })
+  parkedHints.set(parkedKey(target, sessionId), { ...hint, hostId, awaitingClose })
   if (!awaitingClose && stopWatching) {
     recompute()
   }
@@ -275,8 +160,49 @@ export function readSidebarBackgroundSessionTabs(): readonly StructuredTab[] {
   return current
 }
 
+/** Pure snapshot evaluated against a staged AppState so projection staging sees parked tabs before subscribers run. */
+export function readSidebarBackgroundSessionTabsForState(
+  state: SidebarBackgroundTabsState
+): readonly StructuredTab[] {
+  if (hostWatchers.size === 0 && parkedHints.size === 0) {
+    return current
+  }
+  const next = projectSidebarBackgroundSessions({
+    state,
+    hostWatchers,
+    parkedHints,
+    currentByKey,
+    mutateHints: false
+  })
+  if (next.length === current.length && next.every((tab, index) => tab === current[index])) {
+    return current
+  }
+  return next.length > 0 ? next : NO_SESSIONS
+}
+
 export function findSidebarBackgroundSessionTab(paneKey: string): StructuredTab | undefined {
   return currentByPaneKey.get(paneKey)
+}
+
+export function findSidebarBackgroundSessionTabForState(
+  state: SidebarBackgroundTabsState,
+  paneKey: string
+): StructuredTab | undefined {
+  const cached = currentByPaneKey.get(paneKey)
+  if (cached) {
+    const owner = cached.executionHostId ?? LOCAL_EXECUTION_HOST_ID
+    if (
+      !openedStructuredSessionsByHost(state).has(sidebarBackgroundTabKey(owner, cached.entityId))
+    ) {
+      return cached
+    }
+  }
+  for (const tab of readSidebarBackgroundSessionTabsForState(state)) {
+    if (structuredAgentSessionPaneKey(tab.id, tab.entityId) === paneKey) {
+      return tab
+    }
+  }
+  return undefined
 }
 
 let lastJoined: {

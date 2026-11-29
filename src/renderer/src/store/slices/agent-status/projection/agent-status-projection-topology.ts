@@ -17,6 +17,8 @@ import {
   readTabMapChanges
 } from '../../../record-transitions/keyed-record-change-reads'
 import { migrationUnsupportedToAgentStatusEntry } from '../../../../../../shared/agent-status/presentation/migration-unsupported-agent-entry'
+import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
+import { readSidebarBackgroundSessionTabsForState } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import type { AgentStatusProjectionState } from './agent-status-projection-state'
 
 const SEAM_AGENT_PRESENTATION_FIELDS = [
@@ -128,6 +130,39 @@ export function stageProjectionTopology(
           }
           nextTabOwners.set(tab.id, owner)
         }
+      }
+    }
+  }
+  const backgroundTabs = readSidebarBackgroundSessionTabsForState(state)
+  if (
+    (backgroundTabs.length > 0 || data.backgroundTabs.length > 0) &&
+    (state.unifiedTabsByWorktree !== previous?.unifiedTabsByWorktree ||
+      backgroundTabs !== data.backgroundTabs)
+  ) {
+    const openTabsByPaneKey = getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree)
+    const nextBgByPaneKey = new Map(
+      backgroundTabs.map((tab) => [structuredAgentSessionPaneKey(tab.id, tab.entityId), tab])
+    )
+    const priorBgByPaneKey = new Map(
+      data.backgroundTabs.map((tab) => [structuredAgentSessionPaneKey(tab.id, tab.entityId), tab])
+    )
+    for (const [key, oldTab] of priorBgByPaneKey) {
+      if (!nextBgByPaneKey.has(key) && !openTabsByPaneKey.has(key)) {
+        changedTabs.add(oldTab.id)
+        changedKeys.add(key)
+        represented.delete(key)
+        nextTabOwners.set(oldTab.id, null)
+      }
+    }
+    for (const [key, tab] of nextBgByPaneKey) {
+      if (openTabsByPaneKey.has(key)) {
+        continue
+      }
+      represented.set(key, tab)
+      nextTabOwners.set(tab.id, tab.worktreeId)
+      if (priorBgByPaneKey.get(key) !== tab || changedKeys.has(key) || changedTabs.has(tab.id)) {
+        changedTabs.add(tab.id)
+        changedKeys.add(key)
       }
     }
   }
@@ -251,6 +286,7 @@ export function stageProjectionTopology(
     nextTabs,
     nextTabOwners,
     represented,
+    backgroundTabs,
     nextUnsupported,
     now,
     nextFallback,

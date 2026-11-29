@@ -5,6 +5,7 @@ import type {
 } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatSettledTurns } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentSessionLatestTurn } from '../../../../../../src/shared/agent-session/agent-session-wire'
+import type { StructuredAgentRetainedTurns } from '../../../../../../src/shared/agent-session/view/structured-agent-session-retained-turns'
 import type { NativeChatTurnJournal } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import type { StructuredAgentHostClock } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
 import { selectStructuredAgentTurnBars } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
@@ -19,12 +20,14 @@ export function useMobileStructuredAgentTurnTiming(
     items,
     submissions,
     latestTurn,
+    retainedTurns,
     working,
     hostClock
   }: {
     items: readonly AgentJournalRenderItem[]
     submissions: readonly AgentJournalSubmission[]
     latestTurn?: AgentSessionLatestTurn | null
+    retainedTurns?: StructuredAgentRetainedTurns
     working?: boolean
     hostClock?: StructuredAgentHostClock | null
   },
@@ -35,12 +38,18 @@ export function useMobileStructuredAgentTurnTiming(
   workingStartedAt: number | null
 } {
   const { settledTurns, runningTiming } = useMemo(
-    () => selectStructuredAgentTurnBars(items, submissions, turnId, latestTurn),
-    [items, submissions, turnId, latestTurn]
+    () => selectStructuredAgentTurnBars(items, submissions, turnId, latestTurn, retainedTurns),
+    [items, submissions, turnId, latestTurn, retainedTurns]
   )
   const turnJournal = useMemo(
-    () => ({ items, submissions, latestTurn, ...(working !== undefined ? { working } : {}) }),
-    [items, submissions, latestTurn, working]
+    () => ({
+      items,
+      submissions,
+      latestTurn,
+      retainedTurns,
+      ...(working !== undefined ? { working } : {})
+    }),
+    [items, submissions, latestTurn, retainedTurns, working]
   )
   const [latch, setLatch] = useState<StructuredAgentTurnClockLatch | null>(null)
   // Derive during render so a new turn’s first paint counts from its correct start.

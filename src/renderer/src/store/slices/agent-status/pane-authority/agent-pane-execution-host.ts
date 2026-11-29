@@ -5,6 +5,7 @@ import type { ExecutionHostId } from '../../../../../../shared/execution-host/ex
 import { getPtyExecutionHost } from '../../../../../../shared/terminal/pty/lifecycle/terminal-execution-host'
 import { parsePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
+import { findSidebarBackgroundSessionTabForState } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import type { WorktreeRuntimeOwnerState } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 
@@ -17,7 +18,9 @@ export function getAgentPaneExecutionHost(
   fallbackPtyId?: string | null,
   fallbackHostId?: ExecutionHostId
 ) {
-  const tab = getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree).get(paneKey)
+  const tab =
+    getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree).get(paneKey) ??
+    findSidebarBackgroundSessionTabForState(state, paneKey)
   if (tab) {
     return structuredAgentSessionOwnerForTab(state, tab)
   }

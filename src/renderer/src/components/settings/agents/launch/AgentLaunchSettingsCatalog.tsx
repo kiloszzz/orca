@@ -25,6 +25,7 @@ import {
   resolveAgentPermission,
   type AgentPermissionSettings
 } from '../../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
+import { isCustomEnabledTuiAgent } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { agentArgsSetPermission } from '../../../../../../shared/agent-launch/permissions/agent-permission-args'
 import { liftAgentPermissionArgs } from '../../../../../../shared/agent-launch/permissions/tui-agent-permission-lift'
 import { toastLiftedAgentPermission } from './agent-permission-lift-toast'
@@ -355,7 +356,9 @@ export function AgentLaunchSettingsCatalog({
               choice={permissionSettings.agentPermissionDefault ?? 'own'}
               withoutAutoChoice={sharedChoice(
                 PERMISSION_CHOICE_AGENTS.filter(
-                  (agent) => !agentPermissionChoices(agent).includes('auto')
+                  (agent) =>
+                    isCustomEnabledTuiAgent(agent) &&
+                    !agentPermissionChoices(agent).includes('auto')
                 ).map((agent) => resolveAgentPermission(agent, permissionSettings).choice)
               )}
               onChange={(choice) => save({ type: 'permission', choice })}

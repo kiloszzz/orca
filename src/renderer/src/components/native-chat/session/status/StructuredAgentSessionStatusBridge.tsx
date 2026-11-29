@@ -308,9 +308,12 @@ function installStatusProjection(): () => void {
       const changes =
         tabsSource && botTabs === botTabsSource ? readTabMapChanges(source, tabsSource) : null
       if (changes?.kind === 'addressed') {
-        const listed = [...changes.workspaceIds].flatMap((workspaceId) => [
-          ...getStructuredAgentSessionTabsInWorkspace(source, workspaceId)
-        ])
+        const listed = [
+          ...botTabs.filter((tab) => changes.workspaceIds.has(tab.worktreeId)),
+          ...[...changes.workspaceIds].flatMap((workspaceId) => [
+            ...getStructuredAgentSessionTabsInWorkspace(source, workspaceId)
+          ])
+        ]
         retiring.push(...membership.reconcileTabs(listed, changes.tabIds, placeTab))
         tabs = null
       } else {

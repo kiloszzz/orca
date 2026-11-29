@@ -7,6 +7,7 @@ import {
 } from '../structured-agent-session-item-retention'
 import { readAgentJournalTurn } from '../../lifecycle/records/agent-session-turn-record'
 import { agentSessionHasOlderTranscript } from '../../conversation-context/agent-session-context-clear'
+import { foldStructuredAgentRetainedTurns } from '../structured-agent-session-retained-turns'
 
 export function trimStructuredAgentSessionHistory(
   state: StructuredAgentSessionState
@@ -19,12 +20,15 @@ export function trimStructuredAgentSessionHistory(
   ) {
     return state
   }
-  const lostTurnRow = state.items
-    .slice(0, state.items.length - items.length)
-    .some((item) => readAgentJournalTurn(item.body) !== null)
+  const trimmed = state.items.slice(0, state.items.length - items.length)
+  const lostTurnRow = trimmed.some((item) => readAgentJournalTurn(item.body) !== null)
+  const retainedTurns = lostTurnRow
+    ? foldStructuredAgentRetainedTurns(state.retainedTurns, trimmed, [], state.latestTurn)
+    : state.retainedTurns
   return {
     ...state,
     items,
+    ...(retainedTurns !== undefined ? { retainedTurns } : {}),
     retainedOwnItemLimit: MAX_RETAINED_OWN_ITEMS,
     retainedItemCap: MAX_RETAINED_ITEMS,
     submissions: mergeSubmissions(state.submissions, [], items),

@@ -24,6 +24,7 @@ import type {
   NativeChatSettledTurns
 } from '../../native-chat/transcript/turns/native-chat-turn-status'
 import type { AgentSessionLatestTurn } from '../agent-session-wire'
+import type { StructuredAgentRetainedTurns } from './structured-agent-session-retained-turns'
 
 export type StructuredAgentTurnTiming = {
   state: AgentJournalTurnLifecycleState
@@ -89,9 +90,11 @@ type StructuredAgentJournalTurns = {
 
 function readStructuredAgentJournalTurns(
   items: readonly AgentJournalRenderItem[],
-  submissions: readonly AgentJournalSubmission[] = []
+  submissions: readonly AgentJournalSubmission[] = [],
+  latestTurn?: AgentSessionLatestTurn | null,
+  retainedTurns?: StructuredAgentRetainedTurns
 ): StructuredAgentJournalTurns {
-  const anchors = structuredAgentTurnAnchors(items, submissions)
+  const anchors = structuredAgentTurnAnchors(items, submissions, latestTurn, retainedTurns)
   const byAnchor = new Map<string, StructuredAgentTurnTiming | null>()
   const byTurnId = new Map<string, StructuredAgentTurnTiming | null>()
   for (const item of items) {
@@ -104,6 +107,32 @@ function readStructuredAgentJournalTurns(
     byTurnId.set(turn.turnId, timing)
     if (timing || turn.state === 'unverifiable') {
       byAnchor.set(anchor, timing)
+    }
+  }
+  const loadedTurnIds = new Set(byTurnId.keys())
+  const supplemental = [...(retainedTurns?.values() ?? []), ...(latestTurn ? [latestTurn] : [])]
+  for (const entry of supplemental) {
+    const anchor = anchors.get(entry.itemId)
+    const timing = readTiming({
+      body: { kind: 'turn', ...entry.turn },
+      observedAt: entry.observedAt
+    })
+    const existing = byTurnId.get(entry.turn.turnId)
+    if (!loadedTurnIds.has(entry.turn.turnId)) {
+      const merged =
+        timing && !timing.turnUsage && existing?.turnUsage
+          ? { ...timing, turnUsage: existing.turnUsage }
+          : timing
+      byTurnId.set(entry.turn.turnId, merged)
+      if (anchor !== undefined && (merged || entry.turn.state === 'unverifiable')) {
+        byAnchor.set(anchor, merged)
+      }
+    } else if (existing && !existing.turnUsage && timing?.turnUsage) {
+      const merged: StructuredAgentTurnTiming = { ...existing, turnUsage: timing.turnUsage }
+      byTurnId.set(entry.turn.turnId, merged)
+      if (anchor !== undefined) {
+        byAnchor.set(anchor, merged)
+      }
     }
   }
   return { byAnchor, byTurnId }
@@ -216,12 +245,14 @@ export function selectStructuredAgentTurnBars(
   submissions: readonly AgentJournalSubmission[],
   turnId: string | null,
   /** The host's newest turn record, which times a running turn whose row is not loaded. */
-  latestTurn?: AgentSessionLatestTurn | null
+  latestTurn?: AgentSessionLatestTurn | null,
+  /** Turn records retained past the loaded item window. */
+  retainedTurns?: StructuredAgentRetainedTurns
 ): {
   settledTurns: NativeChatSettledTurns
   runningTiming: StructuredAgentTurnTiming | null
 } {
-  const turns = readStructuredAgentJournalTurns(items, submissions)
+  const turns = readStructuredAgentJournalTurns(items, submissions, latestTurn, retainedTurns)
   const unloaded =
     turnId !== null && !turns.byTurnId.has(turnId) && latestTurn?.turn.turnId === turnId
       ? latestTurn

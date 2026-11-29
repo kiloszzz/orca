@@ -55,6 +55,33 @@ export function acpFallbackTurnUsageResolver(
   return resolve ? () => resolve({ providerSessionId, env }) : undefined
 }
 
+const ACP_FALLBACK_TURN_USAGE_RETRY_DELAYS_MS = [150, 350, 700] as const
+
+async function resolveFallbackTurnUsageWithRetry(
+  resolve: () => Promise<AgentSessionTurnUsage | undefined>,
+  isEnded: () => boolean
+): Promise<AgentSessionTurnUsage | undefined> {
+  for (let attempt = 0; attempt <= ACP_FALLBACK_TURN_USAGE_RETRY_DELAYS_MS.length; attempt += 1) {
+    if (isEnded()) {
+      return undefined
+    }
+    try {
+      const usage = await resolve()
+      if (usage) {
+        return usage
+      }
+    } catch {
+      // Transient read errors while the provider is still flushing session logs are retried below.
+    }
+    const delayMs = ACP_FALLBACK_TURN_USAGE_RETRY_DELAYS_MS[attempt]
+    if (delayMs === undefined || isEnded()) {
+      return undefined
+    }
+    await new Promise<void>((done) => setTimeout(done, delayMs))
+  }
+  return undefined
+}
+
 export function dispatchAcpFallbackTurnUsage(
   deps: {
     resolveFallbackTurnUsage?: () => Promise<AgentSessionTurnUsage | undefined>
@@ -70,7 +97,7 @@ export function dispatchAcpFallbackTurnUsage(
     return
   }
   const turn = acpPromptTurnId(clientMessageId)
-  void resolve()
+  void resolveFallbackTurnUsageWithRetry(resolve, isEnded)
     .then((usage) => {
       if (usage && !isEnded()) {
         deps.lane.apply([

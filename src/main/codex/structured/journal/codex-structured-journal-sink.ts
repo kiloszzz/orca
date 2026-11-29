@@ -39,7 +39,8 @@ export function appendCodexLifecycleMutations(
           kind: 'settlement',
           settlementId,
           reservedBytes:
-            Buffer.byteLength(JSON.stringify({ settlementId, mutations }), 'utf8') + 512,
+            Buffer.byteLength(JSON.stringify({ settlementId, mutations }), 'utf8') +
+            CODEX_TURN_ROW_KEPT_BYTES,
           resolution: {
             kind: 'turn-revisions',
             mutations,

@@ -13,6 +13,7 @@ import {
   PERMISSION_CHOICE_AGENTS,
   type AgentPermissionChoice
 } from '../../../../../../shared/agent-launch/permissions/tui-agent-permission-choice'
+import { isCustomEnabledTuiAgent } from '../../../../../../shared/custom-build/custom-feature-profile'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import { nativeChatPermissionModeLabel } from '../../../native-chat/session/options/controls/native-chat-permission-mode-labels'
 
@@ -69,6 +70,9 @@ export function useAgentPermissionOverrideNotice() {
       return
     }
     const retained = PERMISSION_CHOICE_AGENTS.filter((agent) => {
+      if (!isCustomEnabledTuiAgent(agent)) {
+        return false
+      }
       const choice = after.overrides[agent]
       return (
         choice !== undefined &&
@@ -77,7 +81,10 @@ export function useAgentPermissionOverrideNotice() {
       )
     })
     const vanished = PERMISSION_CHOICE_AGENTS.filter(
-      (agent) => before?.overrides[agent] !== undefined && after.overrides[agent] === undefined
+      (agent) =>
+        isCustomEnabledTuiAgent(agent) &&
+        before?.overrides[agent] !== undefined &&
+        after.overrides[agent] === undefined
     )
     if (!retained.length && !vanished.length) {
       dismiss()

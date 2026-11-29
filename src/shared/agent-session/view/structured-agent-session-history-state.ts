@@ -12,6 +12,7 @@ import {
   ownItemCount
 } from './structured-agent-session-item-retention'
 import { foldStructuredAgentSubagentRosterPage } from './structured-agent-session-subagent-roster'
+import { foldStructuredAgentRetainedTurnsPage } from './structured-agent-session-retained-turns'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
 import {
   noteStreamedTextRevision,
@@ -49,6 +50,7 @@ export function replacePage(
     hasOlder: agentSessionHasOlderTranscript(page.items, page.hasOlder),
     status: 'ready',
     subagentRoster: foldStructuredAgentSubagentRosterPage(undefined, page),
+    retainedTurns: foldStructuredAgentRetainedTurnsPage(undefined, page),
     activity: activity ?? null,
     ...(page.latestTurn !== undefined ? { latestTurn: page.latestTurn } : {}),
     ...(page.actionablePromptIds !== undefined

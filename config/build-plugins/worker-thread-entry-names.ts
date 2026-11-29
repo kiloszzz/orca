@@ -1,10 +1,16 @@
+import {
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_ENABLE_PLUGINS,
+  isCustomEnabledTuiAgent
+} from '../../src/shared/custom-build/custom-feature-profile'
+
 // Electron is unavailable in main-process worker threads too (verified Electron 43); scan their graphs rather than trusting entry comments.
-export const WORKER_THREAD_ENTRY_NAMES = [
+export const WORKER_THREAD_ENTRY_NAMES: readonly string[] = [
   'runtime-environment-store-worker-entry',
   'warp-theme-parser-worker',
   'foreign-sqlite-reader-entry',
   'agent-identity-worker-entry',
-  'bots-db-worker-entry',
+  ...(CUSTOM_ENABLE_BOTS ? ['bots-db-worker-entry'] : []),
   'orchestration-reader-entry',
   'session-search-worker-entry',
   'journal-sql-worker-entry',
@@ -17,7 +23,7 @@ export const WORKER_THREAD_ENTRY_NAMES = [
   'codex-history-disk-usage-worker-entry',
   'codex-rollout-history-references-worker-entry',
   'codex-project-trust-worker-entry',
-  'claude-profile-setup-worker-entry',
+  ...(isCustomEnabledTuiAgent('claude') ? ['claude-profile-setup-worker-entry'] : []),
   ...(['backup', 'writer'] as const).map((kind) => `profile-state-${kind}-worker-entry` as const),
-  'plugin-source-transpile-worker-entry'
-] as const
+  ...(CUSTOM_ENABLE_PLUGINS ? ['plugin-source-transpile-worker-entry'] : [])
+]

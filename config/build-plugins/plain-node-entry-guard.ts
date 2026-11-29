@@ -3,6 +3,10 @@ import { spawn } from 'node:child_process'
 import { isBuiltin } from 'node:module'
 import { join } from 'node:path'
 import type { Plugin, Rollup } from 'vite'
+import {
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_PLUGINS
+} from '../../src/shared/custom-build/custom-feature-profile'
 import { CLI_MAIN_ENTRY_NAMES } from './cli-main-entry-names'
 
 type NormalizedInputOptions = Rollup.NormalizedInputOptions
@@ -14,9 +18,9 @@ type OutputChunk = Rollup.OutputChunk
 // Scan every reachable fork/worker chunk for Electron requires; smoke-load daemon-entry to verify module resolution.
 
 // Plain-Node processes and CLI modules cannot load Electron's API.
-const PLAIN_NODE_ENTRY_NAMES = [
+const PLAIN_NODE_ENTRY_NAMES: readonly string[] = [
   'backend-entry',
-  'browser-extension-native-host-supervisor-entry',
+  ...(CUSTOM_ENABLE_MANAGED_BROWSER ? ['browser-extension-native-host-supervisor-entry'] : []),
   'daemon-entry',
   'parcel-watcher-process-entry',
   // Utility process on desktop, forked child in orcad.
@@ -27,14 +31,14 @@ const PLAIN_NODE_ENTRY_NAMES = [
   'wsl-transcript-fs-process-entry',
   'orcad/orcad-local-serve-selection-entry',
   // ELECTRON_RUN_AS_NODE plugin worker host; it now bundles sucrase for TypeScript workers.
-  'plugin-host-entry',
+  ...(CUSTOM_ENABLE_PLUGINS ? ['plugin-host-entry'] : []),
   ...CLI_MAIN_ENTRY_NAMES
-] as const
+]
 
-export const GUARDED_ENTRY_NAMES = [
+export const GUARDED_ENTRY_NAMES: readonly string[] = [
   ...PLAIN_NODE_ENTRY_NAMES,
   ...WORKER_THREAD_ENTRY_NAMES
-] as const
+]
 
 type EntryRuntime = 'plain-Node process' | 'worker thread'
 

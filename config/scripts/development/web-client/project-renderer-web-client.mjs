@@ -12,6 +12,7 @@ import {
 import { dirname, join, posix, resolve, sep } from 'node:path'
 import { transform } from 'esbuild'
 
+const manifestOnly = process.argv.includes('--manifest-only')
 const rendererOutput = resolve('out/renderer')
 const webOutput = resolve('out/web')
 const stagingOutput = resolve(dirname(webOutput), `.web-projection-${process.pid}`)
@@ -169,6 +170,16 @@ assertEntryIsolation()
 visitManifestEntry('web-index.html')
 includeReferencedOutputs()
 includePdfjsViewerAssets()
+
+// Desktop packaging excludes out/web and only reads the allowlist manifest from out/renderer.
+if (manifestOnly) {
+  writeFileSync(
+    join(rendererOutput, '.orca-web-client-files.json'),
+    JSON.stringify([...selectedFiles].sort())
+  )
+  console.log(`Projected web client manifest: ${selectedFiles.size} files (manifest-only)`)
+  process.exit(0)
+}
 
 rmSync(stagingOutput, { force: true, recursive: true })
 try {

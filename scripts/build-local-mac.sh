@@ -137,6 +137,7 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d "/Applications/Xcode.app/Contents/Developer"
 fi
 
 export ORCA_CLI_BUILD_COMPILER="${ORCA_CLI_BUILD_COMPILER:-tsrs}"
+export ORCA_CI_MAIN_SOURCEMAPS="${ORCA_CI_MAIN_SOURCEMAPS:-0}"
 export ORCA_ORCAD_TEMPLATE_TARGETS="${ORCA_ORCAD_TEMPLATE_TARGETS:-linux-x64-glibc}"
 export ORCA_RIPGREP_PLATFORMS="${ORCA_RIPGREP_PLATFORMS:-darwin-${ARCH_FLAG},linux-x64}"
 
@@ -173,9 +174,9 @@ fi
 
 # 3. Build assets (macOS never runs Windows WSL guests, so skip build:wsl-guest)
 run pnpm run build:cli
-run pnpm run build:electron-vite
+run pnpm run build:electron-vite:parallel
 run pnpm run verify:built-skills-cli
-run pnpm run build:web-from-renderer
+run node config/scripts/development/web-client/project-renderer-web-client.mjs --manifest-only
 
 if [[ "$FAST" -eq 0 || ! -d "$ROOT_DIR/out/mobile-web" ]]; then
   run pnpm run build:mobile-web

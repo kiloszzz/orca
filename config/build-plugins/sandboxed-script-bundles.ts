@@ -5,6 +5,10 @@ import {
   BROWSER_EXTENSION_CONTENT_SCRIPT_FILE,
   BROWSER_EXTENSION_WORKER_SHIM_FILE
 } from '../../src/shared/browser/extensions/browser-extension-worker-api'
+import {
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_PLUGINS
+} from '../../src/shared/custom-build/custom-feature-profile'
 
 type BundledScript = { code: string; moduleIds: string[] }
 
@@ -14,7 +18,7 @@ export const ONE_BYTE_UNMINIFIED_OUTPUT = {
   comments: { legal: true, annotation: true, jsdoc: false }
 } as const
 
-const GUEST_PRELOADS = [
+const BROWSER_GUEST_PRELOADS = [
   { entry: 'src/preload/browser-extension-preload.ts', fileName: 'browser-extension-preload.js' },
   { entry: 'src/preload/browser-guest.ts', fileName: 'browser-guest-preload.js' },
   {
@@ -24,10 +28,18 @@ const GUEST_PRELOADS = [
   {
     entry: 'src/preload/browser-system-dialogs.ts',
     fileName: 'browser-system-dialogs-preload.js'
-  },
-  { entry: 'src/preload/doc-preview-link.ts', fileName: 'doc-preview-link-preload.js' },
-  { entry: 'src/preload/plugin-frame-guest.ts', fileName: 'plugin-frame-guest-preload.js' }
+  }
 ]
+
+const DOC_PREVIEW_PRELOAD = {
+  entry: 'src/preload/doc-preview-link.ts',
+  fileName: 'doc-preview-link-preload.js'
+}
+
+const PLUGIN_GUEST_PRELOAD = {
+  entry: 'src/preload/plugin-frame-guest.ts',
+  fileName: 'plugin-frame-guest-preload.js'
+}
 
 const WORKER_SHIM = {
   entry: 'src/preload/browser-extension-worker-shim.ts',
@@ -93,10 +105,24 @@ export function createSandboxedScriptBundlesPlugin(): Plugin {
   return {
     name: 'orca-sandboxed-script-bundles',
     async buildStart() {
-      for (const script of [WORKER_SHIM, CONTENT_SCRIPT, ...GUEST_PRELOADS]) {
-        const { entry, fileName } = script
-        const format = GUEST_PRELOADS.includes(script) ? 'cjs' : 'iife'
-        const { code, moduleIds } = await bundleScript(entry, fileName, format)
+      const scripts: { entry: string; fileName: string; format: 'iife' | 'cjs' }[] = [
+        ...(CUSTOM_ENABLE_MANAGED_BROWSER
+          ? [
+              { ...WORKER_SHIM, format: 'iife' as const },
+              { ...CONTENT_SCRIPT, format: 'iife' as const },
+              ...BROWSER_GUEST_PRELOADS.map((script) => ({ ...script, format: 'cjs' as const }))
+            ]
+          : []),
+        { ...DOC_PREVIEW_PRELOAD, format: 'cjs' as const },
+        ...(CUSTOM_ENABLE_PLUGINS ? [{ ...PLUGIN_GUEST_PRELOAD, format: 'cjs' as const }] : [])
+      ]
+      const bundled = await Promise.all(
+        scripts.map(async ({ entry, fileName, format }) => ({
+          fileName,
+          ...(await bundleScript(entry, fileName, format))
+        }))
+      )
+      for (const { fileName, code, moduleIds } of bundled) {
         for (const id of moduleIds) {
           this.addWatchFile(id)
         }

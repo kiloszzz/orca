@@ -8,6 +8,21 @@ const LOCALES_DIR = resolve('src/renderer/src/i18n/locales')
 const KEY_SOURCE_ROOTS = ['src/main', 'src/shared']
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts'])
 const PLURAL_SUFFIX_RE = /_(?:zero|one|two|few|many|other)$/
+const FILE_READ_CONCURRENCY = 64
+
+async function collectKeyLiteralsFromFiles(
+  files: string[],
+  collectKeyLiterals: ExtractionScript['collectKeyLiterals'],
+  target: KeyEvidence
+): Promise<void> {
+  for (let offset = 0; offset < files.length; offset += FILE_READ_CONCURRENCY) {
+    const batch = files.slice(offset, offset + FILE_READ_CONCURRENCY)
+    const contents = await Promise.all(batch.map((file) => readFile(file, 'utf8')))
+    for (const source of contents) {
+      collectKeyLiterals(source, target)
+    }
+  }
+}
 
 type KeyEvidence = { literals: Set<string>; dynamicPrefixes: Set<string> }
 type Catalog = { [key: string]: string | Catalog }
@@ -79,14 +94,12 @@ export function createMainLocaleSubsetPlugin(): Plugin {
         ])
       collectKeyLiterals = extractionScript.collectKeyLiterals
       const collected: KeyEvidence = { literals: new Set(), dynamicPrefixes: new Set() }
-      for (const sourceRoot of KEY_SOURCE_ROOTS) {
-        for (const file of await catalogScript.collectSourceFiles(
-          process.cwd(),
-          resolve(sourceRoot)
-        )) {
-          collectKeyLiterals(await readFile(file, 'utf8'), collected)
-        }
-      }
+      const filesByRoot = await Promise.all(
+        KEY_SOURCE_ROOTS.map((sourceRoot) =>
+          catalogScript.collectSourceFiles(process.cwd(), resolve(sourceRoot))
+        )
+      )
+      await collectKeyLiteralsFromFiles(filesByRoot.flat(), collectKeyLiterals, collected)
       evidence = stripPluralLiterals(collected)
     },
     async load(id) {
@@ -102,6 +115,7 @@ export function createMainLocaleSubsetPlugin(): Plugin {
       }
       // Bundled modules outside the scanned roots must not name keys the subset dropped.
       const outside: KeyEvidence = { literals: new Set(), dynamicPrefixes: new Set() }
+      const outsideFiles: string[] = []
       for (const id of this.getModuleIds()) {
         const relativePath = relative(process.cwd(), id)
         if (
@@ -111,9 +125,10 @@ export function createMainLocaleSubsetPlugin(): Plugin {
           SOURCE_EXTENSIONS.has(extname(id)) &&
           !KEY_SOURCE_ROOTS.some((root) => relativePath.startsWith(join(root, sep)))
         ) {
-          collectKeyLiterals(await readFile(id, 'utf8'), outside)
+          outsideFiles.push(id)
         }
       }
+      await collectKeyLiteralsFromFiles(outsideFiles, collectKeyLiterals, outside)
       const english: Catalog = JSON.parse(await readFile(join(LOCALES_DIR, 'en.json'), 'utf8'))
       const outsideNames = stripPluralLiterals(outside)
       const shipped = evidence

@@ -44,6 +44,7 @@ import {
   type MobilePrTabOpeners
 } from './panel/use-mobile-source-control-pr-tab'
 import { openExternalLink as openMobilePrUrl } from '../platform/external-links/external-link'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../src/shared/custom-build/custom-feature-profile'
 
 export type MobileSourceControlPanelProps = {
   hostId: string
@@ -267,17 +268,19 @@ export function MobileSourceControlPanel({
       onOpenPrWeb={prWebUrl ? () => openMobilePrUrl(prWebUrl) : undefined}
       prNumber={prWebNumber}
       accessory={
-        <MobileSegmentedControl
-          segments={SOURCE_CONTROL_HUB_TABS.map((tab) => ({
-            value: tab,
-            label: SOURCE_CONTROL_HUB_TAB_LABELS[tab]
-          }))}
-          selected={activeTab}
-          onSelect={selectTab}
-          fill
-          tabs
-          style={hubStyles.segments}
-        />
+        SOURCE_CONTROL_HUB_TABS.length > 1 ? (
+          <MobileSegmentedControl
+            segments={SOURCE_CONTROL_HUB_TABS.map((tab) => ({
+              value: tab,
+              label: SOURCE_CONTROL_HUB_TAB_LABELS[tab]
+            }))}
+            selected={activeTab}
+            onSelect={selectTab}
+            fill
+            tabs
+            style={hubStyles.segments}
+          />
+        ) : undefined
       }
     />
   )
@@ -306,7 +309,7 @@ export function MobileSourceControlPanel({
 
   const showChanges = ready && (activeTab === 'changes' || visitedTabs.has('changes'))
   // Unmount inactive PR content to release Mermaid WebViews and avoid comment rerenders per keystroke.
-  const showPrBody = ready && activeTab === 'pr'
+  const showPrBody = CUSTOM_ENABLE_HOSTED_REVIEW && ready && activeTab === 'pr'
 
   const hub = (
     <View style={styles.container}>

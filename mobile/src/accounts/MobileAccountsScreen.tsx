@@ -30,6 +30,10 @@ import {
 } from './usage/usage-selectors'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { getProviderDisplayName } from '../../../src/shared/agent-usage/display/usage-provider-windows'
+import {
+  CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS,
+  isCustomEnabledRateLimitProvider
+} from '../../../src/shared/custom-build/custom-feature-profile'
 import { ProviderUsageWindows } from './ProviderUsageWindows'
 import {
   getActiveCodexAccountIdForRateLimitTarget,
@@ -205,7 +209,10 @@ export function MobileAccountsScreen() {
         <SectionHeader
           title={getProviderDisplayName(provider)}
           icon={<Icon size={14} />}
-          first={provider === 'claude'}
+          first={
+            provider === 'claude' ||
+            (provider === 'codex' && !isCustomEnabledRateLimitProvider('claude'))
+          }
         />
         <ListGroup style={styles.group}>
           {/* A blocked row drops its press instead of dimming, so the picked one keeps full contrast. */}
@@ -328,7 +335,11 @@ export function MobileAccountsScreen() {
             accessibilityLabel={t('common.back', 'Back')}
           />
         }
-        title={t('accounts.screen.title', 'Accounts')}
+        title={
+          CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS
+            ? t('accounts.screen.title', 'Accounts')
+            : t('home.tabs.usage', 'Usage')
+        }
         subtitle={hostName || undefined}
         refreshing={showRefreshLine}
         trailing={
@@ -367,18 +378,20 @@ export function MobileAccountsScreen() {
                 onRetry={offlineBanner.retry}
               />
             ) : null}
-            {renderProviderSection('claude')}
-            {renderProviderSection('codex')}
+            {isCustomEnabledRateLimitProvider('claude') ? renderProviderSection('claude') : null}
+            {isCustomEnabledRateLimitProvider('codex') ? renderProviderSection('codex') : null}
             {renderOtherProviders()}
-            <View style={styles.footerHint}>
-              <User size={14} color={colors.textMuted} />
-              <Text style={styles.footerHintText}>
-                {t(
-                  'accounts.screen.manageAccountsHint',
-                  'Add or re-authenticate accounts from desktop Settings → Accounts.'
-                )}
-              </Text>
-            </View>
+            {CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS ? (
+              <View style={styles.footerHint}>
+                <User size={14} color={colors.textMuted} />
+                <Text style={styles.footerHintText}>
+                  {t(
+                    'accounts.screen.manageAccountsHint',
+                    'Add or re-authenticate accounts from desktop Settings → Accounts.'
+                  )}
+                </Text>
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>

@@ -250,6 +250,13 @@ const COPY: Record<TextGenerationFailureCode, (values: CopyValues) => string> = 
       'Agent "{{agent}}" does not support chat names. Supported agents: {{agents}}, or Custom command.',
       values
     ),
+  commandTemplateEmptyWorkspaceMemory: () => EN.commandTemplateEmptyWorkspaceMemory,
+  workspaceMemoryAgentUnsupported: (values) =>
+    EN.workspaceMemoryAgentUnsupported.replace('{{agents}}', String(values.agents ?? '')),
+  agentCannotGenerateWorkspaceMemory: (values) =>
+    EN.agentCannotGenerateWorkspaceMemory
+      .replace('{{agent}}', String(values.agent ?? ''))
+      .replace('{{agents}}', String(values.agents ?? '')),
   noModelForAgent: (values) =>
     translate(
       'sourceControl.textGenerationFailure.noModelForAgent',

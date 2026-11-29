@@ -1,6 +1,10 @@
 import type { MrStateFilter } from './mobile-composer-source-types'
 import type { SmartNameMode } from '../../../../src/shared/new-workspace/smart-workspace-source-results'
 import { translate } from '../../i18n/mobile-i18n'
+import {
+  CUSTOM_ENABLED_TASK_PROVIDERS,
+  isCustomEnabledTaskProvider
+} from '../../../../src/shared/custom-build/custom-feature-profile'
 
 // Lucide has no brand icons; provider modes use TaskProviderLogo SVGs.
 export type SmartModeIcon =
@@ -58,16 +62,28 @@ export function resolveAvailableSmartModes(input: SmartModeAvailabilityInput): S
   return SMART_MODE_OPTIONS.filter((option) => {
     switch (option.id) {
       case 'smart':
-        return input.tasksSupported
+        return CUSTOM_ENABLED_TASK_PROVIDERS.length > 0 && input.tasksSupported
       case 'github':
-        return input.tasksSupported && input.hasRepo && input.githubAvailable
+        return (
+          isCustomEnabledTaskProvider('github') &&
+          input.tasksSupported &&
+          input.hasRepo &&
+          input.githubAvailable
+        )
       case 'gitlab':
-        return input.tasksSupported && input.hasRepo && input.gitlabAvailable
+        return (
+          isCustomEnabledTaskProvider('gitlab') &&
+          input.tasksSupported &&
+          input.hasRepo &&
+          input.gitlabAvailable
+        )
       case 'linear':
-        return input.tasksSupported && input.linearAvailable
+        return (
+          isCustomEnabledTaskProvider('linear') && input.tasksSupported && input.linearAvailable
+        )
       case 'jira':
         // Jira is not repo-scoped; it needs no selected repo.
-        return input.tasksSupported && input.jiraAvailable
+        return isCustomEnabledTaskProvider('jira') && input.tasksSupported && input.jiraAvailable
       case 'branches':
         return input.hasRepo
       case 'text':

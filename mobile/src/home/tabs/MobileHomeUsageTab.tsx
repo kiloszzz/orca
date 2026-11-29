@@ -10,10 +10,15 @@ import Animated, {
 import { formatUsageBarValue, usageBarFill } from '../../accounts/usage/UsageBar'
 import { useUsagePercentageDisplay } from '../../accounts/usage/usage-percentage-display-preference'
 import {
+  getOtherUsageProviders,
   getUsageBarState,
   getWindowResetLabel,
   type ProviderKey
 } from '../../accounts/usage/usage-selectors'
+import { ProviderUsageWindows } from '../../accounts/ProviderUsageWindows'
+import { UsageStatusNote } from '../../accounts/usage/UsageStatusNote'
+import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import { getProviderDisplayName } from '../../../../src/shared/agent-usage/display/usage-provider-windows'
 import type { AccountsSnapshot } from '../../accounts/accounts-snapshot'
 import { ClaudeIcon, OpenAIIcon } from '../../components/icons/AgentIcons'
 import { useNow } from '../../hooks/use-now'
@@ -159,7 +164,8 @@ function HostUsage(props: {
     )
   }
   const sections = selectHomeUsageSections(props.snapshot)
-  if (sections.length === 0) {
+  const otherProviders = getOtherUsageProviders(props.snapshot)
+  if (sections.length === 0 && otherProviders.length === 0) {
     return (
       <UsageEmpty
         message={t('home.usage.addAccounts', 'Add accounts from desktop Settings → Accounts.')}
@@ -201,6 +207,42 @@ function HostUsage(props: {
           </View>
         </View>
       ))}
+      {otherProviders.map((limits, index) => (
+        <View key={limits.provider}>
+          <MobileHomeSectionHeading
+            title={getProviderDisplayName(limits.provider)}
+            first={props.first && sections.length === 0 && index === 0}
+            aside={
+              limits.updatedAt <= 0
+                ? undefined
+                : now - limits.updatedAt < 60_000
+                  ? t('home.usage.updatedJustNow', 'Updated just now')
+                  : t('home.usage.updatedAgo', 'Updated {{time}} ago', {
+                      time: formatTimeAgo(limits.updatedAt, now)
+                    })
+            }
+          />
+          <View style={homeListStyles.group}>
+            <View style={styles.card}>
+              <View style={styles.head}>
+                <View style={styles.tile}>
+                  <MobileAgentIcon agentId={limits.provider} size={16} />
+                </View>
+                <View style={styles.headText}>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {t('accounts.screen.default', 'System default')}
+                  </Text>
+                  <Text style={styles.cardSubtitle} numberOfLines={1}>
+                    {t('accounts.screen.agentLogin', "Use the agent's own login")}
+                  </Text>
+                </View>
+              </View>
+              <ProviderUsageWindows limits={limits} now={now} />
+              <UsageStatusNote limits={limits} />
+            </View>
+          </View>
+        </View>
+      ))}
     </Animated.View>
   )
 }
@@ -211,7 +253,7 @@ function UsageCard(props: {
   separated: boolean
   now: number
   reducedMotion: boolean
-  onPress: () => void
+  onPress?: () => void
 }) {
   const t = useMobileTranslation()
   useMobileColorScheme()
@@ -234,12 +276,17 @@ function UsageCard(props: {
   ]
   return (
     <Pressable
-      accessibilityRole="button"
+      disabled={!props.onPress}
+      accessibilityRole={props.onPress ? 'button' : 'summary'}
       accessibilityLabel={[title, subtitle, card.active ? t('home.usage.active', 'Active') : null]
         .filter(Boolean)
         .join(', ')}
-      accessibilityHint={t('home.usage.openAccountsHint', 'Opens this desktop’s accounts')}
-      onPressIn={() => setPressed(true)}
+      accessibilityHint={
+        props.onPress
+          ? t('home.usage.openAccountsHint', 'Opens this desktop’s accounts')
+          : undefined
+      }
+      onPressIn={() => props.onPress && setPressed(true)}
       onPressOut={() => setPressed(false)}
       onPress={props.onPress}
     >

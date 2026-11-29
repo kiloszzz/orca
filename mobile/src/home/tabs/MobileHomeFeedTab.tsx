@@ -16,6 +16,10 @@ import type { HomeBotRow } from '../bots/home-bot-rows'
 import { MobileHomeTasksSection } from '../MobileHomeTasksSection'
 import type { MobileHomeData } from '../use-mobile-home-data'
 import { MobileHomeTabHeader, MobileHomeTabHeaderButton } from './MobileHomeTabHeader'
+import {
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_ENABLED_TASK_PROVIDERS
+} from '../../../../src/shared/custom-build/custom-feature-profile'
 
 /** Home's first tab: bots, agents that need you or are working, the desktops, and Tasks. */
 export function MobileHomeFeedTab(props: {
@@ -64,7 +68,7 @@ export function MobileHomeFeedTab(props: {
       </>
     )
   }
-  const hasBots = data.bots.rows.length > 0
+  const hasBots = CUSTOM_ENABLE_BOTS && data.bots.rows.length > 0
   const hasActiveAgents = data.activeAgents.length > 0
   return (
     <>
@@ -77,11 +81,13 @@ export function MobileHomeFeedTab(props: {
         ]}
       >
         <MobileHomeAppMoveBanner />
-        <MobileHomeBots
-          rows={data.bots.rows}
-          onOpen={props.onOpenBot}
-          onSeeAll={props.onSeeAllBots}
-        />
+        {CUSTOM_ENABLE_BOTS ? (
+          <MobileHomeBots
+            rows={data.bots.rows}
+            onOpen={props.onOpenBot}
+            onSeeAll={props.onSeeAllBots}
+          />
+        ) : null}
         <MobileHomeActiveAgents
           rows={data.activeAgents}
           hosts={data.sortedHosts}
@@ -104,7 +110,9 @@ export function MobileHomeFeedTab(props: {
           onOpenActions={props.onOpenHostActions}
           onPairDesktop={props.onPairDesktop}
         />
-        <MobileHomeTasksSection connectedHosts={data.connectedHosts} onOpen={props.onOpenTasks} />
+        {CUSTOM_ENABLED_TASK_PROVIDERS.length > 0 ? (
+          <MobileHomeTasksSection connectedHosts={data.connectedHosts} onOpen={props.onOpenTasks} />
+        ) : null}
         <MobileHomeAppUpdateCard />
       </ScrollView>
     </>

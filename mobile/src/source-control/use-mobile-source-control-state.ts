@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { CUSTOM_SHOW_COMMITTED_BRANCH_DIFF } from '../../../src/shared/custom-build/custom-feature-profile'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useForceReconnect } from '../transport/connection/host-client-hooks'
@@ -118,10 +119,11 @@ export function useMobileSourceControlState(params: MobileSourceControlStatePara
     [branchCompareCanOpen, branchCompareSection]
   )
   const shouldShowBranchCompareSection =
-    branchEntries.length > 0 ||
-    branchCompareState.kind === 'loading' ||
-    branchCompareState.kind === 'error' ||
-    (branchCompareResult !== null && branchCompareResult.summary.status !== 'ready')
+    CUSTOM_SHOW_COMMITTED_BRANCH_DIFF &&
+    (branchEntries.length > 0 ||
+      branchCompareState.kind === 'loading' ||
+      branchCompareState.kind === 'error' ||
+      (branchCompareResult !== null && branchCompareResult.summary.status !== 'ready'))
   const hasVisibleChanges = sections.length > 0 || shouldShowBranchCompareSection
   const stageablePaths = useMemo(() => getStageablePaths(entries), [entries])
   const unstageablePaths = useMemo(() => getUnstageablePaths(entries), [entries])

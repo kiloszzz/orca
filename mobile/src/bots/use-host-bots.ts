@@ -23,6 +23,7 @@ import { HOST_REFRESH_FALLBACK_MS } from '../worktree/execution-hosts/host-workt
 import { useKeptServerBotListings } from './use-kept-server-bot-listings'
 import { createHostCountTimers } from './host-bot-count-timers'
 import { createFailedReadRetries } from './host-bot-failed-read-retries'
+import { CUSTOM_ENABLE_BOTS } from '../../../src/shared/custom-build/custom-feature-profile'
 
 const NO_LISTINGS: readonly HostBotListing[] = []
 
@@ -254,7 +255,7 @@ export function useHostBots(args: {
     .map((host) => `${host.hostId}\n${host.label}\n${host.installationId ?? ''}`)
     .join('\n')
   const targets = useMemo((): { local: ListingTarget | null; servers: ListingTarget[] } => {
-    if (!client || !pairedHostId || connState !== 'connected') {
+    if (!CUSTOM_ENABLE_BOTS || !client || !pairedHostId || connState !== 'connected') {
       return { local: null, servers: [] }
     }
     const local: ListingTarget = {

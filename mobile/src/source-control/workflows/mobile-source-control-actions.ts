@@ -1,4 +1,5 @@
 import { translate, type Translate } from '../../i18n/mobile-i18n'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../src/shared/custom-build/custom-feature-profile'
 
 import { mobileCommitDropdownCopy } from './mobile-commit-dropdown-copy'
 import { mobileRemoteDropdownCopy } from './mobile-remote-dropdown-copy'
@@ -116,28 +117,32 @@ export function buildMobileSourceControlActions(
     row(commitSync, 'sync', 'commit-sync', handlers.commitSync),
     row(push, 'push', 'push', handlers.push),
     row(blockForce(forcePush), 'push', 'force-push', handlers.forcePush),
-    {
-      id: 'create-pr',
-      label: t('sourceControl.actions.createPr', 'Create PR'),
-      iconKey: 'pr',
-      disabled: busy || !args.prAvailable,
-      hint: args.prHint,
-      loading: args.busyAction === 'create-pr',
-      // The sheet presents only after this one has closed; iOS refuses a second modal mid-close.
-      closeBeforePress: true,
-      onPress: handlers.createPr
-    },
-    {
-      id: 'push-create-pr',
-      label: t('sourceControl.actions.pushAndCreatePr', 'Push & Create PR'),
-      iconKey: 'pr',
-      disabled: busy || push.disabled || !args.prAvailable,
-      hint: args.prHint ?? (push.disabled ? push.title : undefined),
-      loading: args.busyAction === 'push-create-pr',
-      // The sheet presents only after this one has closed; iOS refuses a second modal mid-close.
-      closeBeforePress: true,
-      onPress: handlers.pushAndCreatePr
-    },
+    ...(CUSTOM_ENABLE_HOSTED_REVIEW
+      ? [
+          {
+            id: 'create-pr',
+            label: t('sourceControl.actions.createPr', 'Create PR'),
+            iconKey: 'pr' as const,
+            disabled: busy || !args.prAvailable,
+            hint: args.prHint,
+            loading: args.busyAction === 'create-pr',
+            // The sheet presents only after this one has closed; iOS refuses a second modal mid-close.
+            closeBeforePress: true,
+            onPress: handlers.createPr
+          },
+          {
+            id: 'push-create-pr',
+            label: t('sourceControl.actions.pushAndCreatePr', 'Push & Create PR'),
+            iconKey: 'pr' as const,
+            disabled: busy || push.disabled || !args.prAvailable,
+            hint: args.prHint ?? (push.disabled ? push.title : undefined),
+            loading: args.busyAction === 'push-create-pr',
+            // The sheet presents only after this one has closed; iOS refuses a second modal mid-close.
+            closeBeforePress: true,
+            onPress: handlers.pushAndCreatePr
+          }
+        ]
+      : []),
     row(pull, 'pull', 'pull', handlers.pull),
     row(fastForward, 'pull', 'fast-forward', handlers.fastForward),
     row(sync, 'sync', 'sync', handlers.sync),

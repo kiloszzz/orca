@@ -27,6 +27,10 @@ import {
 } from './tabs/MobileBrowserProfilePicker'
 import { MobileSessionTextSizeSheet } from './MobileSessionTextSizeSheet'
 import { useMobileWindowsShellChoices } from '../terminal/session/creation/mobile-windows-shell-choices'
+import {
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_QUICK_COMMANDS
+} from '../../../src/shared/custom-build/custom-feature-profile'
 
 export function MobileSessionSheets({ controller }: { controller: MobileSessionController }) {
   const t = useMobileTranslation()
@@ -95,8 +99,9 @@ export function MobileSessionSheets({ controller }: { controller: MobileSessionC
   })
   const browserProfile = useMobileNewBrowserProfile(
     client,
-    (showCreateTabDrawer && !isFloatingWorkspaceRoute && browserScreencastSupported === true) ||
-      browserActionTarget != null
+    CUSTOM_ENABLE_MANAGED_BROWSER &&
+      ((showCreateTabDrawer && !isFloatingWorkspaceRoute && browserScreencastSupported === true) ||
+        browserActionTarget != null)
   )
   return (
     <>
@@ -108,7 +113,9 @@ export function MobileSessionSheets({ controller }: { controller: MobileSessionC
       />
       <MobileSessionTextSizeSheet controller={controller} />
       <QuickCommandsSheet
-        visible={showQuickCommands && quickCommandsSupported === true}
+        visible={
+          CUSTOM_ENABLE_QUICK_COMMANDS && showQuickCommands && quickCommandsSupported === true
+        }
         onClose={() => setShowQuickCommands(false)}
         client={client}
         repoId={
@@ -131,7 +138,7 @@ export function MobileSessionSheets({ controller }: { controller: MobileSessionC
         // Why: browser/markdown creation resolve a real worktree on the host
         // (browser.tabCreate, files.createFile); the floating sentinel is
         // terminal-only over RPC, so those options hide there.
-        canCreateBrowser={!isFloatingWorkspaceRoute}
+        canCreateBrowser={CUSTOM_ENABLE_MANAGED_BROWSER && !isFloatingWorkspaceRoute}
         browserProfileLabel={browserProfile.newTabLabel}
         onChooseBrowserProfile={() => browserProfile.setPickerOpen(true)}
         canCreateMarkdownNote={!isFloatingWorkspaceRoute && onPairedHost}

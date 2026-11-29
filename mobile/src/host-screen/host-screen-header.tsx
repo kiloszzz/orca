@@ -31,6 +31,13 @@ import {
 } from '../transport/connection/connection-health'
 import type { HostScreenController } from './use-host-screen-controller'
 import { HostSharedLinksSheet } from './host-shared-links-sheet'
+import {
+  CUSTOM_ENABLE_ARTIFACTS_AND_SHARING,
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_ENABLED_TASK_PROVIDERS,
+  CUSTOM_ENABLE_FLOATING_WORKSPACE,
+  CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS
+} from '../../../src/shared/custom-build/custom-feature-profile'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../src/shared/mcp-servers/mcp-servers'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
@@ -105,9 +112,12 @@ export function HostScreenHeader({
   const [menuOpen, setMenuOpen] = useState(false)
   const [sharedLinksOpen, setSharedLinksOpen] = useState(false)
   // The computer's own bot links, once it lists bots; a server's live under that server's account.
-  const listsBots = controller.bots.some(
-    (entry) => entry.kind === 'listed' && entry.hostId === LOCAL_EXECUTION_HOST_ID
-  )
+  const listsBots =
+    CUSTOM_ENABLE_BOTS &&
+    CUSTOM_ENABLE_ARTIFACTS_AND_SHARING &&
+    controller.bots.some(
+      (entry) => entry.kind === 'listed' && entry.hostId === LOCAL_EXECUTION_HOST_ID
+    )
   const showRefreshLine = useRefreshHint(controller.catalog.revalidating)
   const disconnected = connState !== 'connected'
   // Only while the host's MCP servers switch is on; a host that hasn't answered yet lists nothing.
@@ -115,14 +125,18 @@ export function HostScreenHeader({
   const hostPath = `/h/${encodeURIComponent(hostId)}`
 
   const navigationGroup: ActionSheetAction[] = [
-    {
-      id: 'tasks',
-      label: t('hostScreen.hostScreenHeader.tasks', 'Tasks'),
-      icon: List,
-      disabled: disconnected,
-      closeBeforePress: true,
-      onPress: () => actions.navigateFromHostList(`${hostPath}/tasks`)
-    },
+    ...(CUSTOM_ENABLED_TASK_PROVIDERS.length > 0
+      ? [
+          {
+            id: 'tasks',
+            label: t('hostScreen.hostScreenHeader.tasks', 'Tasks'),
+            icon: List,
+            disabled: disconnected,
+            closeBeforePress: true,
+            onPress: () => actions.navigateFromHostList(`${hostPath}/tasks`)
+          }
+        ]
+      : []),
     {
       id: 'automations',
       label: t('hostScreen.hostScreenHeader.automations', 'Automations'),
@@ -133,7 +147,9 @@ export function HostScreenHeader({
     },
     {
       id: 'accounts',
-      label: t('hostScreen.hostScreenHeader.accounts', 'Accounts'),
+      label: CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS
+        ? t('hostScreen.hostScreenHeader.accounts', 'Accounts')
+        : t('home.tabs.usage', 'Usage'),
       icon: UserCircle,
       disabled: disconnected,
       closeBeforePress: true,
@@ -163,7 +179,7 @@ export function HostScreenHeader({
           }
         ]
       : []),
-    ...(floatingWorkspaceEnabled
+    ...(CUSTOM_ENABLE_FLOATING_WORKSPACE && floatingWorkspaceEnabled
       ? [
           {
             id: 'floating-workspace',

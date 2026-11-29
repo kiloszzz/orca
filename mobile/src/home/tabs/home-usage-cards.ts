@@ -9,6 +9,7 @@ import {
 import type { AccountsSnapshot, ProviderRateLimits } from '../../accounts/accounts-snapshot'
 import { getActiveCodexAccountIdForRateLimitTarget } from '../../accounts/usage/codex-reset-credit'
 import { getCodexAccountDisplayDetail } from '../../../../src/shared/agent-accounts/codex-account-display-label'
+import { isCustomEnabledRateLimitProvider } from '../../../../src/shared/custom-build/custom-feature-profile'
 
 export type HomeUsageCard = {
   /** The managed account's id, or null for the agent's own login (System default). */
@@ -31,7 +32,9 @@ export type HomeUsageSection = {
   cards: HomeUsageCard[]
 }
 
-const PROVIDERS: readonly ProviderKey[] = ['claude', 'codex']
+const PROVIDERS: readonly ProviderKey[] = (['claude', 'codex'] as const).filter((provider) =>
+  isCustomEnabledRateLimitProvider(provider)
+)
 
 // Codex picks its active account per runtime target, so read it the way the Accounts screen does.
 function activeAccountId(snapshot: AccountsSnapshot, provider: ProviderKey): string | null {

@@ -4,6 +4,7 @@ import { supportsHostedReviewCreation } from '../../../../../src/shared/source-c
 import { resolveCreateReviewIntentEligibility } from '../../../../../src/shared/source-control/decisions/source-control-create-review-intent'
 import { hostedReviewCopy } from './hosted-review-copy'
 import { getMobilePrCreateBlockMessage } from './mobile-pr-create'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../src/shared/custom-build/custom-feature-profile'
 
 export type MobileCreatePrEligibilityState =
   | { kind: 'idle' }
@@ -55,6 +56,12 @@ function hiddenAction(onPress: () => void): Omit<MobileCreatePrAction, 'reviewLa
 export function buildMobileCreatePrAction(
   args: BuildMobileCreatePrActionArgs
 ): MobileCreatePrAction {
+  if (!CUSTOM_ENABLE_HOSTED_REVIEW) {
+    return {
+      ...hiddenAction(() => args.onCreatePr(false)),
+      reviewLabel: hostedReviewCopy(undefined).reviewLabel
+    }
+  }
   const eligibility =
     args.eligibilityState.kind === 'ready' || args.eligibilityState.kind === 'loading'
       ? args.eligibilityState.eligibility

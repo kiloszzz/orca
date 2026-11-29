@@ -2,6 +2,7 @@
 import { formatResetCountdown } from '../../../../src/shared/agent-usage/rate-limits/rate-limit-reset-format'
 import { hasUsageData } from '../../../../src/shared/agent-usage/display/usage-provider-windows'
 import { hostSystemDefaultUsageId } from '../../../../src/shared/agent-accounts/host-system-default-usage'
+import { CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS } from '../../../../src/shared/custom-build/custom-feature-profile'
 import {
   ProviderRateLimitsSchema,
   type AccountsSnapshot,
@@ -85,6 +86,8 @@ export function getWindowResetLabel(window: RateLimitWindow | null, now: number)
   return formatResetCountdown(window.resetsAt - now)
 }
 
+const ENABLED_RATE_LIMIT_PROVIDERS = new Set<string>(CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS)
+
 /** Every other provider the host reports usage for, in the host's order; Claude and Codex have their own sections. */
 export function getOtherUsageProviders(snapshot: AccountsSnapshot): ProviderRateLimits[] {
   const providers: ProviderRateLimits[] = []
@@ -94,7 +97,11 @@ export function getOtherUsageProviders(snapshot: AccountsSnapshot): ProviderRate
     }
     const parsed = ProviderRateLimitsSchema.safeParse(value)
     // Hidden or signed-out providers come back idle or unavailable with no windows.
-    if (parsed.success && (hasUsageData(parsed.data) || parsed.data.status === 'error')) {
+    if (
+      parsed.success &&
+      ENABLED_RATE_LIMIT_PROVIDERS.has(parsed.data.provider) &&
+      (hasUsageData(parsed.data) || parsed.data.status === 'error')
+    ) {
       providers.push(parsed.data)
     }
   }

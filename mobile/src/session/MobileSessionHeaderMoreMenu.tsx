@@ -18,6 +18,10 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { MobileSessionController } from './use-mobile-session-controller'
 import { getMobileNativeChatCliForkActions } from './native-chat/history/mobile-native-chat-cli-fork'
 import { useWorkspaceOnPairedHost } from '../navigation/workspace-execution-host'
+import {
+  CUSTOM_ENABLE_HOSTED_REVIEW,
+  CUSTOM_ENABLE_QUICK_COMMANDS
+} from '../../../src/shared/custom-build/custom-feature-profile'
 
 type Props = {
   controller: MobileSessionController
@@ -76,7 +80,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, actionsColl
           }
         ]
       : []),
-    ...(showChecksAction
+    ...(CUSTOM_ENABLE_HOSTED_REVIEW && showChecksAction
       ? [
           {
             id: 'checks',
@@ -104,7 +108,7 @@ export function MobileSessionHeaderMoreMenu({ controller, anchorRef, actionsColl
         ]
       : []),
     // Desktop hides quick commands where there is no repo to run them in.
-    ...(!isFolderWorkspaceRoute && !isFloatingWorkspaceRoute
+    ...(CUSTOM_ENABLE_QUICK_COMMANDS && !isFolderWorkspaceRoute && !isFloatingWorkspaceRoute
       ? [
           {
             id: 'quickCommands',

@@ -8,6 +8,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 FAST=0
+PATCH=0
 WITH_ORCAD=1
 ORCAD_FROM=""
 FORCE_DEPS=0
@@ -25,6 +26,7 @@ Build a local macOS Orca.app (default: ad-hoc signed, includes custom orcad-temp
 
 Options:
   --fast                 Incremental rebuild (reuse existing mobile-web and Swift helpers; still refreshes orcad-template)
+  --patch                Hot-patch existing dist Orca.app in place (implies --fast; falls back to full package if baseline missing)
   --no-orcad             Skip packaging orcad-template (omits Managed SSH remote server auto-deploy)
   --orcad-from <path>    Seed orcad native prebuilds from a local official Orca.app or orcad-template directory
   --deps                 Force pnpm install for root and mobile/ before building
@@ -48,6 +50,11 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --fast)
       FAST=1
+      shift
+      ;;
+    --patch)
+      FAST=1
+      PATCH=1
       shift
       ;;
     --no-orcad)
@@ -151,7 +158,7 @@ run() {
 echo "==> Orca local macOS build"
 echo "    repo:      $ROOT_DIR"
 echo "    arch:      $ARCH_FLAG"
-echo "    mode:      $([[ "$FAST" -eq 1 ]] && echo "fast" || echo "full")"
+echo "    mode:      $([[ "$PATCH" -eq 1 ]] && echo "patch" || ([[ "$FAST" -eq 1 ]] && echo "fast" || echo "full"))"
 echo "    orcad:     $([[ "$WITH_ORCAD" -eq 1 ]] && echo "included ($ORCA_ORCAD_TEMPLATE_TARGETS)" || echo "skipped (--no-orcad)")"
 echo "    ripgrep:   $ORCA_RIPGREP_PLATFORMS"
 echo "    sign:      $SIGN_IDENTITY"
@@ -174,25 +181,46 @@ fi
 
 # 3. Build assets (macOS never runs Windows WSL guests, so skip build:wsl-guest)
 run pnpm run build:cli
-run pnpm run build:electron-vite:parallel
-run pnpm run verify:built-skills-cli
-run node config/scripts/development/web-client/project-renderer-web-client.mjs --manifest-only
 
 if [[ "$FAST" -eq 0 || ! -d "$ROOT_DIR/out/mobile-web" ]]; then
   run pnpm run build:mobile-web
 fi
 
-# 3b. Managed SSH remote server template (bundles custom main JS + mobile-web with cached native slots)
+# 3b. Prepare Managed SSH native prebuilds before overlapping electron-vite and orcad-template builds
 if [[ "$WITH_ORCAD" -eq 1 ]]; then
   if [[ -n "$ORCAD_FROM" ]]; then
     run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ensure-orcad-prebuilds.mjs --targets "$ORCA_ORCAD_TEMPLATE_TARGETS" --from "$ORCAD_FROM"
   else
     run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ensure-orcad-prebuilds.mjs --targets "$ORCA_ORCAD_TEMPLATE_TARGETS"
   fi
-  run pnpm run build:orcad-template
-else
-  run rm -rf "$ROOT_DIR/out/orcad-template"
 fi
+
+# Overlap desktop electron-vite targets with independent orcad-template bundling.
+if [[ "$WITH_ORCAD" -eq 1 && "$DRY_RUN" -eq 0 ]]; then
+  echo "+ [parallel] node config/scripts/development/launch/run-electron-vite-targets-in-parallel.mjs & build-orcad-template.mjs"
+  node config/scripts/development/launch/run-electron-vite-targets-in-parallel.mjs &
+  EV_PID=$!
+  node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/template/build-orcad-template.mjs &
+  ORCAD_PID=$!
+  EV_STATUS=0
+  ORCAD_STATUS=0
+  wait "$EV_PID" || EV_STATUS=$?
+  wait "$ORCAD_PID" || ORCAD_STATUS=$?
+  if [[ "$EV_STATUS" -ne 0 || "$ORCAD_STATUS" -ne 0 ]]; then
+    echo "Error: parallel build failed (electron-vite=$EV_STATUS, orcad-template=$ORCAD_STATUS)." >&2
+    exit 1
+  fi
+else
+  run node config/scripts/development/launch/run-electron-vite-targets-in-parallel.mjs
+  if [[ "$WITH_ORCAD" -eq 1 ]]; then
+    run pnpm run build:orcad-template
+  else
+    run rm -rf "$ROOT_DIR/out/orcad-template"
+  fi
+fi
+
+run pnpm run verify:built-skills-cli
+run node config/scripts/development/web-client/project-renderer-web-client.mjs --manifest-only
 
 # 4. Native macOS Swift helpers
 if [[ "$FAST" -eq 0 || ! -d "$ROOT_DIR/native/computer-use-macos/.build/release/Orca Computer Use.app" ]]; then
@@ -218,24 +246,61 @@ ORCA_BUILD_COMMIT="$(git rev-parse --short=12 HEAD)"
 ORCA_LOCAL_BUILD_VERSION="$(node -p "require('./package.json').version")"
 echo "==> Packaging version: $ORCA_LOCAL_BUILD_VERSION (commit $ORCA_BUILD_COMMIT)"
 
-# 6. Package macOS .app directory (skip auto cert discovery for fast offline builds)
-run env \
-  CSC_IDENTITY_AUTO_DISCOVERY=false \
-  ORCA_BUILD_COMMIT="$ORCA_BUILD_COMMIT" \
-  ORCA_LOCAL_BUILD_VERSION="$ORCA_LOCAL_BUILD_VERSION" \
-  pnpm exec electron-builder \
-    --config config/electron-builder.config.cjs \
-    --mac dir \
-    "--$ARCH_FLAG"
-
-# 7. Sign & verify
-ENTITLEMENTS_PATH="$ROOT_DIR/resources/build/entitlements.mac.plist"
-if [[ "$SIGN_IDENTITY" == "-" ]]; then
-  run codesign --force --deep --sign - --entitlements "$ENTITLEMENTS_PATH" "$APP_PATH"
-else
-  run codesign --force --deep --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ENTITLEMENTS_PATH" "$APP_PATH"
+# 6. Package macOS .app directory (patch in place when --patch is requested and baseline matches)
+PATCHED_IN_PLACE=0
+if [[ "$PATCH" -eq 1 ]]; then
+  PATCH_ARGS=(
+    --app "$APP_PATH"
+    --arch "$ARCH_FLAG"
+    --version "$ORCA_LOCAL_BUILD_VERSION"
+    --commit "$ORCA_BUILD_COMMIT"
+    --sign "$SIGN_IDENTITY"
+  )
+  if [[ "$WITH_ORCAD" -eq 0 ]]; then
+    PATCH_ARGS+=(--no-orcad)
+  fi
+  echo "+ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/patch-local-mac-app.mjs ${PATCH_ARGS[*]}"
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    PATCHED_IN_PLACE=1
+  else
+    PATCH_STATUS=0
+    node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/patch-local-mac-app.mjs "${PATCH_ARGS[@]}" || PATCH_STATUS=$?
+    if [[ "$PATCH_STATUS" -eq 0 ]]; then
+      PATCHED_IN_PLACE=1
+    elif [[ "$PATCH_STATUS" -ne 2 ]]; then
+      exit "$PATCH_STATUS"
+    fi
+  fi
 fi
-run codesign --verify --verbose=2 "$APP_PATH"
+
+if [[ "$PATCHED_IN_PLACE" -eq 0 ]]; then
+  run env \
+    CSC_IDENTITY_AUTO_DISCOVERY=false \
+    ORCA_BUILD_COMMIT="$ORCA_BUILD_COMMIT" \
+    ORCA_LOCAL_BUILD_VERSION="$ORCA_LOCAL_BUILD_VERSION" \
+    pnpm exec electron-builder \
+      --config config/electron-builder.config.cjs \
+      --mac dir \
+      "--$ARCH_FLAG"
+fi
+
+# 7. Sign & verify (top-level re-seal suffices after --patch since Frameworks/Helpers are untouched)
+ENTITLEMENTS_PATH="$ROOT_DIR/resources/build/entitlements.mac.plist"
+if [[ "$PATCHED_IN_PLACE" -eq 1 ]]; then
+  if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    run codesign --force --sign - --entitlements "$ENTITLEMENTS_PATH" "$APP_PATH"
+  else
+    run codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ENTITLEMENTS_PATH" "$APP_PATH"
+  fi
+  run codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+else
+  if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    run codesign --force --deep --sign - --entitlements "$ENTITLEMENTS_PATH" "$APP_PATH"
+  else
+    run codesign --force --deep --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ENTITLEMENTS_PATH" "$APP_PATH"
+  fi
+  run codesign --verify --verbose=2 "$APP_PATH"
+fi
 
 echo "==> Built & signed: $APP_PATH"
 

@@ -269,8 +269,7 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'usage-scan-worker-entry.js' },
   // Dictation loads the recognizer named by orca serve (#31174).
   { filename: 'stt-worker.js' },
-  // Reads a Drive PDF's text off the event loop for `orca drive read`.
-  { filename: 'google-pdf-text-worker-entry.js' },
+  // Google Drive PDF worker pruned in custom build (bots disabled).
   // The forked computer sidecar finds platform runtimes beside itself (#31777).
   { filename: ORCAD_COMPUTER_SIDECAR_ENTRY },
   ...ORCAD_COMPUTER_USE_RUNTIME_ARTIFACTS.map((filename) => ({ filename })),

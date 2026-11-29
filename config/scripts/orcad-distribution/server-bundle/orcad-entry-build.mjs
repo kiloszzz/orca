@@ -4,6 +4,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
+import { customDisabledOrcadModules } from './orcad-custom-disabled-modules-plugin.mjs'
 
 const root = join(import.meta.dirname, '../../..', '..')
 const require = createRequire(import.meta.url)
@@ -11,6 +12,9 @@ const require = createRequire(import.meta.url)
 const {
   ORCAD_SERVER_ENTRY_FILENAME
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+const {
+  CUSTOM_ENABLE_BOTS
+} = require('../../../../src/shared/custom-build/custom-feature-profile.ts')
 const { turnedOnDarkBuildDefines } = require('../../../dark-build-switches.cjs')
 
 export const ORCAD_ENTRY_POINT = 'src/main/orcad/main.ts'
@@ -45,7 +49,9 @@ export const ORCAD_CHILD_ENTRY_POINTS = {
   usageScanWorker: 'src/main/usage/scan-worker/usage-scan-worker-entry.ts',
   sttWorker: 'src/main/speech/stt-worker.ts',
   computerSidecar: 'src/main/computer/computer-sidecar.ts',
-  googlePdfText: 'src/main/google/google-pdf-text-worker-entry.ts'
+  ...(CUSTOM_ENABLE_BOTS
+    ? { googlePdfText: 'src/main/google/google-pdf-text-worker-entry.ts' }
+    : {})
 }
 
 /** Each child ships flat beside orcad.js under its source basename; the runtime resolvers look there. */
@@ -109,6 +115,7 @@ const claudeSdkAsciiDeviceNames = {
 
 // Every orcad bundle (server, children, CLI) must share these, or one ships a UMD build that cannot load (#33592).
 export const ORCAD_BUNDLE_PLUGINS = [
+  customDisabledOrcadModules,
   jsoncParserEsm,
   externalNativeAddons,
   claudeSdkAsciiDeviceNames

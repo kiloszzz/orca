@@ -1,4 +1,5 @@
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
+import { CUSTOM_ENABLE_FLOATING_WORKSPACE } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
 import type { AppState } from '../../types'
 
@@ -31,7 +32,11 @@ let floatingVisibleTabCountCache: FloatingVisibleTabCountCache | null = null
 export function selectFloatingWorkspacePanelVisible(
   state: FloatingWorkspacePanelVisibilityState
 ): boolean {
-  return state.settings?.floatingTerminalEnabled === true && state.floatingWorkspacePanelOpen
+  return (
+    CUSTOM_ENABLE_FLOATING_WORKSPACE &&
+    state.settings?.floatingTerminalEnabled === true &&
+    state.floatingWorkspacePanelOpen
+  )
 }
 
 export function selectFloatingVisibleTabCount(state: FloatingVisibleTabCountState): number {

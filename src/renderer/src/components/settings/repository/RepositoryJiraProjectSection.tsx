@@ -8,16 +8,28 @@ import { useJiraProjectInventory } from '../../task-page/jira/project-selection/
 import { JiraProjectPicker } from '../../task-page/jira/project-selection/jira-project-picker'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { useTranslate } from '@/i18n/use-translate'
+import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
 
-export function RepositoryJiraProjectSection({
-  repo,
-  updateRepo,
-  forceVisible
-}: {
+type RepositoryJiraProjectSectionProps = {
   repo: Repo
   updateRepo: (id: string, updates: { defaultJiraProject: JiraProjectReference | null }) => unknown
   forceVisible?: boolean
-}): React.JSX.Element {
+}
+
+export function RepositoryJiraProjectSection(
+  props: RepositoryJiraProjectSectionProps
+): React.JSX.Element | null {
+  if (!isCustomEnabledTaskProvider('jira')) {
+    return null
+  }
+  return <RepositoryJiraProjectSectionInner {...props} />
+}
+
+function RepositoryJiraProjectSectionInner({
+  repo,
+  updateRepo,
+  forceVisible
+}: RepositoryJiraProjectSectionProps): React.JSX.Element {
   const t = useTranslate()
   const hostId = getRepoExecutionHostId(repo)
   const source = useMemo(() => taskSourceRuntimeTarget({ hostId }), [hostId])

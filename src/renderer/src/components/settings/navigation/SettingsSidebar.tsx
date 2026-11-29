@@ -13,6 +13,7 @@ import { RepoIconGlyph } from '../../repo/repo-icon'
 import { RepoForkIndicator } from '../../repo/repo-fork-indicator'
 import { Button } from '../../ui/button'
 import { SetupGuideProgressRing } from '../../setup-guide/SetupGuideProgressRing'
+import { CUSTOM_SHOW_SETUP_GUIDE } from '../../../../../shared/custom-build/custom-feature-profile'
 import {
   useSettingsSetupGuideProgress,
   type SettingsSetupGuideProgress
@@ -201,12 +202,14 @@ export function SettingsSidebar({
       pickResult(selectedResult)
     }
   }
-  const setupGuideProgress = useSettingsSetupGuideProgress(true)
+  const setupGuideProgress = useSettingsSetupGuideProgress(CUSTOM_SHOW_SETUP_GUIDE)
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
   const setupActive = activeSectionId === 'setup-guide'
   // Hiding the app-sidebar prompt must not remove Settings’ stable checklist entry.
   const showSetupGuideTopRow =
-    setupGuideProgress.ready && setupGuideProgress.doneCount < setupGuideProgress.total
+    CUSTOM_SHOW_SETUP_GUIDE &&
+    setupGuideProgress.ready &&
+    setupGuideProgress.doneCount < setupGuideProgress.total
   const navItemClassName = (isActive: boolean): string =>
     cn(
       'flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-worktree-sidebar-ring/50',

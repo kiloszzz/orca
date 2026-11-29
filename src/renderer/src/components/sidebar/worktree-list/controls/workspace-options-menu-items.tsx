@@ -38,6 +38,7 @@ import { SidebarGroupByToggle } from './SidebarGroupByToggle'
 import { HideBotCreatedFilterRow } from '@/components/bots/HideBotCreatedFilterRow'
 import { withoutHiddenRepos } from '../../../../../../shared/project/catalog/hidden-projects'
 import { selectDrawsNewWorktreeCards } from '@/store/appearance/worktree-card-style'
+import { CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { trackWorktreeCardStyleChanged } from '../../workspace-card/template/worktree-card-style-telemetry'
 
 export function useWorkspaceOptionsFilterBadge(): {
@@ -268,12 +269,13 @@ export function WorkspaceOptionsMenuItems({
             const OptionItem = OPTION_ITEMS[option.key]
             return (
               <Fragment key={option.key}>
-                {(option.key === 'cardLayout' || option.key === 'cardDisplay') && (
-                  <CardStyleOption
-                    preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
-                    hostOptions={hostOptions}
-                  />
-                )}
+                {!CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS &&
+                  (option.key === 'cardLayout' || option.key === 'cardDisplay') && (
+                    <CardStyleOption
+                      preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+                      hostOptions={hostOptions}
+                    />
+                  )}
                 <OptionItem
                   preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
                   hostOptions={hostOptions}

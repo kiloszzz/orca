@@ -9,6 +9,10 @@ import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { PRAutoRefreshSetting } from './PRAutoRefreshSetting'
 import { prAutoRefreshMatchesSearch } from './pr-auto-refresh-search'
+import {
+  CUSTOM_ENABLE_HOSTED_REVIEW,
+  isCustomEnabledReviewProvider
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 type GitProviderApiBudgetPaneProps = {
   settingsSearchQuery?: string
@@ -30,7 +34,7 @@ export function GitProviderApiBudgetPane({
   const searchQuery = settingsSearchQuery ?? storeSearchQuery
 
   const visibleSections = [
-    prAutoRefreshMatchesSearch(searchQuery, t) ? (
+    CUSTOM_ENABLE_HOSTED_REVIEW && prAutoRefreshMatchesSearch(searchQuery, t) ? (
       <PRAutoRefreshSetting
         key="pr-auto-refresh"
         hostScope={hostScope}
@@ -38,6 +42,7 @@ export function GitProviderApiBudgetPane({
         updateSettings={updateSettings}
       />
     ) : null,
+    isCustomEnabledReviewProvider('github') &&
     matchesSettingsSearch(searchQuery, {
       title: t('auto.components.settings.GitPane.fdbcd676b0', 'GitHub API budget'),
       description: t(
@@ -65,6 +70,7 @@ export function GitProviderApiBudgetPane({
         <GitHubRateLimitPanel target={target} />
       </SearchableSetting>
     ) : null,
+    isCustomEnabledReviewProvider('gitlab') &&
     matchesSettingsSearch(searchQuery, {
       title: t('auto.components.settings.GitPane.f2765fbbf6', 'GitLab API budget'),
       description: t(

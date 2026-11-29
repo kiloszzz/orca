@@ -44,6 +44,7 @@ import {
   uniqueKeywords
 } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
+import { isCustomEnabledTuiAgent } from '../../../../../shared/custom-build/custom-feature-profile'
 
 function buildAgentSettingsKeywords(): string[] {
   const keywords = searchKeywords([
@@ -189,12 +190,16 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
     description: getAgentStatusHooksDescription(),
     keywords: getAgentStatusHooksSearchKeywords()
   },
-  {
-    id: 'claude-subagent-navigation',
-    title: getClaudeSubagentNavigationTitle(),
-    description: getClaudeSubagentNavigationDescription(),
-    keywords: getClaudeSubagentNavigationSearchKeywords()
-  },
+  ...(isCustomEnabledTuiAgent('claude')
+    ? [
+        {
+          id: 'claude-subagent-navigation',
+          title: getClaudeSubagentNavigationTitle(),
+          description: getClaudeSubagentNavigationDescription(),
+          keywords: getClaudeSubagentNavigationSearchKeywords()
+        }
+      ]
+    : []),
   {
     title: getAgentWorkspaceTrustTitle(),
     id: AGENT_WORKSPACE_TRUST_SEARCH_ENTRY_ID,
@@ -249,7 +254,7 @@ const getAllAgentsPaneSearchEntries = createLocalizedCatalog(() => [
       ...translateSearchKeyword('auto.components.settings.agents.search.checks', 'checks')
     ]
   },
-  ...getAgentCacheTimerSearchEntries()
+  ...(isCustomEnabledTuiAgent('claude') ? getAgentCacheTimerSearchEntries() : [])
 ])
 
 export function getAgentsPaneSearchEntries({

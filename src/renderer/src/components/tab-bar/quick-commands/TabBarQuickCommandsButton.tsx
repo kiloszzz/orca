@@ -31,6 +31,7 @@ import {
 } from '../../../../../shared/execution-host/execution-host'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { terminalQuickCommandMatchesWorkspaceProject } from '@/lib/terminal/quick-commands/terminal-quick-command-project-scope'
+import { CUSTOM_ENABLE_QUICK_COMMANDS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 type TabBarQuickCommandsButtonProps = {
   worktreeId: string
@@ -38,7 +39,16 @@ type TabBarQuickCommandsButtonProps = {
   isFocused: boolean
 }
 
-export function TabBarQuickCommandsButton({
+export function TabBarQuickCommandsButton(
+  props: TabBarQuickCommandsButtonProps
+): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_QUICK_COMMANDS) {
+    return null
+  }
+  return <TabBarQuickCommandsButtonInner {...props} />
+}
+
+function TabBarQuickCommandsButtonInner({
   worktreeId,
   groupId,
   isFocused

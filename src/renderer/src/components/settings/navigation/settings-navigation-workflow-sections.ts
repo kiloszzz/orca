@@ -29,8 +29,11 @@ import {
 import {
   CUSTOM_ENABLED_TASK_PROVIDERS,
   CUSTOM_ENABLE_ARTIFACTS_AND_SHARING,
+  CUSTOM_ENABLE_FLOATING_WORKSPACE,
+  CUSTOM_ENABLE_HOSTED_REVIEW,
   CUSTOM_ENABLE_MANAGED_BROWSER,
-  CUSTOM_ENABLE_MOBILE_EMULATOR
+  CUSTOM_ENABLE_MOBILE_EMULATOR,
+  CUSTOM_ENABLE_QUICK_COMMANDS
 } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
@@ -134,7 +137,7 @@ export function buildWorkflowSettingsSections(
       searchEntries: [
         ...getGitPaneSearchEntries(),
         ...getCommitMessageAiPaneSearchEntries(),
-        ...getGitProviderApiBudgetSearchEntries()
+        ...(CUSTOM_ENABLE_HOSTED_REVIEW ? getGitProviderApiBudgetSearchEntries() : [])
       ],
       group: 'workflows'
     },
@@ -164,17 +167,21 @@ export function buildWorkflowSettingsSections(
       searchEntries: terminalPaneSearchEntries,
       group: 'workflows'
     },
-    {
-      id: 'quick-commands',
-      title: t('auto.hooks.useSettingsNavigationMetadata.3fc3db144f', 'Quick Commands'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.42ae40842f',
-        'Saved terminal commands, scoped globally or per project.'
-      ),
-      icon: Play,
-      searchEntries: getQuickCommandsPaneSearchEntries(),
-      group: 'workflows'
-    },
+    ...(CUSTOM_ENABLE_QUICK_COMMANDS
+      ? [
+          {
+            id: 'quick-commands',
+            title: t('auto.hooks.useSettingsNavigationMetadata.3fc3db144f', 'Quick Commands'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.42ae40842f',
+              'Saved terminal commands, scoped globally or per project.'
+            ),
+            icon: Play,
+            searchEntries: getQuickCommandsPaneSearchEntries(),
+            group: 'workflows' as const
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings && CUSTOM_ENABLE_MANAGED_BROWSER
       ? [
           {
@@ -205,23 +212,27 @@ export function buildWorkflowSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'floating-workspace',
-      title: t('auto.hooks.useSettingsNavigationMetadata.65b19f5bde', 'Floating Workspace'),
-      description: showDesktopOnlySettings
-        ? t(
-            'auto.hooks.useSettingsNavigationMetadata.2d0659f6f0',
-            'Global terminal, browser, and markdown tabs.'
-          )
-        : t(
-            'auto.hooks.useSettingsNavigationMetadata.floatingWorkspaceWebDescription',
-            'Global terminal and markdown tabs.'
-          ),
-      icon: PanelsTopLeft,
-      searchEntries: getFloatingWorkspaceSearchEntries({
-        includeBrowser: showDesktopOnlySettings
-      }),
-      group: 'workflows'
-    }
+    ...(CUSTOM_ENABLE_FLOATING_WORKSPACE
+      ? [
+          {
+            id: 'floating-workspace',
+            title: t('auto.hooks.useSettingsNavigationMetadata.65b19f5bde', 'Floating Workspace'),
+            description: showDesktopOnlySettings
+              ? t(
+                  'auto.hooks.useSettingsNavigationMetadata.2d0659f6f0',
+                  'Global terminal, browser, and markdown tabs.'
+                )
+              : t(
+                  'auto.hooks.useSettingsNavigationMetadata.floatingWorkspaceWebDescription',
+                  'Global terminal and markdown tabs.'
+                ),
+            icon: PanelsTopLeft,
+            searchEntries: getFloatingWorkspaceSearchEntries({
+              includeBrowser: showDesktopOnlySettings
+            }),
+            group: 'workflows' as const
+          }
+        ]
+      : [])
   ]
 }

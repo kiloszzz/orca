@@ -1,3 +1,4 @@
+import { CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS } from '../../../../shared/custom-build/custom-feature-profile'
 import type { AppState } from '../types'
 
 export type DrawnWorktreeCardStyleState = Pick<AppState, 'settings' | 'worktreeCardsIntroChoice'>
@@ -8,6 +9,9 @@ export type DrawnWorktreeCardStyleState = Pick<AppState, 'settings' | 'worktreeC
  * or where a control only applies to the drawn style. Toggles for the saved choice read the setting.
  */
 export function selectDrawsNewWorktreeCards(state: DrawnWorktreeCardStyleState): boolean {
+  if (CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS) {
+    return true
+  }
   return (
     state.worktreeCardsIntroChoice === 'new' ||
     state.settings?.experimentalNewWorktreeCardStyle === true

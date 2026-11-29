@@ -19,6 +19,7 @@ import {
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { searchKeywordTranslator } from '../search/settings-search-keywords'
+import { CUSTOM_ENABLE_MANAGED_BROWSER } from '../../../../../shared/custom-build/custom-feature-profile'
 
 // Radix forbids empty item values; this one means "follow the Browser setting".
 const INHERIT_VALUE = '__browser_setting__'
@@ -41,18 +42,29 @@ export function getRepositoryBrowserProfileSearchEntry(
   }
 }
 
-export function RepositoryBrowserProfileSection({
-  repo,
-  updateRepo,
-  forceVisible = false
-}: {
+type RepositoryBrowserProfileSectionProps = {
   repo: Repo
   updateRepo: (
     repoId: string,
     updates: { browserProfileId: string | null }
   ) => void | Promise<boolean>
   forceVisible?: boolean
-}): React.JSX.Element {
+}
+
+export function RepositoryBrowserProfileSection(
+  props: RepositoryBrowserProfileSectionProps
+): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_MANAGED_BROWSER) {
+    return null
+  }
+  return <RepositoryBrowserProfileSectionInner {...props} />
+}
+
+function RepositoryBrowserProfileSectionInner({
+  repo,
+  updateRepo,
+  forceVisible = false
+}: RepositoryBrowserProfileSectionProps): React.JSX.Element {
   const t = useTranslate()
   const entry = getRepositoryBrowserProfileSearchEntry(t)
   const selectLabelId = useId()

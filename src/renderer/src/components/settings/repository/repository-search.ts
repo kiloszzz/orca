@@ -20,6 +20,12 @@ import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
 import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
 import { getRepositoryWorkspaceCleanupSearchEntry } from './workspace-cleanup/repository-workspace-cleanup-search'
+import {
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_WORKSPACE_CLEANUP,
+  isCustomEnabledReviewProvider,
+  isCustomEnabledTaskProvider
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 type RepositoryPaneSearchOptions = {
   isLocalWindowsProject?: boolean
@@ -101,32 +107,33 @@ function getRepositorySearchParts(
       ...translateSearchKeyword('auto.components.settings.repository.search.27733eb6c1', 'favicon')
     ]
   }
-  const github = !isFolder
-    ? {
-        title: t('auto.components.settings.repository.search.eefc3e51ef', 'GitHub account'),
-        description: t(
-          'auto.components.settings.repository.search.githubAccountDescription',
-          'Bind a keyring gh login for this project’s GitHub API calls.'
-        ),
-        keywords: [
-          repo.displayName,
-          ...translateSearchKeyword(
-            'auto.components.settings.repository.search.9dc60d7f6d',
-            'github'
+  const github =
+    !isFolder && isCustomEnabledReviewProvider('github')
+      ? {
+          title: t('auto.components.settings.repository.search.eefc3e51ef', 'GitHub account'),
+          description: t(
+            'auto.components.settings.repository.search.githubAccountDescription',
+            'Bind a keyring gh login for this project’s GitHub API calls.'
           ),
-          ...translateSearchKeyword(
-            'auto.components.settings.repository.search.githubAccountKeyword',
-            'github account'
-          ),
-          ...translateSearchKeyword(
-            'auto.components.settings.repository.search.ghAccount',
-            'gh account'
-          ),
-          ...translateSearchKeyword('auto.components.settings.repository.search.login', 'login'),
-          ...translateSearchKeyword('auto.components.settings.repository.search.token', 'token')
-        ]
-      }
-    : undefined
+          keywords: [
+            repo.displayName,
+            ...translateSearchKeyword(
+              'auto.components.settings.repository.search.9dc60d7f6d',
+              'github'
+            ),
+            ...translateSearchKeyword(
+              'auto.components.settings.repository.search.githubAccountKeyword',
+              'github account'
+            ),
+            ...translateSearchKeyword(
+              'auto.components.settings.repository.search.ghAccount',
+              'gh account'
+            ),
+            ...translateSearchKeyword('auto.components.settings.repository.search.login', 'login'),
+            ...translateSearchKeyword('auto.components.settings.repository.search.token', 'token')
+          ]
+        }
+      : undefined
   const fork =
     repo.upstream && !isFolder
       ? {
@@ -208,8 +215,10 @@ function getRepositorySearchParts(
   const { removeProject, sidebarVisibility } = getRepositoryPresenceSearchEntries(repo, t)
   return {
     agentTrust: getRepositoryAgentTrustSearchEntry(),
-    browserProfile: getRepositoryBrowserProfileSearchEntry(t),
-    jira,
+    browserProfile: CUSTOM_ENABLE_MANAGED_BROWSER
+      ? getRepositoryBrowserProfileSearchEntry(t)
+      : undefined,
+    jira: isCustomEnabledTaskProvider('jira') ? jira : undefined,
     displayName,
     icon,
     github,
@@ -229,37 +238,28 @@ export function getRepositoryPaneSearchEntries(
   t: Translate = translate
 ): SettingsSearchEntry[] {
   const parts = getRepositorySearchParts(repo, options, t)
-  const entries = [
+  const entries: SettingsSearchEntry[] = [
     getRepositoryFormatterSearchEntry(t),
     parts.agentTrust,
-    parts.browserProfile,
-    parts.jira,
     parts.displayName,
-    parts.icon
+    parts.icon,
+    ...[parts.browserProfile, parts.jira, parts.github, parts.fork, parts.projectRuntime].filter(
+      (entry): entry is SettingsSearchEntry => Boolean(entry)
+    )
   ]
-  if (parts.github) {
-    entries.push(parts.github)
-  }
-  if (parts.fork) {
-    entries.push(parts.fork)
-  }
-  if (parts.projectRuntime) {
-    entries.push(parts.projectRuntime)
-  }
   if (!isFolderRepo(repo)) {
     entries.push(...getRepositoryGitWorktreeSearchEntries(repo, t))
-    entries.push(getRepositoryWorkspaceCleanupSearchEntry(repo, t))
+    if (CUSTOM_ENABLE_WORKSPACE_CLEANUP) {
+      entries.push(getRepositoryWorkspaceCleanupSearchEntry(repo, t))
+    }
   }
-  entries.push(parts.sidebarVisibility, parts.removeProject)
-  if (parts.sourceControlAi) {
-    entries.push(...parts.sourceControlAi)
-  }
-  if (parts.mcp) {
-    entries.push(...parts.mcp)
-  }
-  if (parts.hooks) {
-    entries.push(...parts.hooks)
-  }
+  entries.push(
+    parts.sidebarVisibility,
+    parts.removeProject,
+    ...(parts.sourceControlAi ?? []),
+    ...(parts.mcp ?? []),
+    ...(parts.hooks ?? [])
+  )
   return entries
 }
 
@@ -270,25 +270,15 @@ export function getRepositoryPaneSearchMetadata(
 ) {
   const parts = getRepositorySearchParts(repo, options, t)
   const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
-  const identity = [
+  const identity: SettingsSearchEntry[] = [
     parts.agentTrust,
-    parts.browserProfile,
-    parts.jira,
     parts.displayName,
-    parts.icon
+    parts.icon,
+    ...[parts.browserProfile, parts.jira, parts.github, parts.fork, parts.projectRuntime].filter(
+      (entry): entry is SettingsSearchEntry => Boolean(entry)
+    ),
+    ...(worktrees?.identity ?? [])
   ]
-  if (parts.github) {
-    identity.push(parts.github)
-  }
-  if (parts.fork) {
-    identity.push(parts.fork)
-  }
-  if (parts.projectRuntime) {
-    identity.push(parts.projectRuntime)
-  }
-  if (worktrees) {
-    identity.push(...worktrees.identity)
-  }
   return {
     identity,
     removeProject: parts.removeProject,

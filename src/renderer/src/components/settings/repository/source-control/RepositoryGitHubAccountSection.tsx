@@ -14,6 +14,7 @@ import {
 } from '../../../../../../shared/execution-host/execution-host'
 import { useTranslate } from '@/i18n/use-translate'
 import { searchKeywords } from '../../search/settings-search-keywords'
+import { isCustomEnabledReviewProvider } from '../../../../../../shared/custom-build/custom-feature-profile'
 import {
   isGhAccountBindingEnforced,
   listRepositoryGhBindableAccounts,
@@ -33,7 +34,16 @@ function accountKey(host: string, user: string): string {
 // Radix forbids empty item values; use a sentinel for inherited ambient login.
 const AMBIENT_VALUE = '__ambient_gh_login__'
 
-export function RepositoryGitHubAccountSection({
+export function RepositoryGitHubAccountSection(
+  props: RepositoryGitHubAccountSectionProps
+): React.JSX.Element | null {
+  if (!isCustomEnabledReviewProvider('github')) {
+    return null
+  }
+  return <RepositoryGitHubAccountSectionInner {...props} />
+}
+
+function RepositoryGitHubAccountSectionInner({
   repo,
   updateRepo,
   forceVisible

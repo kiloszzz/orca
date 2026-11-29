@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/index'
 import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import type { WorktreeCardsIntroChoice } from '@/store/slices/ui/ui-slice-contract-contextual'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { trackWorktreeCardsIntroAction } from './worktree-card-style-telemetry'
 import { keepNewWorktreeCards, useWorktreeCardsKeepPending } from './worktree-cards-intro-keep'
 import { WorktreeCardStyleTiles } from './WorktreeCardStyleTiles'
@@ -64,6 +65,13 @@ function useWorktreeCardsIntroNotice(): WorktreeCardsIntroChoice | null {
 const HEADING_ID = 'worktree-cards-intro-notice-heading'
 
 export function WorktreeCardsIntroNotice(): React.JSX.Element | null {
+  if (CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS) {
+    return null
+  }
+  return <WorktreeCardsIntroNoticeInner />
+}
+
+function WorktreeCardsIntroNoticeInner(): React.JSX.Element | null {
   const t = useTranslate()
   const choice = useWorktreeCardsIntroNotice()
   const saving = useWorktreeCardsKeepPending()

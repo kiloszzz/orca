@@ -30,6 +30,7 @@ import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentWorkspaceTrustSetting } from './behavior/AgentWorkspaceTrustSetting'
+import { isCustomEnabledTuiAgent } from '../../../../../shared/custom-build/custom-feature-profile'
 
 type AgentSettingProps = {
   settings: GlobalSettings
@@ -91,17 +92,19 @@ export function AgentsPane({
           wslCapabilitiesLoading={wslCapabilitiesLoading}
         />
         <AgentStatusHooksSetting settings={settings} updateSettings={updateSettings} />
-        <SettingsSwitchRow
-          label={getClaudeSubagentNavigationTitle(t)}
-          description={getClaudeSubagentNavigationDescription(t)}
-          checked={settings.claudeSubagentNavigationEnabled !== false}
-          onChange={() =>
-            updateSettings({
-              claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled === false
-            })
-          }
-          ariaLabel={getClaudeSubagentNavigationTitle(t)}
-        />
+        {isCustomEnabledTuiAgent('claude') ? (
+          <SettingsSwitchRow
+            label={getClaudeSubagentNavigationTitle(t)}
+            description={getClaudeSubagentNavigationDescription(t)}
+            checked={settings.claudeSubagentNavigationEnabled !== false}
+            onChange={() =>
+              updateSettings({
+                claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled === false
+              })
+            }
+            ariaLabel={getClaudeSubagentNavigationTitle(t)}
+          />
+        ) : null}
         {!isPairedWebClientWindow() ? (
           <>
             <AgentWorkspaceTrustSetting settings={settings} updateSettings={updateSettings} />
@@ -116,7 +119,9 @@ export function AgentsPane({
           <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
       </SettingsGroup>
-      <AgentCacheTimerSection settings={settings} updateSettings={updateSettings} />
+      {isCustomEnabledTuiAgent('claude') ? (
+        <AgentCacheTimerSection settings={settings} updateSettings={updateSettings} />
+      ) : null}
     </div>
   )
 }

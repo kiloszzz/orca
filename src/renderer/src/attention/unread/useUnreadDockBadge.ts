@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { createUnreadBadgeCountSelector } from '@/attention/unread/unread-badge-count-selector'
 import { useAppStore } from '@/store/index'
 import { selectFloatingWorkspaceHasUnread } from '@/store/workspaces/floating/floating-workspace-unread-selector'
+import { CUSTOM_ENABLE_FLOATING_WORKSPACE } from '../../../../shared/custom-build/custom-feature-profile'
 
 function setUnreadDockBadgeCountBestEffort(count: number): void {
   const setBadge = window.api?.app?.setUnreadDockBadgeCount
@@ -25,7 +26,10 @@ export function useUnreadDockBadge(
   const unreadAgentAndWorkspaceCount = useAppStore(selectUnreadBadgeCount)
   // Why: the floating terminal has no workspace flag, so it counts exactly while its launcher shows the dot.
   const floatingTerminalHasUnread = useAppStore(
-    (s) => s.settings?.floatingTerminalEnabled === true && selectFloatingWorkspaceHasUnread(s)
+    (s) =>
+      CUSTOM_ENABLE_FLOATING_WORKSPACE &&
+      s.settings?.floatingTerminalEnabled === true &&
+      selectFloatingWorkspaceHasUnread(s)
   )
   const unreadCount =
     unreadAgentAndWorkspaceCount + (floatingTerminalHasUnread && !floatingTerminalOpen ? 1 : 0)

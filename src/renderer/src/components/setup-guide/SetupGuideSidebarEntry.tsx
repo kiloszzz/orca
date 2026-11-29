@@ -17,6 +17,7 @@ import type { FeatureWallSetupProgress } from '../feature-wall/setup/feature-wal
 import { SetupGuideProgressRing } from '../setup-guide/SetupGuideProgressRing'
 import { useSetupGuideProgress } from '../setup-guide/use-setup-guide-progress'
 import { useTranslate } from '@/i18n/use-translate'
+import { CUSTOM_SHOW_SETUP_GUIDE } from '../../../../shared/custom-build/custom-feature-profile'
 
 export type SetupGuideEntryVisibilityInput = {
   ready: boolean
@@ -40,6 +41,13 @@ function isSetupGuideSidebarComplete(progress: FeatureWallSetupProgress): boolea
 }
 
 export function SetupGuideSidebarEntry(): React.JSX.Element | null {
+  if (!CUSTOM_SHOW_SETUP_GUIDE) {
+    return null
+  }
+  return <SetupGuideSidebarEntryInner />
+}
+
+function SetupGuideSidebarEntryInner(): React.JSX.Element | null {
   const t = useTranslate()
   const openModal = useAppStore((s) => s.openModal)
   const activeModal = useAppStore((s) => s.activeModal)

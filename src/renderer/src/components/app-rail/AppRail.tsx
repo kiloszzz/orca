@@ -4,6 +4,7 @@ import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
+import { CUSTOM_SHOW_SETUP_GUIDE } from '../../../../shared/custom-build/custom-feature-profile'
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
 import { WORKSPACE_LIST_REGION_ID } from './app-rail-layout'
 import {
@@ -56,7 +57,7 @@ export function AppRail({
   // The account menu's Milestones row and ring read the app-wide setup reading; the rail runs no setup checks itself.
   const milestones = useMemo(
     () =>
-      setupProgress?.ready && setupProgress.done < setupProgress.total
+      CUSTOM_SHOW_SETUP_GUIDE && setupProgress?.ready && setupProgress.done < setupProgress.total
         ? { done: setupProgress.done, total: setupProgress.total }
         : null,
     [setupProgress]

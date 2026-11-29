@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS } from '../../../../../../shared/custom-build/custom-feature-profile'
 import StatusIndicator from '../surface/StatusIndicator'
 import {
   branchStatusIconClassName,
@@ -146,6 +147,13 @@ function KeyItem({
 }
 
 export function WorktreeCardsUpdateNotice(): React.JSX.Element | null {
+  if (CUSTOM_LOCK_EXPERIMENTAL_WORKTREE_CARDS) {
+    return null
+  }
+  return <WorktreeCardsUpdateNoticeInner />
+}
+
+function WorktreeCardsUpdateNoticeInner(): React.JSX.Element | null {
   const t = useTranslate()
   const [visible, dismiss] = useWorktreeCardsUpdateNotice()
   if (!visible) {

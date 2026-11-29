@@ -30,6 +30,7 @@ import {
 } from './KeepLocalMainUpToDateSetting'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
+import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
 
 const SOURCE_CONTROL_GROUP_ORDER_KEYWORDS = [
   'group order',
@@ -154,6 +155,7 @@ export function GitPane({
         displayedGitUsername={displayedGitUsername}
       />
     ) : null,
+    isCustomEnabledTaskProvider('jira') &&
     matchesSettingsSearch(searchQuery, {
       title: getJiraIssueKeyCasingTitle(t),
       description: getJiraIssueKeyCasingDescription(t),

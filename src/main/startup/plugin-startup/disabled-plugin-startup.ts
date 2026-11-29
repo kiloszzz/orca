@@ -11,12 +11,12 @@ import { PluginMarketplaceInstaller } from '../../plugins/catalog/plugin-marketp
 import { PluginImageCache } from '../../plugins/media/plugin-image-cache'
 import { getPluginsDataDir } from '../../plugins/discovery/plugin-discovery'
 import { bundledPluginRootForApp } from '../../plugins/bootstrap/plugin-bundled-bootstrap'
-import { resolvePluginHostEntryPath } from '../../plugins/workers/parent-process/plugin-host-process'
 import { getPluginDesktopFrameServices } from '../../plugins/panels/desktop-actions/plugin-frame-desktop-services'
 import { PluginStatusBarState } from '../../plugins/status-bar/plugin-status-bar-state'
 import { createDesktopPluginAppearance } from '../../plugins/appearance/desktop-plugin-appearance'
 import { bindPluginEditorTypography } from '../../plugins/appearance/plugin-editor-typography'
-import { bindPluginRpcServices } from './main-process-plugin-rpc'
+import { setPluginServiceForRpc } from '../../runtime/rpc/methods/plugins/plugins'
+import { setPluginInstallServicesForRpc } from '../../runtime/rpc/methods/plugins/plugin-install-methods'
 
 /** Registers inert plugin services when the plugin system is disabled in a custom build. */
 export function initializeDisabledMainProcessPlugins(core: DesktopCore, store: Store): void {
@@ -54,15 +54,21 @@ export function initializeDisabledMainProcessPlugins(core: DesktopCore, store: S
     getDevPluginPaths: () => [],
     getKeybindings: () => ({}),
     getPluginKillListEntry: () => null,
-    hostEntryPath: resolvePluginHostEntryPath(app.getAppPath(), app.isPackaged),
+    hostEntryPath: '',
     getDesktopFrameServices: getPluginDesktopFrameServices,
     statusBar: new PluginStatusBarState(),
     appearance: createDesktopPluginAppearance(store, () => core.pluginService),
     editorTypography: bindPluginEditorTypography(store, () => core.pluginService),
     bundledPluginRoot: bundledPluginRootForApp(app)
   })
-  bindPluginRpcServices(store, core.pluginService, {
-    marketplace: core.pluginMarketplaceService,
-    installer: core.pluginMarketplaceInstaller
+  setPluginServiceForRpc(core.pluginService)
+  setPluginInstallServicesForRpc({
+    pluginService: core.pluginService,
+    catalogs: {
+      marketplace: core.pluginMarketplaceService,
+      installer: core.pluginMarketplaceInstaller
+    },
+    applyConsent: () => Promise.resolve(),
+    store
   })
 }

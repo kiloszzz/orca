@@ -3,6 +3,7 @@ import { selectFloatingWorkspacePanelVisible } from '@/store/workspaces/floating
 import { toast } from 'sonner'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from './floating-workspace-open-intent'
 import { floatingWorkspaceUnavailableReason } from './floating-workspace-availability'
+import { CUSTOM_ENABLE_FLOATING_WORKSPACE } from '../../../../../shared/custom-build/custom-feature-profile'
 
 function toggleFloatingWorkspacePanel(): void {
   window.dispatchEvent(new Event(TOGGLE_FLOATING_TERMINAL_EVENT))
@@ -15,6 +16,9 @@ function toggleFloatingWorkspacePanel(): void {
 export function revealFloatingWorkspacePanel(
   state: Pick<AppState, 'settings' | 'updateSettings' | 'floatingWorkspacePanelOpen'>
 ): boolean {
+  if (!CUSTOM_ENABLE_FLOATING_WORKSPACE) {
+    return false
+  }
   // Why: host reveals can beat settings hydration; enabling then would overwrite a saved `false`.
   if (!state.settings) {
     return true

@@ -27,7 +27,12 @@ import {
   SlidersHorizontal,
   Wrench
 } from 'lucide-react'
-import { CUSTOM_ENABLE_PLUGINS } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_ENABLE_PLUGINS,
+  CUSTOM_SHOW_ADVANCED_SETTINGS,
+  CUSTOM_SHOW_EXPERIMENTAL_SETTINGS,
+  CUSTOM_SHOW_PRIVACY_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildRemoteSettingsSections(
@@ -80,18 +85,22 @@ export function buildRemoteSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'privacy',
-      title: t('auto.hooks.useSettingsNavigationMetadata.3618579df6', 'Privacy & Telemetry'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.8400cfe1c1',
-        'Anonymous usage data and telemetry controls.'
-      ),
-      icon: Lock,
-      searchEntries: getPrivacyPaneSearchEntries(),
-      group: 'security'
-    },
-    ...(showDesktopOnlySettings
+    ...(CUSTOM_SHOW_PRIVACY_SETTINGS
+      ? [
+          {
+            id: 'privacy',
+            title: t('auto.hooks.useSettingsNavigationMetadata.3618579df6', 'Privacy & Telemetry'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.8400cfe1c1',
+              'Anonymous usage data and telemetry controls.'
+            ),
+            icon: Lock,
+            searchEntries: getPrivacyPaneSearchEntries(),
+            group: 'security' as const
+          }
+        ]
+      : []),
+    ...(showDesktopOnlySettings && CUSTOM_SHOW_ADVANCED_SETTINGS
       ? [
           {
             id: 'advanced',
@@ -102,7 +111,7 @@ export function buildRemoteSettingsSections(
             ),
             icon: Wrench,
             searchEntries: getAdvancedPaneSearchEntries(),
-            group: 'advanced'
+            group: 'advanced' as const
           }
         ]
       : []),
@@ -119,22 +128,26 @@ export function buildRemoteSettingsSections(
             // Use a distinct icon from sibling Advanced settings so adjacent rows remain distinguishable.
             icon: Bug,
             searchEntries: getDevToolsPaneSearchEntries(t),
-            group: 'advanced',
+            group: 'advanced' as const,
             badge: t('auto.hooks.useSettingsNavigationMetadata.devBadge', 'Dev')
           }
         ]
       : []),
-    {
-      id: 'experimental',
-      title: t('auto.hooks.useSettingsNavigationMetadata.225071c560', 'Experimental'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.4a728cd56b',
-        'New features that are still taking shape. Give them a try.'
-      ),
-      icon: FlaskConical,
-      searchEntries: getExperimentalPaneSearchEntries(),
-      group: 'experimental'
-    },
+    ...(CUSTOM_SHOW_EXPERIMENTAL_SETTINGS
+      ? [
+          {
+            id: 'experimental',
+            title: t('auto.hooks.useSettingsNavigationMetadata.225071c560', 'Experimental'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.4a728cd56b',
+              'New features that are still taking shape. Give them a try.'
+            ),
+            icon: FlaskConical,
+            searchEntries: getExperimentalPaneSearchEntries(),
+            group: 'experimental' as const
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings && CUSTOM_ENABLE_PLUGINS
       ? [
           {

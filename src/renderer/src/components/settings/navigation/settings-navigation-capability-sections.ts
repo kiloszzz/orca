@@ -31,6 +31,7 @@ import {
 import {
   CUSTOM_ENABLED_REVIEW_PROVIDERS,
   CUSTOM_ENABLED_TASK_PROVIDERS,
+  CUSTOM_ENABLE_WORKSPACE_CLEANUP,
   CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS,
   CUSTOM_SHOW_SETUP_GUIDE,
   isCustomEnabledTaskProvider
@@ -218,7 +219,7 @@ export function buildSetupSettingsSections(
       searchEntries: getGeneralPaneSearchEntries({ includeProjectRuntime: isLocalWindowsHost }),
       group: 'setup'
     },
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && CUSTOM_ENABLE_WORKSPACE_CLEANUP
       ? [
           {
             id: 'workspace-cleanup',
@@ -229,7 +230,7 @@ export function buildSetupSettingsSections(
             ),
             icon: BrushCleaning,
             searchEntries: getWorkspaceCleanupSettingsSearchEntries(),
-            group: 'setup'
+            group: 'setup' as const
           }
         ]
       : []),

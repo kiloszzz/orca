@@ -19,22 +19,34 @@ import { getRepositoryWorkspaceCleanupSearchEntry } from './repository-workspace
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { matchesSettingsSearch } from '../../search/settings-search'
+import { CUSTOM_ENABLE_WORKSPACE_CLEANUP } from '../../../../../../shared/custom-build/custom-feature-profile'
 
 type PolicyChoice = 'global' | RepoWorkspaceCleanupPolicy['mode']
 
-/** A project's own cleanup rules; absent follows the rules of the host that owns the project. */
-export function RepositoryWorkspaceCleanupSection({
-  repo,
-  updateRepo,
-  forceVisible
-}: {
+type RepositoryWorkspaceCleanupSectionProps = {
   repo: Repo
   updateRepo: (
     repoId: string,
     updates: { workspaceCleanupPolicy: RepoWorkspaceCleanupPolicy | null }
   ) => void | Promise<boolean>
   forceVisible: boolean
-}): React.JSX.Element | null {
+}
+
+/** A project's own cleanup rules; absent follows the rules of the host that owns the project. */
+export function RepositoryWorkspaceCleanupSection(
+  props: RepositoryWorkspaceCleanupSectionProps
+): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_WORKSPACE_CLEANUP) {
+    return null
+  }
+  return <RepositoryWorkspaceCleanupSectionInner {...props} />
+}
+
+function RepositoryWorkspaceCleanupSectionInner({
+  repo,
+  updateRepo,
+  forceVisible
+}: RepositoryWorkspaceCleanupSectionProps): React.JSX.Element | null {
   const t = useTranslate()
   const searchQuery = useAppStore((state) => state.settingsSearchQuery)
   const settings = useAppStore((state) => state.settings)

@@ -17,8 +17,12 @@ import { getLayoutEntries, getFollowSymlinkedDirectoriesEntry } from './appearan
 import {
   getSidebarEntries,
   getLeftSidebarAppearanceEntry,
+  getShowTasksButtonEntry,
+  getShowAutomationsButtonEntry,
+  getShowMobileButtonEntry,
   getShowPinnedWorktreesInGroupsEntry
 } from './appearance-sidebar-search'
+import { CUSTOM_ENABLED_TASK_PROVIDERS } from '../../../../../shared/custom-build/custom-feature-profile'
 import { getStatusBarToggles } from './appearance-status-bar-search'
 import {
   getUsagePercentageDisplayEntry,
@@ -45,27 +49,27 @@ type AppearanceWindowSidebarSectionProps = {
   forceVisiblePrimary?: boolean
 }
 
+const USAGE_INTERACTION_ITEMS = new Set<StatusBarItem>([
+  'claude',
+  'codex',
+  'opencode-go',
+  'kimi',
+  'antigravity',
+  'minimax',
+  'grok',
+  'cursor',
+  'muse'
+])
+
 function recordStatusBarToggleInteraction(
   id: StatusBarItem,
   recordFeatureInteraction: (feature: FeatureInteractionId) => void
 ): void {
   if (id === 'resource-usage') {
     recordFeatureInteraction('resource-manager')
-  } else if (id === 'ports') {
-    recordFeatureInteraction('ports')
-  } else if (id === 'ssh') {
-    recordFeatureInteraction('ssh')
-  } else if (
-    id === 'claude' ||
-    id === 'codex' ||
-    id === 'opencode-go' ||
-    id === 'kimi' ||
-    id === 'antigravity' ||
-    id === 'minimax' ||
-    id === 'grok' ||
-    id === 'cursor' ||
-    id === 'muse'
-  ) {
+  } else if (id === 'ports' || id === 'ssh') {
+    recordFeatureInteraction(id)
+  } else if (USAGE_INTERACTION_ITEMS.has(id)) {
     recordFeatureInteraction('usage-tracking')
   }
 }
@@ -94,6 +98,9 @@ export function AppearanceWindowSidebarSection({
   const setStatusBarUsageFormat = useAppStore((state) => state.setStatusBarUsageFormat)
   const leftSidebarAppearanceEntry = getLeftSidebarAppearanceEntry()
   const sidebarEntries = getSidebarEntries()
+  const tasksButtonEntry = getShowTasksButtonEntry()
+  const automationsButtonEntry = getShowAutomationsButtonEntry()
+  const mobileButtonEntry = getShowMobileButtonEntry()
   const layoutEntries = getLayoutEntries()
   const followSymlinkEntry = getFollowSymlinkedDirectoriesEntry(t)
   const statusBarTitle = t('auto.components.settings.AppearancePane.3a5d06686d', 'Status bar')
@@ -194,12 +201,7 @@ export function AppearanceWindowSidebarSection({
               />
             </SearchableSetting>
 
-            <SearchableSetting
-              title={statusBarUsageFormatEntry.title}
-              description={statusBarUsageFormatEntry.description}
-              keywords={statusBarUsageFormatEntry.keywords}
-              className="space-y-2"
-            >
+            <SearchableSetting {...statusBarUsageFormatEntry} className="space-y-2">
               <StatusBarUsageFormatSetting
                 format={statusBarUsageFormat}
                 onChange={setStatusBarUsageFormat}
@@ -239,11 +241,7 @@ export function AppearanceWindowSidebarSection({
               title={t('auto.components.settings.AppearancePane.dc29f3cc0d', 'Sidebar')}
             >
               {workspaceCardLayoutEntry ? (
-                <SearchableSetting
-                  title={workspaceCardLayoutEntry.title}
-                  description={workspaceCardLayoutEntry.description}
-                  keywords={workspaceCardLayoutEntry.keywords}
-                >
+                <SearchableSetting {...workspaceCardLayoutEntry}>
                   <SettingsRow
                     label={workspaceCardLayoutEntry.title}
                     description={workspaceCardLayoutEntry.description}
@@ -276,30 +274,35 @@ export function AppearanceWindowSidebarSection({
                 </SearchableSetting>
               ) : null}
 
-              <SearchableSetting
-                title={t('auto.components.settings.AppearancePane.e0f9902e18', 'Show tasks button')}
-                description={sidebarEntries[0]?.description}
-                keywords={sidebarEntries[0]?.keywords ?? ['tasks', 'sidebar', 'button']}
-              >
-                <SettingsSwitchRow
-                  label={t(
+              {CUSTOM_ENABLED_TASK_PROVIDERS.length > 0 ? (
+                <SearchableSetting
+                  title={t(
                     'auto.components.settings.AppearancePane.e0f9902e18',
                     'Show tasks button'
                   )}
-                  checked={settings.showTasksButton !== false}
-                  onChange={() =>
-                    updateSettings({ showTasksButton: !(settings.showTasksButton !== false) })
-                  }
-                />
-              </SearchableSetting>
+                  description={tasksButtonEntry.description}
+                  keywords={tasksButtonEntry.keywords}
+                >
+                  <SettingsSwitchRow
+                    label={t(
+                      'auto.components.settings.AppearancePane.e0f9902e18',
+                      'Show tasks button'
+                    )}
+                    checked={settings.showTasksButton !== false}
+                    onChange={() =>
+                      updateSettings({ showTasksButton: !(settings.showTasksButton !== false) })
+                    }
+                  />
+                </SearchableSetting>
+              ) : null}
 
               <SearchableSetting
                 title={t(
                   'auto.components.settings.AppearancePane.7be0027489',
                   'Show automations button'
                 )}
-                description={sidebarEntries[1]?.description}
-                keywords={sidebarEntries[1]?.keywords ?? ['automations', 'automation', 'schedule']}
+                description={automationsButtonEntry.description}
+                keywords={automationsButtonEntry.keywords}
               >
                 <SettingsSwitchRow
                   label={t(
@@ -320,15 +323,14 @@ export function AppearanceWindowSidebarSection({
                   'auto.components.settings.AppearancePane.d2b4ddbea0',
                   'Show Orca Mobile button'
                 )}
-                description={sidebarEntries[2]?.description}
-                keywords={sidebarEntries[2]?.keywords ?? ['mobile', 'phone', 'sidebar']}
+                description={mobileButtonEntry.description}
+                keywords={mobileButtonEntry.keywords}
               >
                 <SettingsSwitchRow
                   label={t(
                     'auto.components.settings.AppearancePane.d2b4ddbea0',
                     'Show Orca Mobile button'
                   )}
-                  // Explain the remaining Toolbox route so hiding the shortcut cannot imply feature removal.
                   description={t(
                     'auto.components.settings.AppearancePane.61d842eca0',
                     'Show the Orca Mobile shortcut in the sidebar. It remains available from Toolbox.'
@@ -340,11 +342,7 @@ export function AppearanceWindowSidebarSection({
                 />
               </SearchableSetting>
 
-              <SearchableSetting
-                title={getShowPinnedWorktreesInGroupsEntry().title}
-                description={getShowPinnedWorktreesInGroupsEntry().description}
-                keywords={getShowPinnedWorktreesInGroupsEntry().keywords}
-              >
+              <SearchableSetting {...getShowPinnedWorktreesInGroupsEntry()}>
                 <SettingsSwitchRow
                   label={t(
                     'auto.components.settings.AppearancePane.showPinnedWorktreesInGroups.title',

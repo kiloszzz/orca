@@ -23,24 +23,26 @@ export const WorktreeCardAgentsCollapseToggle = React.memo(
     executionHostId
   }: Props): React.JSX.Element | null {
     const t = useTranslate()
-    const { rootCount, unreadDoneCount } = useWorktreeAgentsSummary(worktreeId, executionHostId)
+    const { rootCount, unreadDoneCount, attentionCount, unreadFailedCount, highlightTone } =
+      useWorktreeAgentsSummary(worktreeId, executionHostId)
     const { agentsCollapsed, toggleAgentsCollapsed } = useWorktreeAgentExpansionState(
       worktreeId,
       executionHostId
     )
     const [badgePopping, setBadgePopping] = useState(false)
-    const prevUnreadRef = useRef(unreadDoneCount)
+    const highlightCount = attentionCount + unreadFailedCount + unreadDoneCount
+    const prevHighlightRef = useRef(highlightCount)
 
     useEffect(() => {
-      const increased = unreadDoneCount > prevUnreadRef.current
-      prevUnreadRef.current = unreadDoneCount
+      const increased = highlightCount > prevHighlightRef.current
+      prevHighlightRef.current = highlightCount
       if (!increased) {
         return
       }
       setBadgePopping(true)
       const timer = setTimeout(() => setBadgePopping(false), 360)
       return () => clearTimeout(timer)
-    }, [unreadDoneCount])
+    }, [highlightCount])
 
     const handleClick = useCallback(
       (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -61,25 +63,38 @@ export const WorktreeCardAgentsCollapseToggle = React.memo(
       return null
     }
 
-    const hasUnread = unreadDoneCount > 0
+    const hasHighlight = highlightTone !== null
     const agentCountLabel = t('sidebar.agentSummary.agentCount', '{{count}} agents', {
       count: rootCount,
       defaultValue_one: '{{count}} agent'
     })
-    const unreadLabel = t(
-      'auto.components.activity.ActivityTitlebarControls.unreadCount',
-      '{{count}} unread',
-      {
-        count: unreadDoneCount,
-        defaultValue_one: '{{count}} unread'
-      }
-    )
+    const statusLabel =
+      highlightTone === 'attention'
+        ? t('sidebar.agentSummary.stateCount.needsAttention', '{{count}} needs attention', {
+            count: attentionCount,
+            defaultValue_one: '{{count}} needs attention'
+          })
+        : highlightTone === 'failed'
+          ? t('sidebar.agentSummary.stateCount.failed', '{{count}} failed', {
+              count: unreadFailedCount,
+              defaultValue_one: '{{count}} failed'
+            })
+          : highlightTone === 'unread'
+            ? t(
+                'auto.components.activity.ActivityTitlebarControls.unreadCount',
+                '{{count}} unread',
+                {
+                  count: unreadDoneCount,
+                  defaultValue_one: '{{count}} unread'
+                }
+              )
+            : ''
     const pillText = agentsCollapsed
-      ? hasUnread
-        ? `${unreadLabel} · ${rootCount}`
+      ? hasHighlight
+        ? `${statusLabel} · ${rootCount}`
         : String(rootCount)
-      : hasUnread
-        ? unreadLabel
+      : hasHighlight
+        ? statusLabel
         : String(rootCount)
     const ariaLabel = agentsCollapsed
       ? t(
@@ -87,7 +102,7 @@ export const WorktreeCardAgentsCollapseToggle = React.memo(
           'Expand {{value0}}. {{value1}}',
           {
             value0: agentCountLabel,
-            value1: hasUnread ? unreadLabel : ''
+            value1: statusLabel
           }
         )
       : t(
@@ -120,9 +135,13 @@ export const WorktreeCardAgentsCollapseToggle = React.memo(
         <span
           className={cn(
             'inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none',
-            hasUnread
-              ? 'bg-agent-unread/20 text-agent-unread-text'
-              : 'bg-worktree-sidebar-foreground/[0.07] text-muted-foreground',
+            highlightTone === 'attention'
+              ? 'bg-agent-question/18 text-agent-question-text'
+              : highlightTone === 'failed'
+                ? 'bg-destructive/15 text-destructive'
+                : highlightTone === 'unread'
+                  ? 'bg-agent-unread/18 text-agent-unread-text'
+                  : 'bg-worktree-sidebar-foreground/[0.07] text-muted-foreground',
             badgePopping && 'orca-badge-pop'
           )}
         >

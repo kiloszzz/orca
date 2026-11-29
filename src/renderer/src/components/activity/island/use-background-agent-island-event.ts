@@ -8,12 +8,9 @@ import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structure
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { revealFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
+import { getResourceExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
-import {
-  getSettingsFocusedExecutionHostId,
-  getWorktreeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import type {
   AgentStatusEntry,
@@ -155,7 +152,6 @@ export function useBackgroundAgentIslandEvent(): {
 
       const prevSeen = seenRef.current
       const nextSeen = new Map<string, SeenPaneSnapshot>()
-      const defaultHostId = getSettingsFocusedExecutionHostId(state.settings)
       const structuredByPaneKey = getStructuredAgentSessionTabsByPaneKey(
         state.unifiedTabsByWorktree
       )
@@ -214,9 +210,7 @@ export function useBackgroundAgentIslandEvent(): {
         }
 
         const worktree = findKnownWorktreeById(state, worktreeId)
-        const executionHostId = worktree
-          ? getWorktreeExecutionHostId(worktree, undefined, defaultHostId)
-          : defaultHostId
+        const executionHostId = getResourceExecutionHostIdForWorktree(state, worktreeId)
         const workspaceName =
           worktree?.displayName?.trim() ||
           (worktree?.branch ? branchName(worktree.branch) : '') ||

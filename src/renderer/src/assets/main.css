@@ -341,9 +341,9 @@
   --unread: var(--color-blue-500);
   /* The unread dot on an inverted surface (tips): blue-500 keeps 3:1 on both the near-black and near-white inverse. */
   --unread-inverse: var(--color-blue-500);
-  /* Warm amber accent for unread completed agent rows, tabs and workspace cards. */
-  --agent-unread: var(--color-amber-600);
-  --agent-unread-text: var(--color-amber-700);
+  /* Cool blue accent for unread completed agent rows, tabs and workspace cards (aligned with --unread). */
+  --agent-unread: var(--color-blue-600);
+  --agent-unread-text: var(--color-blue-700);
   /* Keep PR-state hues stable across theme changes. */
   --workspace-status-done: #c7a594;
   --workspace-status-review: #16a34a;
@@ -496,8 +496,8 @@
   --question-card-border-mix: 16%;
   --question-option-border-mix: 12%;
   --unread: var(--color-blue-400);
-  --agent-unread: var(--color-amber-500);
-  --agent-unread-text: var(--color-amber-400);
+  --agent-unread: var(--color-blue-400);
+  --agent-unread-text: var(--color-blue-300);
   --workspace-status-done: #c7a594;
   --workspace-status-review: #16a34a;
   --workspace-status-progress: #d4a300;
@@ -2135,16 +2135,28 @@ html.native-shell .app-layout {
   background: color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
-/* Scheme 3: warm amber unread accent for workspace cards and finished unread agent rows. */
+/* Semantic highlight accents for workspace cards and agent rows: blue = unread, orange = needs choice/approval, red = failed. */
+[data-worktree-card-surface][data-worktree-card-unread='true'] {
+  --sidebar-highlight-accent: var(--agent-unread);
+}
+
+[data-worktree-card-surface][data-worktree-card-highlight='attention'] {
+  --sidebar-highlight-accent: var(--agent-question);
+}
+
+[data-worktree-card-surface][data-worktree-card-highlight='failed'] {
+  --sidebar-highlight-accent: var(--destructive);
+}
+
 [data-worktree-card-surface][data-worktree-card-unread='true']:not([data-worktree-card-active]) {
-  background-color: color-mix(in srgb, var(--agent-unread) 9%, transparent);
-  border-color: color-mix(in srgb, var(--agent-unread) 24%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--sidebar-highlight-accent) 24%, transparent);
 }
 
 .dark
   [data-worktree-card-surface][data-worktree-card-unread='true']:not([data-worktree-card-active]) {
-  background-color: color-mix(in srgb, var(--agent-unread) 8%, transparent);
-  border-color: color-mix(in srgb, var(--agent-unread) 22%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 9%, transparent);
+  border-color: color-mix(in srgb, var(--sidebar-highlight-accent) 24%, transparent);
 }
 
 [data-worktree-card-surface][data-worktree-card-unread='true']::before {
@@ -2155,29 +2167,47 @@ html.native-shell .app-layout {
   bottom: 6px;
   width: 3px;
   border-radius: 0 2px 2px 0;
-  background: var(--agent-unread);
+  background: var(--sidebar-highlight-accent);
   pointer-events: none;
 }
 
 .worktree-agent-row-hover[data-agent-row-unread='true'],
 [data-agent-row-unread='true'] {
+  --sidebar-highlight-accent: var(--agent-unread);
   position: relative;
-  background-color: color-mix(in srgb, var(--agent-unread) 15%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 13%, transparent);
+}
+
+.worktree-agent-row-hover[data-agent-row-highlight='attention'],
+[data-agent-row-highlight='attention'] {
+  --sidebar-highlight-accent: var(--agent-question);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 15%, transparent);
+}
+
+.worktree-agent-row-hover[data-agent-row-highlight='failed'],
+[data-agent-row-highlight='failed'] {
+  --sidebar-highlight-accent: var(--destructive);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 13%, transparent);
 }
 
 .dark .worktree-agent-row-hover[data-agent-row-unread='true'],
 .dark [data-agent-row-unread='true'] {
-  background-color: color-mix(in srgb, var(--agent-unread) 14%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 14%, transparent);
+}
+
+.dark .worktree-agent-row-hover[data-agent-row-highlight='attention'],
+.dark [data-agent-row-highlight='attention'] {
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 16%, transparent);
 }
 
 .worktree-agent-row-hover[data-agent-row-unread='true']:hover,
 [data-agent-row-unread='true']:hover {
-  background-color: color-mix(in srgb, var(--agent-unread) 22%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 20%, transparent);
 }
 
 .dark .worktree-agent-row-hover[data-agent-row-unread='true']:hover,
 .dark [data-agent-row-unread='true']:hover {
-  background-color: color-mix(in srgb, var(--agent-unread) 20%, transparent);
+  background-color: color-mix(in srgb, var(--sidebar-highlight-accent) 22%, transparent);
 }
 
 [data-agent-row-unread='true']::before {
@@ -2188,7 +2218,7 @@ html.native-shell .app-layout {
   bottom: 3px;
   width: 2.5px;
   border-radius: 2px;
-  background: var(--agent-unread);
+  background: var(--sidebar-highlight-accent);
   pointer-events: none;
 }
 

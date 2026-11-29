@@ -82,7 +82,7 @@ export function BackgroundAgentEventIsland({
   return (
     <div
       data-background-agent-island=""
-      className="pointer-events-none absolute inset-x-0 top-2.5 z-30 flex justify-center px-4"
+      className="pointer-events-none absolute inset-x-0 top-[calc(var(--app-header-height)+0.5rem)] z-30 flex justify-center px-4"
     >
       <div
         role="status"
@@ -93,7 +93,7 @@ export function BackgroundAgentEventIsland({
           'orca-island-enter pointer-events-auto overflow-hidden border bg-popover/95 text-popover-foreground shadow-floating backdrop-blur-md transition-[max-width,border-radius,border-color] duration-250 ease-out motion-reduce:transition-none',
           expanded ? 'w-full max-w-[340px] rounded-2xl' : 'max-w-[336px] rounded-full',
           isAttention
-            ? 'border-(--status-warning)/45'
+            ? 'border-agent-question/45'
             : isFailed
               ? 'border-destructive/45'
               : 'border-border'
@@ -109,7 +109,7 @@ export function BackgroundAgentEventIsland({
               className={cn(
                 'flex size-5 shrink-0 items-center justify-center rounded-full',
                 isAttention
-                  ? 'bg-(--status-warning)/18 text-(--status-warning)'
+                  ? 'bg-agent-question/18 text-agent-question'
                   : isFailed
                     ? 'bg-destructive/15 text-destructive'
                     : 'bg-status-success-background text-status-success'
@@ -130,7 +130,7 @@ export function BackgroundAgentEventIsland({
               <span
                 className={cn(
                   isAttention
-                    ? 'text-(--status-warning)'
+                    ? 'text-agent-question-text'
                     : isFailed
                       ? 'text-destructive'
                       : 'text-muted-foreground'
@@ -146,7 +146,7 @@ export function BackgroundAgentEventIsland({
             className={cn(
               'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               isAttention
-                ? 'bg-(--status-warning)/18 text-(--status-warning) hover:bg-(--status-warning)/28'
+                ? 'bg-agent-question/18 text-agent-question-text hover:bg-agent-question/28'
                 : 'bg-foreground/10 text-foreground hover:bg-foreground/16'
             )}
           >

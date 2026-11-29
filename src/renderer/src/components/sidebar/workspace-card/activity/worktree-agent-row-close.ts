@@ -1,4 +1,7 @@
-import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import {
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../../shared/execution-host/execution-host'
 import { parsePaneKey } from '../../../../../../shared/workspace-layout/stable-pane-id'
 import { getPtyExecutionHost } from '../../../../../../shared/terminal/pty/lifecycle/terminal-execution-host'
 import { toHostSessionTabId } from '../../../../../../shared/workspace-layout/terminal-surface-id'
@@ -7,7 +10,7 @@ import { CLOSE_TERMINAL_PANE_EVENT, type CloseTerminalPaneDetail } from '@/const
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
-import { resolveTerminalCloseRoute } from '@/lib/workspace/ownership/terminal-close-route'
+import { getResourceExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import { structuredAgentSessionOwnerForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { closeWebRuntimeSessionTab } from '@/runtime/web-session-tabs-sync/actions/web-runtime-session-tab-lifecycle'
@@ -34,8 +37,12 @@ function closeSplitTerminalPane(
   if (!remainingLeafIds.includes(leafId)) {
     return true
   }
-  const route = resolveTerminalCloseRoute(state, worktreeId, tabId)
-  const runtimeEnvironmentId = route?.runtimeEnvironmentId ?? null
+  const layout = state.terminalLayoutsByTabId[tabId]
+  const paneHost =
+    parseExecutionHostId(
+      getPtyExecutionHost(layout?.ptyIdsByLeafId?.[leafId] ?? state.ptyIdsByTabId[tabId]?.[0])
+    ) ?? parseExecutionHostId(getResourceExecutionHostIdForWorktree(state, worktreeId))
+  const runtimeEnvironmentId = paneHost?.kind === 'runtime' ? paneHost.environmentId : null
   if (runtimeEnvironmentId && isWebRuntimeSessionActive(runtimeEnvironmentId)) {
     const hostBackedTabId =
       resolveHostSessionTabIdForWebSessionTab(state, {

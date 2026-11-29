@@ -1,4 +1,5 @@
 import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/presentation/agent-row-decay-state'
+import { resolveAgentRowHighlightTone } from '../../../../../src/shared/agent-row-dot-state'
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
 import { memo, type ReactNode } from 'react'
@@ -73,15 +74,32 @@ function WorktreeAgentRowComponent({
         : formatTimeAgo(timeAt, now)
 
   const agentUnread = !childRow && listedAgentVerdict(agent)?.unread === true
+  const highlightTone = childRow ? null : resolveAgentRowHighlightTone(dotState, agentUnread)
   const hasHostVerdict = !childRow && agent.activity !== undefined
-  const emphasizeLabel = hasHostVerdict ? agentUnread : unvisited
+  const emphasizeLabel = highlightTone !== null || (!hasHostVerdict && unvisited)
+  const rowHighlightStyle =
+    highlightTone === 'attention'
+      ? styles.rowAttention
+      : highlightTone === 'failed'
+        ? styles.rowFailed
+        : highlightTone === 'unread'
+          ? styles.rowUnread
+          : undefined
+  const timeHighlightStyle =
+    highlightTone === 'attention'
+      ? styles.timeAttention
+      : highlightTone === 'failed'
+        ? styles.timeFailed
+        : highlightTone === 'unread'
+          ? styles.timeUnread
+          : undefined
 
   const content = (
     <View
       style={[
         styles.row,
-        agentUnread && styles.rowUnread,
-        { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH + (agentUnread ? 6 : 0) }
+        rowHighlightStyle,
+        { paddingLeft: depth * AGENT_ROW_INDENT_PER_DEPTH + (highlightTone !== null ? 6 : 0) }
       ]}
     >
       <AgentStateDot state={dotState} unread={agentUnread} />
@@ -112,16 +130,16 @@ function WorktreeAgentRowComponent({
           label
         )}
       </Text>
-      {agentUnread ? (
+      {highlightTone === 'unread' || highlightTone === 'failed' ? (
         <Bell
           size={12}
-          color={colors.agentUnread}
-          fill={colors.agentUnread}
+          color={highlightTone === 'failed' ? colors.statusRed : colors.agentUnread}
+          fill={highlightTone === 'failed' ? colors.statusRed : colors.agentUnread}
           accessibilityLabel={t('agents.list.unread', 'Unread')}
         />
       ) : null}
       {trailing}
-      <Text style={[styles.time, agentUnread && styles.timeUnread]}>{ts}</Text>
+      <Text style={[styles.time, timeHighlightStyle]}>{ts}</Text>
     </View>
   )
   return onPress ? (
@@ -160,6 +178,22 @@ const styles = themedStyleSheet(() => ({
     paddingVertical: 3,
     paddingRight: spacing.xs
   },
+  rowAttention: {
+    backgroundColor: colors.agentQuestionSurface,
+    borderLeftWidth: 2.5,
+    borderLeftColor: colors.agentQuestion,
+    borderRadius: radii.mark,
+    paddingVertical: 3,
+    paddingRight: spacing.xs
+  },
+  rowFailed: {
+    backgroundColor: colors.agentFailedSurface,
+    borderLeftWidth: 2.5,
+    borderLeftColor: colors.statusRed,
+    borderRadius: radii.mark,
+    paddingVertical: 3,
+    paddingRight: spacing.xs
+  },
   label: {
     flex: 1,
     fontSize: 11,
@@ -175,5 +209,11 @@ const styles = themedStyleSheet(() => ({
   },
   timeUnread: {
     color: colors.agentUnreadText
+  },
+  timeAttention: {
+    color: colors.agentQuestionText
+  },
+  timeFailed: {
+    color: colors.statusRed
   }
 }))

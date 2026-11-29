@@ -16,7 +16,8 @@ import { isRemoteExecutionHostId } from '../../../../src/shared/execution-host/e
 import type { AgentActivityDisplayMode } from '../../../../src/shared/ui-chrome/ui-chrome-types'
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
-import { listedAgentVerdict } from '../../agents/agent-list-rows'
+import type { AgentRowHighlightTone } from '../../../../src/shared/agent-row-dot-state'
+import { summarizeMobileAgentHighlights } from '../agent-lineage/agent-highlight-summary'
 import { areStructurallyEqual } from '../catalog/structural-equality'
 import { buildAgentRowLineageTree } from '../agent-lineage/agent-row-lineage'
 import { useMobileWorktreeAgentExpansionState } from '../agent-lineage/mobile-worktree-agent-expansion'
@@ -156,10 +157,33 @@ function WorktreeListRowComponent({
     const lineage = buildAgentRowLineageTree(inlineAgents)
     return lineage.childrenByParentPaneKey.size > 0 ? lineage.rootRows.length : inlineAgents.length
   })()
-  const unreadAgentCount = inlineAgents
-    ? inlineAgents.filter((agent) => listedAgentVerdict(agent)?.unread === true).length
-    : 0
-  const hasUnread = Boolean(item.unread) || unreadAgentCount > 0
+  const agentHighlights = summarizeMobileAgentHighlights(inlineAgents, now)
+  const hasUnread =
+    Boolean(item.unread) ||
+    agentHighlights.unreadDoneCount > 0 ||
+    agentHighlights.unreadFailedCount > 0
+  const cardHighlightTone: AgentRowHighlightTone | null =
+    agentHighlights.highlightTone ?? (hasUnread ? 'unread' : null)
+  const rowToneStyles =
+    cardHighlightTone === 'attention'
+      ? {
+          row: styles.worktreeRowAttention,
+          active: styles.worktreeRowActiveAttention,
+          pressed: styles.worktreeRowAttentionPressed
+        }
+      : cardHighlightTone === 'failed'
+        ? {
+            row: styles.worktreeRowFailed,
+            active: styles.worktreeRowActiveFailed,
+            pressed: styles.worktreeRowFailedPressed
+          }
+        : cardHighlightTone === 'unread'
+          ? {
+              row: styles.worktreeRowUnread,
+              active: styles.worktreeRowActiveUnread,
+              pressed: styles.worktreeRowUnreadPressed
+            }
+          : { row: undefined, active: undefined, pressed: styles.worktreeRowPressed }
   const openAgentActions = onAgentLongPress
     ? (agent: RuntimeWorktreeAgentRow) => {
         triggerMediumImpact()
@@ -210,16 +234,11 @@ function WorktreeListRowComponent({
       style={({ pressed }) => [
         styles.worktreeRow,
         indent > 0 && { paddingLeft: spacing.lg + indent },
-        hasUnread && !item.isActive && styles.worktreeRowUnread,
+        !item.isActive && rowToneStyles.row,
         item.isActive && styles.worktreeRowActive,
-        hasUnread && item.isActive && styles.worktreeRowActiveUnread,
+        item.isActive && rowToneStyles.active,
         view.dimmed && styles.worktreeRowDimmed,
-        pressed &&
-          (item.isActive
-            ? styles.worktreeRowActivePressed
-            : hasUnread
-              ? styles.worktreeRowUnreadPressed
-              : styles.worktreeRowPressed)
+        pressed && (item.isActive ? styles.worktreeRowActivePressed : rowToneStyles.pressed)
       ]}
       disabled={isReadOnly}
       onPress={() => onPress(item)}
@@ -228,14 +247,14 @@ function WorktreeListRowComponent({
     >
       <View style={styles.indicatorCol}>
         <AgentSpinner status={status} workingMode={item.workingMode} unread={hasUnread} />
-        {hasUnread && (
+        {cardHighlightTone === 'unread' || cardHighlightTone === 'failed' ? (
           <Bell
             size={10}
-            color={colors.agentUnread}
-            fill={colors.agentUnread}
+            color={cardHighlightTone === 'failed' ? colors.statusRed : colors.agentUnread}
+            fill={cardHighlightTone === 'failed' ? colors.statusRed : colors.agentUnread}
             style={styles.unreadBell}
           />
-        )}
+        ) : null}
       </View>
 
       <View style={styles.worktreeMain}>
@@ -271,7 +290,7 @@ function WorktreeListRowComponent({
           <Text
             style={[
               styles.worktreeName,
-              hasUnread && styles.worktreeNameUnread,
+              cardHighlightTone !== null && styles.worktreeNameUnread,
               isReadOnly && styles.textReadOnly
             ]}
             numberOfLines={1}
@@ -303,7 +322,9 @@ function WorktreeListRowComponent({
               {inlineAgentRootCount > 0 ? (
                 <WorktreeAgentCollapseToggle
                   rootCount={inlineAgentRootCount}
-                  unreadCount={unreadAgentCount}
+                  unreadCount={agentHighlights.unreadDoneCount}
+                  attentionCount={agentHighlights.attentionCount}
+                  failedCount={agentHighlights.unreadFailedCount}
                   collapsed={agentsCollapsed}
                   onToggle={toggleAgentsCollapsed}
                 />

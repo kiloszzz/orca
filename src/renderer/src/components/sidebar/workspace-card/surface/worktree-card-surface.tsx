@@ -51,8 +51,8 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
     contentIndent
   } = card
   const isSleeping = useIsSleepingWorktree(worktree.id)
-  const { unreadDoneCount } = useWorktreeAgentsSummary(worktree.id, worktree.hostId)
-  const hasCardUnread = card.showUnreadEmphasis || unreadDoneCount > 0
+  const { highlightTone } = useWorktreeAgentsSummary(worktree.id, worktree.hostId)
+  const cardHighlightTone = highlightTone ?? (card.showUnreadEmphasis ? 'unread' : null)
   const geometryFor = (statusLane: boolean) =>
     getWorktreeCardFrameGeometry({ flushSurface, contentIndent, statusLane })
   const { content: templateContent, frame } = renderWorkspaceCardTemplate(
@@ -97,7 +97,8 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
         isRuntimeDisconnected && !isDeleting && 'opacity-60'
       )}
       data-worktree-card-surface="true"
-      data-worktree-card-unread={hasCardUnread ? 'true' : undefined}
+      data-worktree-card-unread={cardHighlightTone ? 'true' : undefined}
+      data-worktree-card-highlight={cardHighlightTone ?? undefined}
       data-worktree-card-single-line={titleOnlyCard || undefined}
       data-worktree-card-active={
         isActiveSurface && !isLineageDropTarget ? activeSurfaceVariant : undefined

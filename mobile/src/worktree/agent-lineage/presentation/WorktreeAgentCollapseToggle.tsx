@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Animated, Easing, Pressable, Text } from 'react-native'
+import type { AgentRowHighlightTone } from '../../../../../src/shared/agent-row-dot-state'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { colors, feedback, radii, spacing } from '../../../theme/mobile-theme'
 import { themedStyleSheet } from '../../../theme/themed-styles'
@@ -11,14 +12,18 @@ const TOGGLE_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const
 type Props = {
   rootCount: number
   unreadCount: number
+  attentionCount?: number
+  failedCount?: number
   collapsed: boolean
   onToggle: () => void
 }
 
-/** Per-workspace collapse toggle pill keeping agent count and unread count visible while collapsed. */
+/** Per-workspace collapse toggle pill keeping agent count and attention/unread status visible while collapsed. */
 export function WorktreeAgentCollapseToggle({
   rootCount,
   unreadCount,
+  attentionCount = 0,
+  failedCount = 0,
   collapsed,
   onToggle
 }: Props) {
@@ -27,22 +32,40 @@ export function WorktreeAgentCollapseToggle({
 
   const pillScale = useRef(new Animated.Value(1)).current
   const textSlide = useRef(new Animated.Value(0)).current
-  const prevUnreadRef = useRef(unreadCount)
+  const highlightTotal = attentionCount + failedCount + unreadCount
+  const prevHighlightRef = useRef(highlightTotal)
   const prevPillRef = useRef<string | null>(null)
 
-  const hasUnread = unreadCount > 0
-  const unreadLabel = `${unreadCount} ${t('agents.list.unread', 'Unread')}`
+  const highlightTone: AgentRowHighlightTone | null =
+    attentionCount > 0
+      ? 'attention'
+      : failedCount > 0
+        ? 'failed'
+        : unreadCount > 0
+          ? 'unread'
+          : null
+  const hasHighlight = highlightTone !== null
+  const statusLabel =
+    highlightTone === 'attention'
+      ? attentionCount === 1
+        ? t('components.hostCard.needsYou_one', '{{count}} needs you', { count: attentionCount })
+        : t('components.hostCard.needsYou_other', '{{count}} need you', { count: attentionCount })
+      : highlightTone === 'failed'
+        ? `${failedCount} ${t('worktree.agentRowDisplay.failed', 'Failed')}`
+        : highlightTone === 'unread'
+          ? `${unreadCount} ${t('agents.list.unread', 'Unread')}`
+          : ''
   const pillText = collapsed
-    ? hasUnread
-      ? `${unreadLabel} · ${rootCount}`
+    ? hasHighlight
+      ? `${statusLabel} · ${rootCount}`
       : String(rootCount)
-    : hasUnread
-      ? unreadLabel
+    : hasHighlight
+      ? statusLabel
       : String(rootCount)
 
   useEffect(() => {
-    const increased = unreadCount > prevUnreadRef.current
-    prevUnreadRef.current = unreadCount
+    const increased = highlightTotal > prevHighlightRef.current
+    prevHighlightRef.current = highlightTotal
     if (!increased) {
       return
     }
@@ -60,7 +83,7 @@ export function WorktreeAgentCollapseToggle({
         useNativeDriver: true
       })
     ]).start()
-  }, [pillScale, unreadCount])
+  }, [highlightTotal, pillScale])
 
   useEffect(() => {
     if (prevPillRef.current === null) {
@@ -84,7 +107,30 @@ export function WorktreeAgentCollapseToggle({
     return null
   }
 
-  const chevronColor = hasUnread ? colors.agentUnreadText : colors.textMuted
+  const chevronColor =
+    highlightTone === 'attention'
+      ? colors.agentQuestionText
+      : highlightTone === 'failed'
+        ? colors.statusRed
+        : highlightTone === 'unread'
+          ? colors.agentUnreadText
+          : colors.textMuted
+  const pillStyle =
+    highlightTone === 'attention'
+      ? styles.pillAttention
+      : highlightTone === 'failed'
+        ? styles.pillFailed
+        : highlightTone === 'unread'
+          ? styles.pillUnread
+          : styles.pillNeutral
+  const pillTextStyle =
+    highlightTone === 'attention'
+      ? styles.pillTextAttention
+      : highlightTone === 'failed'
+        ? styles.pillTextFailed
+        : highlightTone === 'unread'
+          ? styles.pillTextUnread
+          : styles.pillTextNeutral
 
   return (
     <Pressable
@@ -94,7 +140,7 @@ export function WorktreeAgentCollapseToggle({
       accessibilityState={{ expanded: !collapsed }}
       accessibilityLabel={[
         `${collapsed ? 'Expand' : 'Collapse'} ${rootCount} agents`,
-        hasUnread ? unreadLabel : null
+        hasHighlight ? statusLabel : null
       ]
         .filter(Boolean)
         .join(', ')}
@@ -103,18 +149,9 @@ export function WorktreeAgentCollapseToggle({
         onToggle()
       }}
     >
-      <Animated.View
-        style={[
-          styles.pill,
-          hasUnread ? styles.pillUnread : styles.pillNeutral,
-          { transform: [{ scale: pillScale }] }
-        ]}
-      >
+      <Animated.View style={[styles.pill, pillStyle, { transform: [{ scale: pillScale }] }]}>
         <Animated.View style={{ transform: [{ translateY: textSlide }] }}>
-          <Text
-            style={[styles.pillText, hasUnread ? styles.pillTextUnread : styles.pillTextNeutral]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.pillText, pillTextStyle]} numberOfLines={1}>
             {pillText}
           </Text>
         </Animated.View>
@@ -152,6 +189,12 @@ const styles = themedStyleSheet(() => ({
   pillUnread: {
     backgroundColor: colors.agentUnreadPillSurface
   },
+  pillAttention: {
+    backgroundColor: colors.agentQuestionPillSurface
+  },
+  pillFailed: {
+    backgroundColor: colors.agentFailedPillSurface
+  },
   pillText: {
     fontSize: 10,
     lineHeight: 12,
@@ -163,5 +206,11 @@ const styles = themedStyleSheet(() => ({
   },
   pillTextUnread: {
     color: colors.agentUnreadText
+  },
+  pillTextAttention: {
+    color: colors.agentQuestionText
+  },
+  pillTextFailed: {
+    color: colors.statusRed
   }
 }))

@@ -132,7 +132,7 @@ const MobileNativeChatContextUsageRing = memo(function MobileNativeChatContextUs
   const segmentColors = [
     colors.accentBlue,
     colors.chatDiffAdded,
-    colors.agentUnread,
+    colors.agentQuestion,
     colors.statusPurple,
     colors.statusAmber,
     colors.textMuted

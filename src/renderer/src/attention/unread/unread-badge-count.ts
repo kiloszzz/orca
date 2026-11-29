@@ -23,7 +23,10 @@ import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-typ
 import type { Worktree } from '../../../../shared/worktree/types'
 import { hasLiveTabMarker } from '@/store/slices/workspace-attention/workspace-live-markers'
 import type { AgentStatusProjection } from '@/store/slices/agent-status/projection/agent-status-projection'
-import { agentRowDisplayDotState } from '../../../../shared/agent-row-dot-state'
+import {
+  agentRowDisplayDotState,
+  resolveAgentRowHighlightTone
+} from '../../../../shared/agent-row-dot-state'
 
 export type UnreadBadgeCountSources = {
   worktreeBuckets: Readonly<Record<string, readonly Worktree[]>>
@@ -56,8 +59,10 @@ function countUnreadDoneAgents(
     if (
       row &&
       row.rowSource === 'live' &&
-      agentRowDisplayDotState(row) === 'done' &&
-      isAgentSubjectUnread(turnRecords, paneKey)
+      resolveAgentRowHighlightTone(
+        agentRowDisplayDotState(row),
+        isAgentSubjectUnread(turnRecords, paneKey)
+      ) !== null
     ) {
       count += 1
     }

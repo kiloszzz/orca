@@ -240,10 +240,17 @@ export default function SortableTab({
     >
       {isActive && <span className={ACTIVE_TAB_INDICATOR_CLASSES} aria-hidden />}
       {isBotHome && <BotHomeTabAccent />}
-      {showUnreadActivity && (
+      {!isEditing && activityStatus === 'permission' ? (
         // Why: a real DOM child keeps both drop-indicator pseudo-elements free and pointer events reaching the tab.
-        <span aria-hidden className="pointer-events-none absolute inset-0 bg-agent-unread/15" />
-      )}
+        <span aria-hidden className="pointer-events-none absolute inset-0 bg-agent-question/15" />
+      ) : showUnreadActivity ? (
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-0 ${
+            activityStatus === 'failed' ? 'bg-destructive/15' : 'bg-agent-unread/15'
+          }`}
+        />
+      ) : null}
       <TerminalTabLeadingIcon
         agent={tabAgent}
         activityStatus={activityStatus}

@@ -33,7 +33,9 @@ import {
 } from '../../../../shared/agent-status/presentation/agent-row-decay-state'
 import {
   agentRowDisplayDotState,
-  agentRowDotState as asDotState
+  agentRowDotState as asDotState,
+  isAgentRowUnreadDotState,
+  resolveAgentRowHighlightTone
 } from '../../../../shared/agent-row-dot-state'
 import {
   agentMainAgentVerdict,
@@ -205,8 +207,10 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
     presentation.progress,
     stateDotTooltipLabel(agent, dotState, now)
   )
-  const isUnreadDone = isUnvisited && dotState === 'done'
-  const dotTooltipLabel = isUnreadDone
+  const highlightTone = resolveAgentRowHighlightTone(dotState, isUnvisited)
+  const isHighlightedRow = highlightTone !== null
+  const isUnreadRow = isUnvisited && isAgentRowUnreadDotState(dotState)
+  const dotTooltipLabel = isUnreadRow
     ? t('workspace.activity.unreadLabel', '{{status}} · Unread', { status: dotStatusLabel })
     : dotStatusLabel
   // Unverifiable rows expose elapsed silence in their timestamp slot; do not hide their only content in a tooltip.
@@ -241,9 +245,9 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
         showModel && model && AGENT_ROW_TITLE_BESIDE_MODEL_CHIP,
         'transition-[height] duration-200 ease-out [interpolate-size:allow-keywords]',
         expanded ? 'h-auto whitespace-pre-wrap break-words' : 'h-[1lh] truncate',
-        isUnreadDone ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
+        isHighlightedRow ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground',
         // Why: the selected-row fill washes out muted text — keep it readable.
-        highlighted && !isUnreadDone && 'text-foreground/90'
+        highlighted && !isHighlightedRow && 'text-foreground/90'
       )}
       title={displayLabel}
     >
@@ -270,7 +274,8 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
       )}
       data-workspace-agent-row=""
       data-focused-agent-pane={highlighted ? 'true' : undefined}
-      data-agent-row-unread={isUnreadDone ? 'true' : undefined}
+      data-agent-row-unread={isHighlightedRow ? 'true' : undefined}
+      data-agent-row-highlight={highlightTone ?? undefined}
       data-current={view?.current ? 'true' : undefined}
       aria-current={view?.current ? 'true' : undefined}
       aria-description={
@@ -323,7 +328,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
                 size={stateDotSize}
                 title={null}
                 progress={presentation.progress}
-                unread={isUnvisited}
+                unread={isUnreadRow}
               />
             </span>
           </TooltipTrigger>

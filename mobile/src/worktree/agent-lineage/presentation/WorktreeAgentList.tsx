@@ -16,10 +16,10 @@ import {
 } from '../agent-child-disclosure'
 import { agentDotState } from '../agent-row-display'
 import type { AgentListStatus as AgentDotState } from '../../../../../src/shared/agent-status/presentation/agent-list-status'
+import { summarizeMobileAgentHighlights } from '../agent-highlight-summary'
 import { WorktreeAgentChildToggle, WorktreeAgentIdleGroupRow } from './WorktreeAgentChildDisclosure'
 import { WorktreeAgentRow } from './WorktreeAgentRow'
 import { WorktreeAgentSummary } from './WorktreeAgentSummary'
-import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { useSharedNow } from '../../../hooks/use-now'
 import { worktreeAgentChildRows } from '../worktree-agent-child-rows'
 
@@ -67,10 +67,7 @@ export function WorktreeAgentList({
     const lineage = buildAgentRowLineageTree(agents)
     return lineage.childrenByParentPaneKey.size > 0 ? lineage.rootRows : agents
   }, [agents])
-  const unreadCount = useMemo(
-    () => agents.filter((agent) => listedAgentVerdict(agent)?.unread === true).length,
-    [agents]
-  )
+  const summaryCounts = useMemo(() => summarizeMobileAgentHighlights(agents, now), [agents, now])
   const [localExpanded, setLocalExpanded] = useState(false)
   const expanded = compactExpanded ?? localExpanded
   const toggleCompact = useCallback(() => {
@@ -184,8 +181,10 @@ export function WorktreeAgentList({
         <WorktreeAgentSummary
           agents={summaryAgents}
           expanded={expanded}
-          unread={unreadCount > 0 || hidesUnreadAgent(agents)}
-          unreadCount={unreadCount}
+          unread={summaryCounts.unreadDoneCount > 0 || hidesUnreadAgent(agents)}
+          unreadCount={summaryCounts.unreadDoneCount}
+          attentionCount={summaryCounts.attentionCount}
+          failedCount={summaryCounts.unreadFailedCount}
           now={now}
           onToggle={toggleCompact}
         />

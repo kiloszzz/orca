@@ -103,7 +103,7 @@ export function MobileNativeChatTurnUsageSheet({
       key: 'cacheWrite',
       label: t('components.native-chat.turnUsage.cacheWrite', 'Cache write'),
       tokens: usage.cachedWriteTokens,
-      color: colors.agentUnread
+      color: colors.agentQuestion
     })
   }
   rows.push({

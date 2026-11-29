@@ -28,6 +28,20 @@ export const worktreeListRowStyles = themedStyleSheet(() => ({
   worktreeRowUnreadPressed: {
     backgroundColor: colors.agentUnreadSurface
   },
+  worktreeRowAttention: {
+    backgroundColor: colors.agentQuestionCardSurface,
+    borderLeftColor: colors.agentQuestion
+  },
+  worktreeRowAttentionPressed: {
+    backgroundColor: colors.agentQuestionSurface
+  },
+  worktreeRowFailed: {
+    backgroundColor: colors.agentFailedCardSurface,
+    borderLeftColor: colors.statusRed
+  },
+  worktreeRowFailedPressed: {
+    backgroundColor: colors.agentFailedSurface
+  },
   // The active row already wears bgPanel, so its press needs a wash that reads over it.
   worktreeRowActivePressed: {
     backgroundColor: colors.translucentFill
@@ -40,6 +54,12 @@ export const worktreeListRowStyles = themedStyleSheet(() => ({
   },
   worktreeRowActiveUnread: {
     borderLeftColor: colors.agentUnread
+  },
+  worktreeRowActiveAttention: {
+    borderLeftColor: colors.agentQuestion
+  },
+  worktreeRowActiveFailed: {
+    borderLeftColor: colors.statusRed
   },
   indicatorCol: {
     width: WORKTREE_ROW_LAYOUT.indicatorWidth,

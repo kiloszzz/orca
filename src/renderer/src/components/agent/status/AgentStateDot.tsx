@@ -15,6 +15,7 @@ import {
   type StateIndicatorTooltipSide
 } from '@/components/agent/status/StateIndicatorTooltip'
 import type { AgentListStatus } from '../../../../../shared/agent-status/presentation/agent-list-status'
+import { isAgentRowUnreadDotState } from '../../../../../shared/agent-row-dot-state'
 
 // Share state glyphs across agent surfaces. Keep the agent identity icon separate; completion uses a check while sidebar StatusIndicator uses an emerald dot/tooltip.
 
@@ -105,7 +106,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   const inner = size === 'md' ? 'size-2' : 'size-1.5'
   const icon = size === 'md' ? 'size-3' : 'size-2.5'
   const ring = progressRing(state, progress)
-  const announceUnread = unread && state === 'done'
+  const announceUnread = unread && isAgentRowUnreadDotState(state)
   const label = announceUnread
     ? t('workspace.activity.unreadLabel', '{{status}} · Unread', {
         status: agentStateLabel(state)

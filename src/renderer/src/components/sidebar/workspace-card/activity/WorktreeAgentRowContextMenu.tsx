@@ -34,9 +34,10 @@ export const WorktreeAgentRowContextMenu = React.memo(function WorktreeAgentRowC
   const [open, setOpen] = useState(false)
   const turnAt = agentAttentionTurnAt(row.entry)
   const dotState = agentRowDisplayDotState(row)
-  const isUnread = row.rowSource === 'live' && dotState === 'done' && acknowledgedAt < turnAt
+  const unreadEligible = dotState === 'done' || dotState === 'failed'
+  const isUnread = row.rowSource === 'live' && unreadEligible && acknowledgedAt < turnAt
   const canToggleUnread =
-    !disabled && row.rowSource === 'live' && (isUnread || (dotState === 'done' && turnAt > 0))
+    !disabled && row.rowSource === 'live' && (isUnread || (unreadEligible && turnAt > 0))
 
   useEffect(() => {
     const closeMenu = (): void => setOpen(false)

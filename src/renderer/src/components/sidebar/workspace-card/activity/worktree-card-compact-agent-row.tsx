@@ -16,7 +16,11 @@ import { viewClaudeAgentFromRow } from '@/lib/agent-session/navigation/claude-ag
 import { useClaudeAgentRowView } from '@/components/dashboard/rows/use-claude-agent-row-view'
 import { useAgentSendTargetRow } from '@/components/dashboard/rows/use-agent-send-target-row'
 import './worktree-card-agent-summary'
-import { agentRowDisplayDotState as getAgentDotState } from '../../../../../../shared/agent-row-dot-state'
+import {
+  agentRowDisplayDotState as getAgentDotState,
+  isAgentRowUnreadDotState,
+  resolveAgentRowHighlightTone
+} from '../../../../../../shared/agent-row-dot-state'
 import { getAgentRowPrimaryText } from '../../../../../../shared/agent-status/presentation/agent-row-primary-text'
 import { useAgentRowConversationNaming } from '@/components/dashboard/rows/use-agent-row-conversation-name'
 import { ForkMarkedName } from '@/components/native-chat/fork/ForkMarkedName'
@@ -197,11 +201,13 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     </span>
   ) : null
 
-  const isUnreadDone = isUnvisited && dotState === 'done'
-  // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
+  const highlightTone = resolveAgentRowHighlightTone(dotState, isUnvisited)
+  const isHighlightedRow = highlightTone !== null
+  const isUnreadRow = isUnvisited && isAgentRowUnreadDotState(dotState)
+  // Focused fills wash out muted text; brighten the lead while preserving unread/attention emphasis.
   const leadClassName = cn(
-    isUnreadDone ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground/90',
-    highlighted && !isUnreadDone && 'text-foreground'
+    isHighlightedRow ? 'font-semibold text-foreground' : 'font-normal text-muted-foreground/90',
+    highlighted && !isHighlightedRow && 'text-foreground'
   )
 
   const modelChip =
@@ -258,7 +264,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
             title={sendTargetDisabledReason ? null : undefined}
             tooltipSide="right"
             progress={presentation.progress}
-            unread={isUnvisited}
+            unread={isUnreadRow}
           />
           {!hideIcon && (
             <span className="inline-flex shrink-0" title={formatAgentTypeLabel(agent.agentType)}>
@@ -307,7 +313,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       draggable={false}
       className={cn(
         'compact-agent-row agent-disclosure-row group/compact-agent-row min-w-0 cursor-pointer rounded-sm text-[11px] leading-none',
-        isUnreadDone ? 'pl-2 pr-1' : 'px-1',
+        isHighlightedRow ? 'pl-2 pr-1' : 'px-1',
         'text-muted-foreground worktree-agent-row-hover',
         hasChildDisclosure && 'worktree-agent-lineage-parent-row',
         isLineageChild && 'worktree-agent-lineage-child-row',
@@ -326,7 +332,8 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
       onDragStart={(e) => e.stopPropagation()}
       data-workspace-agent-row=""
       data-focused-agent-pane={highlighted ? 'true' : undefined}
-      data-agent-row-unread={isUnreadDone ? 'true' : undefined}
+      data-agent-row-unread={isHighlightedRow ? 'true' : undefined}
+      data-agent-row-highlight={highlightTone ?? undefined}
       data-current={view?.current ? 'true' : undefined}
       aria-current={view?.current ? 'true' : undefined}
       aria-description={parentConversationDescription}

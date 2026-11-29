@@ -120,6 +120,14 @@ const storedConnectorDelivery = z.object({
   carried: z.array(z.string()).optional()
 })
 
+const storedWorkspaceMemoryNote = z.object({
+  workspaceId: z.string(),
+  mode: z.enum(['initial', 'sync']),
+  lineCount: z.number(),
+  added: z.number().optional(),
+  removed: z.number().optional()
+})
+
 const block = z.discriminatedUnion('type', [
   textBlock.extend({
     contextClear: z
@@ -129,6 +137,7 @@ const block = z.discriminatedUnion('type', [
     orcaStop: z.object({ cause: z.string(), turnItemId: text }).optional(),
     usageLimitTurnItemId: text,
     ...storedBotStatusNotes,
+    workspaceMemory: storedWorkspaceMemoryNote.optional(),
     automationResultCleared: z.literal(true).optional(),
     forkedFrom: z
       .object({
@@ -219,6 +228,7 @@ export const storedItemBody = z.discriminatedUnion('kind', [
   questionBody,
   statusBody.extend({
     ...storedBotStatusNotes,
+    workspaceMemory: storedWorkspaceMemoryNote.optional(),
     failure: storedFailureFact.optional(),
     turnLifecycle: turnBody.omit({ kind: true }).optional()
   }),

@@ -29,6 +29,7 @@ import { normalizeWorktreeVisibilityDefaults } from '../../../shared/worktree/vi
 import { normalizePRBotAuthorOverrides } from '../../../shared/source-control/review-comments/pr-bot-author-overrides'
 import { normalizeMachineName } from '../../../shared/remote-runtime/host-metadata/machine-name'
 import { normalizeWorkspaceCleanupRules } from '../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { normalizeWorkspaceMemorySettings } from '../../../shared/workspace-memory/workspace-memory-types'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import {
   addMobilePairingCustomAddress,
@@ -215,6 +216,9 @@ export function updateSettings(
   }
   if ('machineName' in updates) {
     sanitizedUpdates.machineName = normalizeMachineName(updates.machineName)
+  }
+  if ('workspaceMemory' in updates) {
+    sanitizedUpdates.workspaceMemory = normalizeWorkspaceMemorySettings(updates.workspaceMemory)
   }
   if ('mobilePairingCustomAddress' in updates) {
     sanitizedUpdates.mobilePairingCustomAddress = normalizeMobilePairingCustomAddress(

@@ -276,7 +276,9 @@ const TextActionPicker = memo(
         }
       }
     }
-    const resolvedAgent = resolveCommitMessageAgentChoice(props.agent, defaultAgent, disabledAgents)
+    const resolvedAgent = props.requireExplicitAgent
+      ? props.agent
+      : resolveCommitMessageAgentChoice(props.agent, defaultAgent, disabledAgents)
     const activeAgent = resolvedAgent && !isCustomAgentId(resolvedAgent) ? resolvedAgent : null
     const active = entries.find((entry) => entry.agent === activeAgent)
     const effective = active
@@ -337,7 +339,8 @@ const TextActionPicker = memo(
           },
           onCatalogOpen: discovery.discover,
           onPick: (agent, draft, entry) => {
-            const inherited = draft && props.agent === null && agent === activeAgent
+            const inherited =
+              !props.requireExplicitAgent && draft && props.agent === null && agent === activeAgent
             if (props.agent !== agent && !inherited) {
               props.onAgentChange(agent)
             }

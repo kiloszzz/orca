@@ -16,6 +16,7 @@ import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
 import { isHostedBotChatTab } from '../../../../../../shared/bots/bot-home-tab'
 import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
+import { WorkspaceMemoryHeaderButton } from '../../workspace-memory/WorkspaceMemoryHeaderButton'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import type { NativeChatHandOff } from './use-native-chat-hand-off'
 
@@ -101,6 +102,13 @@ export function NativeChatPaneHeader({
               {handOffLabel}
             </TooltipContent>
           </Tooltip>
+        ) : null}
+        {!onBotPage ? (
+          <WorkspaceMemoryHeaderButton
+            workspaceId={worktreeId}
+            sessionId={nativeChat.sessionId}
+            hostId={tabHostId}
+          />
         ) : null}
         {!onBotPage && nativeChat.agent && agentForksConversations(nativeChat.agent) ? (
           <NativeChatResumeInCliButton

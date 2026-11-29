@@ -46,11 +46,12 @@ export async function runGenerationRequest(input: {
   operation: TextGenerationOperation
   spawnAgent: SpawnSourceControlAgent
   shouldExecute?: () => boolean
+  timeoutMs?: number
 }): Promise<InternalTextGenerationResult> {
   const params = {
     ...input.params,
     backslash: commandBackslashMode(input.target),
-    toolFree: input.operation === 'dictation-cleanup'
+    toolFree: input.operation === 'dictation-cleanup' || input.operation === 'workspace-memory'
   }
   const prompt =
     input.operation === 'conversation-name'
@@ -92,7 +93,8 @@ export async function runGenerationRequest(input: {
             target: input.target,
             operation: input.operation,
             spawnAgent: input.spawnAgent,
-            shouldExecute: input.shouldExecute
+            shouldExecute: input.shouldExecute,
+            ...(input.timeoutMs !== undefined ? { timeoutMs: input.timeoutMs } : {})
           })
   let result = await runClaudeGenerationAttempts({
     agentId: input.params.agentId,

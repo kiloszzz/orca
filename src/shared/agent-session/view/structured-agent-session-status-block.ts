@@ -10,6 +10,7 @@ import { readAgentSessionOrcaStop } from '../lifecycle/stopping/agent-session-or
 import { automationResultNoteOf } from '../../bots/bot-automation-result-note'
 import { botMemoryUpdatedNoteOf } from '../../bots/bot-memory-updated-note'
 import { botContextNoteOf } from '../../bots/bot-context-note'
+import { workspaceMemoryNoteOf } from '../../workspace-memory/workspace-memory-note'
 import { tidyUpNoteOf } from '../../bots/bot-tidy-up'
 import { connectorOfferOf } from '../../bots/bot-connector-offer'
 import { botCreateOfferOf } from '../../bots/bot-proposal'
@@ -33,6 +34,7 @@ export function structuredAgentSessionStatusBlock(
   const orcaStop = readAgentSessionOrcaStop(body.orcaStop)
   const automationResult = automationResultNoteOf(body)
   const botContext = botContextNoteOf(body)
+  const workspaceMemory = workspaceMemoryNoteOf(body)
   const botMemoryUpdated = botMemoryUpdatedNoteOf(body)
   const tidyUp = tidyUpNoteOf(body)
   const connectorOffer = connectorOfferOf(body)
@@ -62,6 +64,7 @@ export function structuredAgentSessionStatusBlock(
     ...(failure ? { failure } : {}),
     ...(automationResult ? { automationResult } : {}),
     ...(botContext ? { botContext } : {}),
+    ...(workspaceMemory ? { workspaceMemory } : {}),
     ...(botMemoryUpdated ? { botMemoryUpdated } : {}),
     ...(tidyUp ? { tidyUp } : {}),
     ...(connectorOffer ? { connectorOffer } : {}),

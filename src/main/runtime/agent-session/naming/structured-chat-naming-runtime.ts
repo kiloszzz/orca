@@ -22,6 +22,7 @@ import {
   resolveCommitMessageSettings as resolveTextGenerationParams
 } from '../../../text-generation/commit-message-text-generation'
 import { resolveGenerationTarget } from '../../../agent-hooks/first-work/first-work-generation-target'
+import { registerWorkspaceMemoryRuntimeBindings } from '../../../workspace-memory/workspace-memory-runtime-registry'
 
 type StructuredChatNamingRuntime = {
   resolveWorkspace: (
@@ -42,6 +43,10 @@ export function structuredChatNamingDeps(
   runtime: StructuredChatNamingRuntime,
   logger: StructuredAgentSessionLogger
 ): StructuredChatNamingDeps {
+  registerWorkspaceMemoryRuntimeBindings({
+    getSettings: () => getStore().getSettings(),
+    getAgentEnvResolvers: runtime.getAgentEnvResolvers
+  })
   return {
     getStore: () => getStructuredAgentSessionHost()?.deps.store ?? null,
     getSettings: () => getStore().getSettings(),

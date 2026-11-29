@@ -1065,6 +1065,14 @@ import {
   LayoutUnsubscribeParams
 } from './workspace-layout/workspace-layout-params'
 import {
+  WorkspaceMemoryDistillNowParams,
+  WorkspaceMemoryQueueSyncParams,
+  WorkspaceMemoryReadParams,
+  WorkspaceMemorySetSessionBypassParams,
+  WorkspaceMemorySyncConfigParams,
+  WorkspaceMemoryWriteParams
+} from './workspace-memory/workspace-memory-params'
+import {
   FolderWorkspaceCreate,
   FolderWorkspaceDelete,
   FolderWorkspacePathStatus,
@@ -2297,6 +2305,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'workspaceCleanup.reportUnsavedEditors': WorkspaceCleanupReportUnsavedEditorsParams,
   'workspaceCleanup.runNow': WorkspaceCleanupRunNowParams,
   'workspaceCleanup.scan': WorkspaceCleanupScanParams,
+  'workspaceMemory.distillNow': WorkspaceMemoryDistillNowParams,
+  'workspaceMemory.queueSync': WorkspaceMemoryQueueSyncParams,
+  'workspaceMemory.read': WorkspaceMemoryReadParams,
+  'workspaceMemory.setSessionBypass': WorkspaceMemorySetSessionBypassParams,
+  'workspaceMemory.syncConfig': WorkspaceMemorySyncConfigParams,
+  'workspaceMemory.write': WorkspaceMemoryWriteParams,
   'workspacePorts.kill': WorkspacePortKillParams,
   'workspacePorts.killHost': WorkspacePortKillHostParams,
   'workspacePorts.probePage': WorkspacePortProbePageParams,

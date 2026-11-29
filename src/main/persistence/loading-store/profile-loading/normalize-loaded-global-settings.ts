@@ -27,6 +27,7 @@ import { readLegacySidekickFlag } from '../../applying-settings/onboarding-norma
 import { normalizeDefaultTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { normalizeMachineName } from '../../../../shared/remote-runtime/host-metadata/machine-name'
 import { normalizeWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
+import { normalizeWorkspaceMemorySettings } from '../../../../shared/workspace-memory/workspace-memory-types'
 import { replaceRetiredSpeechModelId } from '../../../speech/model-catalog'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import type { VoiceSettings } from '../../../../shared/speech/speech-types'
@@ -209,7 +210,10 @@ export function normalizeLoadedGlobalSettings(
       parsed.settings?.commitMessageAi ?? defaults.settings.commitMessageAi
     ),
     voice: { ...voice, sttModel: replaceRetiredSpeechModelId(voice.sttModel) },
-    voiceDictationModeDefaultedToAuto: true
+    voiceDictationModeDefaultedToAuto: true,
+    ...(parsed.settings?.workspaceMemory !== undefined
+      ? { workspaceMemory: normalizeWorkspaceMemorySettings(parsed.settings.workspaceMemory) }
+      : {})
   }
 }
 

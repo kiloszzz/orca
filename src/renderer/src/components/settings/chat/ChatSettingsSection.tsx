@@ -2,6 +2,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { AppearanceChatSection } from '../appearance/chat/AppearanceChatSection'
 import { ChatBehaviorSetting } from './ChatBehaviorSetting'
 import { ChatNamingSetting } from './ChatNamingSetting'
+import { WorkspaceMemorySetting } from './WorkspaceMemorySetting'
 import { NativeChatInlineVisualsSetting } from './NativeChatInlineVisualsSetting'
 import { SettingsSection } from '../section-layout/SettingsSection'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -122,16 +123,24 @@ export function ChatSettingsSection({
             forceVisible={showAllBehavior}
           />
           {showDesktopOnlySettings ? (
-            <ChatNamingSetting
-              key={chatPromptDiscardSignal}
-              settings={settings}
-              updateSettings={updateSettings}
-              writeSourceControlAiSettings={writeSourceControlAiSettings}
-              onDirtyChange={onChatPromptDirtyChange}
-              forceVisible={
-                matchesSettingsSearch(query, [{ title }]) || hasUnsavedChatPromptChanges
-              }
-            />
+            <>
+              <ChatNamingSetting
+                key={chatPromptDiscardSignal}
+                settings={settings}
+                updateSettings={updateSettings}
+                writeSourceControlAiSettings={writeSourceControlAiSettings}
+                onDirtyChange={onChatPromptDirtyChange}
+                forceVisible={
+                  matchesSettingsSearch(query, [{ title }]) || hasUnsavedChatPromptChanges
+                }
+              />
+              <WorkspaceMemorySetting
+                settings={settings}
+                updateSettings={updateSettings}
+                writeSourceControlAiSettings={writeSourceControlAiSettings}
+                forceVisible={matchesSettingsSearch(query, [{ title }])}
+              />
+            </>
           ) : null}
         </>
       ) : null}

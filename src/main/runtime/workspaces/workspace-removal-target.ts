@@ -41,6 +41,7 @@ import {
 } from '../../persistence/host-qualified-worktree-meta'
 import { RuntimeAgentLaunchPreparation } from '../terminal/launch/runtime-agent-launch-preparation'
 import { worktreeHostIdentity } from '../../persistence/worktree-meta-host-identity'
+import { deleteRegisteredWorkspaceMemory } from '../../workspace-memory/workspace-memory-runtime-registry'
 
 export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends RuntimeAgentLaunchPreparation {
   protected abstract resolveExplicitWorktreeIdScoped(
@@ -228,6 +229,11 @@ export abstract class OrcaRuntimeWithResolveWorktreeRemovalTarget extends Runtim
     }
     // Awaited last so the in-memory invalidations above stay synchronous.
     await pretrustDrop
+    if (!preservesSameIdOwner) {
+      await deleteRegisteredWorkspaceMemory(worktreeId).catch((error: unknown) => {
+        console.warn(`[workspace-memory] Failed to delete memory for ${worktreeId}:`, error)
+      })
+    }
     const snapshotDirectory = store.getProfileStorageDirectory?.()
     if (snapshotDirectory) {
       pruneRemovedWorktreeSnapshots(snapshotDirectory, worktreeId, hostId)

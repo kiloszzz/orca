@@ -58,6 +58,11 @@ const GitHubInstallMount = lazy(() =>
     default: module.GitHubInstallMount
   }))
 )
+const WorkspaceMemoryDrawerHost = lazy(() =>
+  import('../components/native-chat/workspace-memory/WorkspaceMemoryDrawer').then((module) => ({
+    default: module.WorkspaceMemoryDrawerHost
+  }))
+)
 const Terminal = lazy(() => import('../components/terminal/workbench/Terminal'))
 
 type WorktreeSidebarScrollRefs = {
@@ -155,6 +160,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       <HandToBotMount />
       <Suspense fallback={null}>
         <GitHubInstallMount />
+        <WorkspaceMemoryDrawerHost />
       </Suspense>
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
         <PendingCreationSurface

@@ -28,12 +28,14 @@ import type { CatalogOwner } from '../model-catalog/structured-agent-model-catal
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { observePRWatchCommittedRows } from '../lifecycle/pr-watch-runtime'
+import { withRuntimeWorkspaceMemoryHostDeps } from '../../../workspace-memory/workspace-memory-runtime-registry'
 
 export async function installOnJournal(
-  deps: StructuredAgentSessionRuntimeDeps,
+  rawDeps: StructuredAgentSessionRuntimeDeps,
   { journalDatabase, store }: OpenedAgentSessionRecordStore,
   catalogOwner: CatalogOwner
 ): Promise<InstalledRuntime> {
+  const deps = withRuntimeWorkspaceMemoryHostDeps(rawDeps)
   const envResolvers = catalogOwner.environment
   let host: StructuredAgentSessionHost | null = null
   const lifecycle = createStructuredAgentSessionLifecycleDelivery({

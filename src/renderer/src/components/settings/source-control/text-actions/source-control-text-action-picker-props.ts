@@ -25,6 +25,8 @@ export type TextActionPickerProps = {
   draftScope?: object
   disabled?: boolean
   defaultAgentLabel?: string
+  /** True when `agent === null` means unset/inactive instead of inheriting the default agent. */
+  requireExplicitAgent?: boolean
   onAgentChange: (value: string) => void
   onChange?: TextModelChange
   /** Saves model lists the CLI reports; without it the menu shows only saved lists. */

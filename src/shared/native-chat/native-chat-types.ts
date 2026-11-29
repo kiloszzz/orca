@@ -39,6 +39,7 @@ import type { ConnectorMessageAsker } from '../connector-message-asker'
 import type { OtherPersonTypist } from '../agent-session/journal/agent-journal-typed-by'
 import type { BotItemNoteItem, BotItemNoteView } from '../bots/bot-item-note'
 import type { BotContextNote } from '../bots/bot-context-note'
+import type { WorkspaceMemoryNote } from '../workspace-memory/workspace-memory-note'
 import type { AutomationResultNote } from '../bots/bot-automation-result-note'
 
 export const NATIVE_CHAT_SOURCES = ['transcript', 'hook', 'scrape'] as const
@@ -86,6 +87,8 @@ export type NativeChatTextBlock = {
   automationResultCleared?: true
   /** A turn that carried an edited SOUL.md or MEMORY.md to a bot; read with `readBotContextNote`. */
   botContext?: BotContextNote
+  /** A turn that carried workspace shared memory or its update; read with `readWorkspaceMemoryNote`. */
+  workspaceMemory?: WorkspaceMemoryNote
   /** A tidy-up changed the bot's memory: the line offers its summary. */
   tidyUp?: BotTidyUpNote
 } & NativeChatBotCardFields

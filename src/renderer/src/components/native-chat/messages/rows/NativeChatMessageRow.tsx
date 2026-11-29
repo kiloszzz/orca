@@ -22,6 +22,7 @@ import { NativeChatBotItemNoteRow } from '../../bot-items/NativeChatBotItemNoteR
 import { NativeChatAutomationRunRow } from '../../automation-run/NativeChatAutomationRunRow'
 import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import { NativeChatNoticeRow } from '../notices/NativeChatNoticeRow'
+import { WorkspaceMemoryNoticePill } from '../../workspace-memory/WorkspaceMemoryNoticePill'
 import { NativeChatSubagentEndingRow } from '../../subagents/NativeChatSubagentEndingRow'
 import { isNativeChatSubagentEndingPresentation } from '../../subagents/native-chat-subagent-ending'
 import { NativeChatBotCreatedRow, NativeChatTookOverRow } from '../../NativeChatBotCreatedRow'
@@ -326,6 +327,8 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
         {/* A subagent's last word, shown in its sheet. */}
         {isNativeChatSubagentEndingPresentation(notice.presentation) ? (
           <NativeChatSubagentEndingRow block={notice} messageId={message.id} />
+        ) : notice.workspaceMemory ? (
+          <WorkspaceMemoryNoticePill note={notice.workspaceMemory} timestamp={message.timestamp} />
         ) : (
           <NativeChatNoticeRow
             block={notice}

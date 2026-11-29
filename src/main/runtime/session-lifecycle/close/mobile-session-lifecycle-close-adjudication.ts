@@ -38,6 +38,25 @@ export type MobileSessionLifecycleCloseContext = {
   rendererLeafHasConnectedPty: (leaf: RuntimeLeafRecord) => boolean
 }
 
+export function findMobileSessionTabToClose(
+  snapshot: RuntimeMobileSessionTabsSnapshot | undefined,
+  tabId: string
+): RuntimeMobileSessionSnapshotTab | undefined {
+  return (
+    snapshot?.tabs.find((candidate) => candidate.id === tabId) ??
+    snapshot?.tabs.find(
+      (candidate) => candidate.type === 'terminal' && candidate.parentTabId === tabId
+    ) ??
+    snapshot?.tabs.find(
+      (candidate) => candidate.type === 'browser' && candidate.browserWorkspaceId === tabId
+    ) ??
+    snapshot?.tabs.find(
+      (candidate) =>
+        candidate.type === 'agent-session' && `agent-session:${candidate.sessionId}` === tabId
+    )
+  )
+}
+
 export function resolveMobileSessionLifecycleCloseContext(args: {
   host: MobileSessionLifecycleCloseHost
   worktreeId: string

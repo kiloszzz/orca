@@ -99,6 +99,27 @@ export abstract class OrcaRuntimeWithRestoreStructuredAgentSessionTabsOnce exten
         })
       }
     }
+    for (const [worktreeId, worktreeChanges] of changes) {
+      if (
+        this.mobileSessionTabsByWorktree.has(worktreeId) ||
+        this.workspaceSessions.tryGetHostId(worktreeId) !== LOCAL_EXECUTION_HOST_ID ||
+        !worktreeChanges.some(
+          (change) => 'close' in change && this.passiveStructuredSessionTabChangeEligible(change)
+        )
+      ) {
+        continue
+      }
+      // Publish an authoritative empty snapshot so attached windows prune stale retired chats hydrated from profile-state.db.
+      this.storeMobileSessionSnapshot(worktreeId, {
+        worktree: worktreeId,
+        publicationEpoch: `structured:${Date.now().toString(36)}`,
+        snapshotVersion: 1,
+        activeGroupId: null,
+        activeTabId: null,
+        activeTabType: null,
+        tabs: []
+      })
+    }
     const wasUnverifiable = this.structuredAgentSessionInventoryUnverifiable
     // No host means no one can say which chats exist; with none on disk, empty is the answer.
     this.structuredAgentSessionInventoryUnverifiable =

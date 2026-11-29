@@ -152,7 +152,8 @@ function resolveProjectedTopLevelTabId(
     (candidate) =>
       candidate.id === tabId ||
       (candidate.type === 'terminal' && candidate.parentTabId === tabId) ||
-      (candidate.type === 'browser' && candidate.browserWorkspaceId === tabId)
+      (candidate.type === 'browser' && candidate.browserWorkspaceId === tabId) ||
+      (candidate.type === 'agent-session' && `agent-session:${candidate.sessionId}` === tabId)
   )
   return tab ? topLevelTabId(tab) : null
 }

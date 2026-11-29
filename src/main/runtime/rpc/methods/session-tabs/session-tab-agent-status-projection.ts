@@ -142,7 +142,11 @@ export function assertAgentSessionTabDestructiveMutationSupported(
   if (clientKind === undefined) {
     return
   }
-  const tab = payload.tabs.find((candidate) => candidate.id === tabId)
+  const tab = payload.tabs.find(
+    (candidate) =>
+      candidate.id === tabId ||
+      (candidate.type === 'agent-session' && `agent-session:${candidate.sessionId}` === tabId)
+  )
   if (
     tab?.type === 'agent-session' &&
     !clientCanRenderStructuredAgentSessionTab(tab, clientCapabilities)

@@ -14,6 +14,8 @@ import { pickNextActiveTab, sanitizeRecentTabIds } from './tab-selection-history
 import { dedupeTabOrder } from '../../../../../shared/workspace-layout/tab-groups/tab-order'
 import { buildActiveSurfacePatch } from './tabs-surface'
 import { beginStructuredAgentSessionTabClose } from '@/runtime/native-chat/tab-retirement/structured-agent-session-tab-retirement'
+import { resolveHostSessionTabIdForWebSessionTab } from '@/runtime/web-session-tabs-sync/identity/tracking-mappings'
+import { isReopenedChatTabId } from '../../../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 import {
   hasStructuredAgentSessionLaunchCancellationTombstone,
   shouldRetainStructuredAgentSessionLaunchTab
@@ -91,17 +93,25 @@ export function createTabsCloseActions(
           retireStructuredAgentSessionReadOwner(tab.entityId, null, tab.executionHostId ?? '')
         }
         if (target) {
-          if (provisional) {
-            clearWebSessionFocusIntentIfMatches(
-              structuredAgentSessionFocusOwner(target),
+          const focusOwner = structuredAgentSessionFocusOwner(target)
+          const canonicalHostTabId = `agent-session:${tab.entityId}`
+          const resolvedHostTabId =
+            resolveHostSessionTabIdForWebSessionTab(state, {
+              environmentId: focusOwner.environmentId,
               worktreeId,
-              `agent-session:${tab.entityId}`
-            )
+              tabId: tab.id
+            }) ?? (isReopenedChatTabId(tab.id) ? tab.id : canonicalHostTabId)
+          if (provisional) {
+            clearWebSessionFocusIntentIfMatches(focusOwner, worktreeId, canonicalHostTabId)
+            if (resolvedHostTabId !== canonicalHostTabId) {
+              clearWebSessionFocusIntentIfMatches(focusOwner, worktreeId, resolvedHostTabId)
+            }
           }
           beginStructuredAgentSessionTabClose({
             target,
             worktreeId,
             sessionId: tab.entityId,
+            hostTabId: resolvedHostTabId,
             provisional,
             layoutOwner: state,
             // Switch point: main's frames draw this machine's chats, so main opens it again.

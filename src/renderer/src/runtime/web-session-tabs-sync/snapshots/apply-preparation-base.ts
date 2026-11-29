@@ -46,25 +46,32 @@ export function prepareWebSessionTabsSnapshotBase(
   batchContext: WebSessionTabsBatchContext | undefined,
   options: WebSessionTabsSnapshotApplyOptions | undefined
 ) {
-  const snapshotHostTabId = (tab: RuntimeMobileSessionTabsResult['tabs'][number]): string =>
-    tab.type === 'terminal' ? tab.parentTabId : tab.id
+  const snapshotHostTabIds = (tab: RuntimeMobileSessionTabsResult['tabs'][number]): string[] => {
+    if (tab.type === 'terminal') {
+      return [tab.parentTabId]
+    }
+    if (tab.type === 'agent-session') {
+      const canonicalId = `agent-session:${tab.sessionId}`
+      return tab.id === canonicalId ? [tab.id] : [tab.id, canonicalId]
+    }
+    return [tab.id]
+  }
   reconcileWebSessionCloseIntents(
     { environmentId },
     worktreeId,
-    new Set(rawSnapshot.tabs.map((tab) => snapshotHostTabId(tab)))
+    new Set(rawSnapshot.tabs.flatMap((tab) => snapshotHostTabIds(tab)))
   )
   const snapshot: RuntimeMobileSessionTabsResult = rawSnapshot.tabs.some((tab) =>
-    isWebSessionCloseIntentPending({ environmentId }, worktreeId, snapshotHostTabId(tab), now)
+    snapshotHostTabIds(tab).some((hostTabId) =>
+      isWebSessionCloseIntentPending({ environmentId }, worktreeId, hostTabId, now)
+    )
   )
     ? {
         ...rawSnapshot,
         tabs: rawSnapshot.tabs.filter(
           (tab) =>
-            !isWebSessionCloseIntentPending(
-              { environmentId },
-              worktreeId,
-              snapshotHostTabId(tab),
-              now
+            !snapshotHostTabIds(tab).some((hostTabId) =>
+              isWebSessionCloseIntentPending({ environmentId }, worktreeId, hostTabId, now)
             )
         )
       }

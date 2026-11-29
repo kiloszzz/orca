@@ -1,4 +1,5 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { hasRuntimeRpcErrorCode } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import { retireStructuredAgentSessionReadOwner } from '@/components/native-chat/session/structured/read/structured-agent-session-read-owner-registry'
 import { forgetStructuredSessionSelection } from '@/lib/agent-session/options/structured-agent-session-selection-controller'
 import { closeStructuredAgentSession } from '../requests/structured-agent-session-close'
@@ -20,6 +21,7 @@ export function retireStructuredAgentSessionTab(args: {
   target: RuntimeClientTarget
   worktreeId: string
   sessionId: string
+  hostTabId?: string
   onError?: (error: unknown) => void
 }): Promise<boolean> {
   retireStructuredAgentSessionReadOwner(args.sessionId, args.target)
@@ -29,23 +31,34 @@ export function retireStructuredAgentSessionTab(args: {
   if (existing) {
     return existing
   }
-  const hostTabId = `agent-session:${args.sessionId}`
+  const canonicalHostTabId = `agent-session:${args.sessionId}`
+  const hostTabId = args.hostTabId ?? canonicalHostTabId
+  const closeTabRpc = () =>
+    callRuntimeRpc(args.target, 'session.tabs.close', {
+      worktree: toRuntimeWorktreeSelector(args.worktreeId),
+      tabId: hostTabId,
+      reason: 'user'
+    })
   // Why: main echoes the host tab id it was asked to close, never this window's tab id.
   const closeHostTab = () =>
-    withLocalSessionTabCloseOwner(args.worktreeId, hostTabId, () =>
-      callRuntimeRpc(args.target, 'session.tabs.close', {
-        worktree: toRuntimeWorktreeSelector(args.worktreeId),
-        tabId: hostTabId,
-        reason: 'user'
-      })
-    )
+    hostTabId === canonicalHostTabId
+      ? withLocalSessionTabCloseOwner(args.worktreeId, hostTabId, closeTabRpc)
+      : withLocalSessionTabCloseOwner(args.worktreeId, hostTabId, () =>
+          withLocalSessionTabCloseOwner(args.worktreeId, canonicalHostTabId, closeTabRpc)
+        )
   const promise = Promise.allSettled([
     closeStructuredAgentSession(args.target, args.sessionId),
     closeHostTab()
   ]).then((results) => {
     inFlightRetirements.delete(key)
-    for (const result of results) {
-      if (result.status === 'rejected') {
+    const [sessionClose, hostTabClose] = results
+    // agentSession.close may retire the snapshot row before session.tabs.close inspects it.
+    const hostTabAlreadyGone =
+      sessionClose.status === 'fulfilled' &&
+      hostTabClose.status === 'rejected' &&
+      hasRuntimeRpcErrorCode(hostTabClose.reason, 'tab_not_found')
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'rejected' && !(index === 1 && hostTabAlreadyGone)) {
         if (args.onError) {
           args.onError(result.reason)
         } else {
@@ -53,8 +66,7 @@ export function retireStructuredAgentSessionTab(args: {
         }
       }
     }
-    const [, hostTabClose] = results
-    return hostTabClose.status === 'fulfilled'
+    return hostTabClose.status === 'fulfilled' || hostTabAlreadyGone
   })
   inFlightRetirements.set(key, promise)
   return promise

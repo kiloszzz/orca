@@ -31,6 +31,8 @@ export type StructuredSessionSurface = {
   presentation?: ReturnType<
     StructuredSessionSurfaceRuntime['captureStructuredAgentSessionPresentation']
   >
+  /** True when local presentation scope was unavailable; durable table hide must still commit. */
+  presentationUnavailable?: true
 }
 
 export type StructuredAgentSessionCloseOptions = {
@@ -144,31 +146,43 @@ async function settleCancelledStart(
   }
 }
 
+export type StructuredSessionSurfaceHost = Pick<
+  StructuredAgentSessionHost,
+  'getSessionTabId' | 'setSessionTabVisibility' | 'notifySessionTabHidden'
+> & { deps: { logger: Pick<StructuredAgentSessionHost['deps']['logger'], 'warn'> } }
+
 /** Capture actual presentation independently: a failed SHOW can leave Retry with no table row. */
 export function captureStructuredSessionSurface(
-  host: StructuredAgentSessionHost,
+  host: StructuredSessionSurfaceHost,
   sessionId: string,
   runtime?: StructuredSessionSurfaceRuntime
 ): StructuredSessionSurface | null {
-  try {
-    return {
-      tableId: host.getSessionTabId(sessionId),
-      ...(runtime
-        ? { presentation: runtime.captureStructuredAgentSessionPresentation(sessionId) }
-        : {})
-    }
-  } catch (error) {
+  const warn = (error: unknown) =>
     host.deps.logger.warn('reading the closing chat surface failed', {
       scope: 'tab-close-capture',
       sessionId,
       error
     })
+  let tableId: string | null
+  try {
+    tableId = host.getSessionTabId(sessionId)
+  } catch (error) {
+    warn(error)
     return null
+  }
+  if (!runtime) {
+    return { tableId }
+  }
+  try {
+    return { tableId, presentation: runtime.captureStructuredAgentSessionPresentation(sessionId) }
+  } catch (error) {
+    warn(error)
+    return { tableId, presentationUnavailable: true }
   }
 }
 
 export function structuredSessionSurfaceIsCurrent(
-  host: StructuredAgentSessionHost,
+  host: StructuredSessionSurfaceHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime?: StructuredSessionSurfaceRuntime,
@@ -182,7 +196,7 @@ export function structuredSessionSurfaceIsCurrent(
       return false
     }
     if (!surface.presentation) {
-      return !runtime
+      return !runtime || surface.presentationUnavailable === true
     }
     if (!runtime) {
       return false
@@ -201,7 +215,7 @@ export function structuredSessionSurfaceIsCurrent(
 /** Bookkeeping cannot invalidate native proof or reach a surface created after admission.
  *  `background`: the chat keeps working with no tab, so it stays open. */
 export async function retireCapturedStructuredSessionSurface(
-  host: StructuredAgentSessionHost,
+  host: StructuredSessionSurfaceHost,
   sessionId: string,
   surface: StructuredSessionSurface | null,
   runtime?: StructuredSessionSurfaceRuntime,

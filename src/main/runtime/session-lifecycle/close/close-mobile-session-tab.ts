@@ -2,6 +2,7 @@ import { OrcaRuntimeWithCloseMobileRowInMainLayout } from './close-mobile-row-in
 import type { RuntimeMobileSessionTerminalTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import {
   adjudicateAbsentMobileSessionTabClose,
+  findMobileSessionTabToClose,
   resolveMobileSessionLifecycleCloseContext,
   type MobileSessionLifecycleCloseHost
 } from './mobile-session-lifecycle-close-adjudication'
@@ -79,13 +80,7 @@ export abstract class OrcaRuntimeWithCloseMobileSessionTab extends OrcaRuntimeWi
       : null
     const tab = options.expectedPtyCloseAuthority
       ? ptyCloseAuthority?.surface.tab
-      : (snapshot?.tabs.find((candidate) => candidate.id === tabId) ??
-        snapshot?.tabs.find(
-          (candidate) => candidate.type === 'terminal' && candidate.parentTabId === tabId
-        ) ??
-        snapshot?.tabs.find(
-          (candidate) => candidate.type === 'browser' && candidate.browserWorkspaceId === tabId
-        ))
+      : findMobileSessionTabToClose(snapshot, tabId)
     const lifecycleClose = resolveMobileSessionLifecycleCloseContext({
       host: this.getMobileSessionLifecycleCloseHost(),
       worktreeId,

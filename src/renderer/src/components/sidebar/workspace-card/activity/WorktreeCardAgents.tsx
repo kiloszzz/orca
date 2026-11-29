@@ -19,6 +19,7 @@ import { WorktreeAgentRowContextMenu } from './WorktreeAgentRowContextMenu'
 import { useWorktreeCardSendTargets } from './use-worktree-card-send-targets'
 import { useTranslate } from '@/i18n/use-translate'
 import { useWorktreeAgentActivation } from './use-worktree-agent-activation'
+import { closeWorktreeAgentRow } from './worktree-agent-row-close'
 import { opensClaudeParentConversation } from '@/lib/agent-session/navigation/claude-agent-row-view'
 import { IdleChildAgentGroupRow } from './worktree-card-idle-child-agents'
 import type { AgentChildren } from '@/store/slices/agent-status/projection/agent-row-display-model'
@@ -65,7 +66,10 @@ function WorktreeCardAgentsBody({
   const expansion = useWorktreeAgentExpansionState(worktreeId, executionHostId)
   const focusedPaneKey = useFocusedAgentPaneKey(worktreeId)
   const onActivate = useWorktreeAgentActivation(worktreeId, executionHostId)
-  const onDismiss = useAppStore((s) => s.dropAgentStatus)
+  const onDismiss = useCallback(
+    (paneKey: string) => closeWorktreeAgentRow(worktreeId, paneKey, executionHostId),
+    [worktreeId, executionHostId]
+  )
   const send = useAppStore((s) => s.sendPromptToSidebarAgentTarget)
   const targets = useWorktreeCardSendTargets(worktreeId)
   const onSend = useCallback(

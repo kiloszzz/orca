@@ -15,12 +15,18 @@ export function closeMobileSessionTabInStore(
   tabId: string
 ): boolean {
   const workspaceTabs = store.unifiedTabsByWorktree[worktreeId] ?? []
+  const matchesAgentTab = (tab: (typeof workspaceTabs)[number]): boolean =>
+    tab.contentType === 'agent-session' && `agent-session:${tab.entityId}` === tabId
   if (
-    workspaceTabs.some((tab) => (tab.id === tabId || tab.entityId === tabId) && isBotChatTab(tab))
+    workspaceTabs.some(
+      (tab) =>
+        (tab.id === tabId || tab.entityId === tabId || matchesAgentTab(tab)) && isBotChatTab(tab)
+    )
   ) {
     return false
   }
-  const exactTab = workspaceTabs.find((tab) => tab.id === tabId)
+  const exactTab =
+    workspaceTabs.find((tab) => tab.id === tabId) ?? workspaceTabs.find(matchesAgentTab)
   if (exactTab) {
     return store.closeUnifiedTab(exactTab.id) !== null
   }

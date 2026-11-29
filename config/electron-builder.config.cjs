@@ -270,6 +270,8 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 module.exports = {
   appId,
   productName: 'Orca',
+  // Strip unused Chromium/Electron locale packs (.lproj / .pak) to save ~46 MB in Orca.app.
+  electronLanguages: ['en-US', 'en_US', 'zh-CN', 'zh_CN'],
   protocols: [{ name: 'Orca', schemes: ['orca'] }],
   toolsets: { appimage: '1.0.3' },
   ...(devChannelBuildVersion

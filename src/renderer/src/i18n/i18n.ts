@@ -2,43 +2,21 @@ import type { TOptions } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import enRuntimeRequired from './en-runtime-required.json'
-import deCatalogUrl from './locales/de.json?url'
-import esCatalogUrl from './locales/es.json?url'
-import frCatalogUrl from './locales/fr.json?url'
-import jaCatalogUrl from './locales/ja.json?url'
-import koCatalogUrl from './locales/ko.json?url'
-import ptCatalogUrl from './locales/pt.json?url'
-import ruCatalogUrl from './locales/ru.json?url'
-import trCatalogUrl from './locales/tr.json?url'
 import zhCatalogUrl from './locales/zh.json?url'
-import zhHantCatalogUrl from './locales/zh-Hant.json?url'
 import {
   advanceTranslationResourceVersion,
   getTranslationResourceVersion
 } from './translation-resource-version'
 import { resolveUiLocale } from './supported-languages'
-import { DEFAULT_UI_LOCALE, type SupportedUiLocale } from '../../../shared/i18n/ui-locale'
+import { DEFAULT_UI_LOCALE } from '../../../shared/i18n/ui-locale'
 import type { UiLanguage } from '../../../shared/i18n/ui-language'
 import type { PluginLanguagePackRegistration } from '../../../shared/plugins/artifacts/plugin-language-pack-artifact'
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import { supportedIntlLocale } from './intl-locale-support'
 import { createOrcaI18n } from '../../../shared/i18n/orca-i18n-instance'
 
-// Fetch catalogs as data: Chromium caches rejected module imports for the document's lifetime.
-const NON_DEFAULT_LOCALE_URLS: Record<Exclude<SupportedUiLocale, 'en'>, string> = {
-  de: deCatalogUrl,
-  es: esCatalogUrl,
-  fr: frCatalogUrl,
-  ja: jaCatalogUrl,
-  ko: koCatalogUrl,
-  pt: ptCatalogUrl,
-  ru: ruCatalogUrl,
-  tr: trCatalogUrl,
-  zh: zhCatalogUrl,
-  'zh-Hant': zhHantCatalogUrl
-}
-
-const LOCALE_CATALOG_URLS = new Map<string, string>(Object.entries(NON_DEFAULT_LOCALE_URLS))
+// Ship only zh alongside inline English so unused built-in catalogs stay out of renderer/web/asar bundles.
+const LOCALE_CATALOG_URLS = new Map<string, string>([['zh', zhCatalogUrl]])
 
 // Built-in catalogs ship every CLDR plural form (sync:localization-catalog), so they load as-is.
 async function fetchLocaleCatalog(url: string): Promise<Record<string, unknown>> {

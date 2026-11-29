@@ -1,6 +1,10 @@
 import { ListRow } from '../components/list/ListGroup'
-import { SUPPORTED_UI_LOCALES } from '../../../src/shared/i18n/ui-locale'
-import { UI_LANGUAGE_NATIVE_NAMES, UI_LANGUAGE_SYSTEM } from '../../../src/shared/i18n/ui-language'
+import {
+  UI_LANGUAGE_CHINESE,
+  UI_LANGUAGE_ENGLISH,
+  UI_LANGUAGE_NATIVE_NAMES,
+  UI_LANGUAGE_SYSTEM
+} from '../../../src/shared/i18n/ui-language'
 import { isMobilePseudoLocalizationEnabled, setMobilePseudoLocalization } from '../i18n/mobile-i18n'
 import {
   resolveMobileUiLocale,
@@ -14,7 +18,8 @@ import { SettingsSection } from './settings-screen-frame'
 
 const LANGUAGE_CHOICES: readonly MobileUiLanguagePreference[] = [
   UI_LANGUAGE_SYSTEM,
-  ...SUPPORTED_UI_LOCALES
+  UI_LANGUAGE_ENGLISH,
+  UI_LANGUAGE_CHINESE
 ]
 
 export function UiLanguageSettingsSection() {

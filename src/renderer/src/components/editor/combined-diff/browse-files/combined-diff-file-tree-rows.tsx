@@ -18,7 +18,8 @@ export function CombinedDiffFileTreeRows({
   sourceWorkspaceId,
   activeSectionKey,
   sectionIndexByKey,
-  collapsedDirectoryKeys,
+  expandedDirectoryKeys,
+  expandAll = false,
   visibleFileCounts,
   scrollElement,
   onToggleDirectory,
@@ -30,7 +31,8 @@ export function CombinedDiffFileTreeRows({
   sourceWorkspaceId?: string
   activeSectionKey: string | null
   sectionIndexByKey: ReadonlyMap<string, number>
-  collapsedDirectoryKeys: ReadonlySet<string>
+  expandedDirectoryKeys: ReadonlySet<string>
+  expandAll?: boolean
   visibleFileCounts: ReadonlyMap<string, number> | undefined
   scrollElement: HTMLDivElement | null
   onToggleDirectory: (key: string) => void
@@ -51,7 +53,7 @@ export function CombinedDiffFileTreeRows({
           sourceWorkspaceId={sourceWorkspaceId}
           activeSectionKey={activeSectionKey}
           sectionIndexByKey={sectionIndexByKey}
-          isCollapsed={collapsedDirectoryKeys.has(node.key)}
+          isCollapsed={!expandAll && !expandedDirectoryKeys.has(node.key)}
           visibleFileCount={visibleFileCounts?.get(node.key)}
           onToggleDirectory={onToggleDirectory}
           onNavigate={onNavigate}

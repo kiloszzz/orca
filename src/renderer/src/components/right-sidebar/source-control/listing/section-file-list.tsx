@@ -23,7 +23,7 @@ export function SourceControlSectionFileList({
   fileListScrollElement,
   normalizedFilter,
   isExecutingBulk,
-  collapsedTreeDirs,
+  expandedTreeDirs,
   toggleTreeDir,
   requestDiscardPaths,
   handleStageAllPaths,
@@ -51,7 +51,7 @@ export function SourceControlSectionFileList({
   fileListScrollElement: HTMLDivElement | null
   normalizedFilter: string
   isExecutingBulk: boolean
-  collapsedTreeDirs: Set<string>
+  expandedTreeDirs: Set<string>
   toggleTreeDir: (key: string) => void
   requestDiscardPaths: (area: DiscardAllArea, paths: readonly string[]) => void
   handleStageAllPaths: (paths: readonly string[]) => Promise<void>
@@ -97,7 +97,7 @@ export function SourceControlSectionFileList({
               actionPaths={getSourceControlDirectoryActionPaths(node)}
               hideBulkActions={Boolean(normalizedFilter)}
               isExecutingBulk={isExecutingBulk}
-              isCollapsed={collapsedTreeDirs.has(node.key)}
+              isCollapsed={!normalizedFilter && !expandedTreeDirs.has(node.key)}
               onToggle={() => toggleTreeDir(node.key)}
               onRequestDiscardPaths={requestDiscardPaths}
               onStagePaths={handleStageAllPaths}

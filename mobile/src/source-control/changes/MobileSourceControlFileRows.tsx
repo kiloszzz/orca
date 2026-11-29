@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
 import { Minus, Plus, Undo2 } from 'lucide-react-native'
-import { colors } from '../../theme/mobile-theme'
+import { colors, spacing } from '../../theme/mobile-theme'
 import { STATUS_LABELS } from '../../../../src/shared/git/status/git-status-labels'
 import type {
   GitConflictKind,
@@ -60,6 +60,7 @@ function FileRowBody({
   status,
   path,
   detail,
+  hideFolderPath = false,
   added,
   removed,
   trailing,
@@ -69,6 +70,7 @@ function FileRowBody({
   path: string
   /** Leads the folder line, e.g. a conflict kind or a rename source. */
   detail?: string
+  hideFolderPath?: boolean
   added?: number
   removed?: number
   trailing?: ReactNode
@@ -77,7 +79,12 @@ function FileRowBody({
 }) {
   useMobileColorScheme()
   const { name, folder } = splitGitPath(path)
-  const subtitle = detail ? (folder ? `${detail} · ${folder}` : detail) : folder
+  const visibleFolder = hideFolderPath ? '' : folder
+  const subtitle = detail
+    ? visibleFolder
+      ? `${detail} · ${visibleFolder}`
+      : detail
+    : visibleFolder
   return (
     <>
       <View style={styles.statusBadge}>
@@ -107,10 +114,14 @@ function FileRowBody({
 
 export function ChangeFileRow({
   item,
-  state
+  state,
+  depth = 0,
+  hideFolderPath = false
 }: {
   item: MobileGitStatusEntryView
   state: FileRowState
+  depth?: number
+  hideFolderPath?: boolean
 }) {
   useMobileColorScheme()
   const t = useMobileTranslation()
@@ -212,6 +223,7 @@ export function ChangeFileRow({
         <Pressable
           style={({ pressed }) => [
             styles.fileRow,
+            depth > 0 && { paddingLeft: depth * spacing.lg },
             pressed && item.canOpen && styles.fileRowPressed,
             !item.canOpen && !hasConflictActions && styles.fileRowUnavailable
           ]}
@@ -235,6 +247,7 @@ export function ChangeFileRow({
             status={item.status}
             path={item.path}
             detail={detail}
+            hideFolderPath={hideFolderPath}
             added={item.added}
             removed={item.removed}
             trailing={trailing(guardPress)}
@@ -248,10 +261,14 @@ export function ChangeFileRow({
 
 export function BranchFileRow({
   entry,
-  state
+  state,
+  depth = 0,
+  hideFolderPath = false
 }: {
   entry: MobileBranchEntryView
   state: Pick<FileRowState, 'busyAction' | 'openDiffForFile'>
+  depth?: number
+  hideFolderPath?: boolean
 }) {
   useMobileColorScheme()
   const t = useMobileTranslation()
@@ -259,6 +276,7 @@ export function BranchFileRow({
     <Pressable
       style={({ pressed }) => [
         styles.fileRow,
+        depth > 0 && { paddingLeft: depth * spacing.lg },
         pressed && entry.canOpen && styles.fileRowPressed,
         !entry.canOpen && styles.fileRowUnavailable
       ]}
@@ -280,6 +298,7 @@ export function BranchFileRow({
             ? t('sourceControl.fileRows.renamedFrom', 'from {{path}}', { path: entry.oldPath })
             : undefined
         }
+        hideFolderPath={hideFolderPath}
         added={entry.added}
         removed={entry.removed}
       />

@@ -28,7 +28,7 @@ import { useWorktreeGitStatusObservation } from '../source-control/sync/use-work
 import { useSourceControlWatchConsumer } from '@/components/editor/external-changes/watching/source-control-watch-consumers'
 import { useSectionOnScreen } from '../source-control/panel/section-viewport-presence'
 import { sourceControlFileWatchRuntimeEnvironmentId } from '../source-control/sync/worktree-git-owner-target'
-import { FolderWorkspaceEmptyState } from './folder-workspace-empty-state'
+import { FolderWorkspaceNestedReposPanel } from './FolderWorkspaceNestedReposPanel'
 import {
   FOLDER_WORKTREE_CARD_CLASS,
   FolderWorktreeSectionHeader
@@ -269,17 +269,10 @@ export default function FolderWorkspaceSourceControlPanel() {
         </Tooltip>
       </div>
       {owners.length === 0 ? (
-        <FolderWorkspaceEmptyState
+        <FolderWorkspaceNestedReposPanel
           folderWorkspace={resolution.folderWorkspace ?? null}
-          showRepoActions={resolution.owners.length === 0}
-          title={t(
-            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyTitle',
-            'No attached worktrees yet'
-          )}
-          copy={t(
-            'auto.components.rightSidebar.FolderWorkspaceWorktreesPanel.emptyCopy',
-            'Worktrees created from this workspace will show up here.'
-          )}
+          executionHostId={executionHostId}
+          refreshers={refreshers}
         />
       ) : (
         <div

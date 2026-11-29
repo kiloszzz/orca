@@ -29,6 +29,11 @@ import {
   buildSubmoduleInnerCommitRangeDiff,
   buildSubmodulePointerDiff
 } from '../submodules/submodule-diff'
+import {
+  isInsideGitRepository,
+  resolveNestedGitOldPath,
+  resolveNestedGitRepoTarget
+} from '../nested-repos/nested-git-repo-discovery'
 
 type FileDiffOptions = GitRuntimeOptions & { oldPath?: string }
 
@@ -39,6 +44,16 @@ export async function getDiff(
   compareAgainstHead = false,
   options: FileDiffOptions = {}
 ): Promise<GitDiffResult> {
+  const hostWorktreePath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (!(await isInsideGitRepository(hostWorktreePath))) {
+    const nested = await resolveNestedGitRepoTarget(worktreePath, filePath, options)
+    if (nested) {
+      return getDiff(nested.repoPath, nested.innerPath, staged, compareAgainstHead, {
+        ...options,
+        oldPath: resolveNestedGitOldPath(nested.repoRelPath, options.oldPath)
+      })
+    }
+  }
   const readKey = stableInFlightKey([
     'diff',
     worktreePath,

@@ -1,9 +1,11 @@
 import type { EditorGet, EditorSet } from '../types/editor-set-get'
 import type { EditorSlice } from '../types/editor-slice'
 import {
+  areBranchLineTotalsEqual,
   areGitStatusEntriesEqual,
   areTrackedConflictMapsEqual,
-  reconcileOpenFilesForStatus
+  reconcileOpenFilesForStatus,
+  updateOptionalWorktreeEntry
 } from './git-status-reconciliation'
 import {
   branchCompareMatchesStatusHead,
@@ -22,6 +24,7 @@ export function createGitStatusActions(
   | 'gitStatusHeadByWorktree'
   | 'gitRebaseIndexObservationByWorktree'
   | 'gitStatusHugeByWorktree'
+  | 'gitStatusNestedReposByWorktree'
   | 'gitStatusReadErrorByWorktree'
   | 'gitBranchLineTotalByWorktree'
   | 'gitIgnoredPathsByWorktree'
@@ -36,6 +39,7 @@ export function createGitStatusActions(
     gitStatusHeadByWorktree: {},
     gitRebaseIndexObservationByWorktree: {},
     gitStatusHugeByWorktree: {},
+    gitStatusNestedReposByWorktree: {},
     gitStatusReadErrorByWorktree: {},
     gitBranchLineTotalByWorktree: {},
     gitIgnoredPathsByWorktree: {},
@@ -158,6 +162,12 @@ export function createGitStatusActions(
         const nextHuge = status.didHitLimit ? { limit: nextEntries.length } : undefined
         const hugeUnchanged = (prevHuge?.limit ?? null) === (nextHuge?.limit ?? null)
 
+        const prevNestedRepos = s.gitStatusNestedReposByWorktree[worktreeId]
+        const nextNestedRepos = status.nestedRepos?.length ? status.nestedRepos : undefined
+        const nestedReposUnchanged =
+          (prevNestedRepos?.length ?? 0) === (nextNestedRepos?.length ?? 0) &&
+          (prevNestedRepos ?? []).every((repo, idx) => repo === nextNestedRepos?.[idx])
+
         const prevBranchLineTotal = s.gitBranchLineTotalByWorktree[worktreeId] ?? null
         // Omission preserves deferred totals; explicit unavailability clears only its own fork point.
         const totalUnavailable =
@@ -167,21 +177,10 @@ export function createGitStatusActions(
           status.didHitLimit || totalUnavailable
             ? null
             : (status.branchLineTotal ?? prevBranchLineTotal)
-        const branchLineTotalUnchanged =
-          prevBranchLineTotal === nextBranchLineTotal ||
-          (prevBranchLineTotal !== null &&
-            nextBranchLineTotal !== null &&
-            prevBranchLineTotal.added === nextBranchLineTotal.added &&
-            prevBranchLineTotal.removed === nextBranchLineTotal.removed &&
-            prevBranchLineTotal.mergeBase === nextBranchLineTotal.mergeBase &&
-            (prevBranchLineTotal.test?.added ?? null) ===
-              (nextBranchLineTotal.test?.added ?? null) &&
-            (prevBranchLineTotal.test?.removed ?? null) ===
-              (nextBranchLineTotal.test?.removed ?? null) &&
-            (prevBranchLineTotal.generated?.added ?? null) ===
-              (nextBranchLineTotal.generated?.added ?? null) &&
-            (prevBranchLineTotal.generated?.removed ?? null) ===
-              (nextBranchLineTotal.generated?.removed ?? null))
+        const branchLineTotalUnchanged = areBranchLineTotalsEqual(
+          prevBranchLineTotal,
+          nextBranchLineTotal
+        )
 
         const readErrorUnchanged = !Object.hasOwn(s.gitStatusReadErrorByWorktree, worktreeId)
 
@@ -207,6 +206,7 @@ export function createGitStatusActions(
           operationUnchanged &&
           ignoredUnchanged &&
           hugeUnchanged &&
+          nestedReposUnchanged &&
           branchLineTotalUnchanged &&
           readErrorUnchanged &&
           statusHeadUnchanged &&
@@ -216,35 +216,24 @@ export function createGitStatusActions(
           return s
         }
 
-        const nextBranchLineTotalMap = branchLineTotalUnchanged
-          ? s.gitBranchLineTotalByWorktree
-          : nextBranchLineTotal
-            ? { ...s.gitBranchLineTotalByWorktree, [worktreeId]: nextBranchLineTotal }
-            : (() => {
-                const copy = { ...s.gitBranchLineTotalByWorktree }
-                delete copy[worktreeId]
-                return copy
-              })()
-
-        const nextHugeMap = hugeUnchanged
-          ? s.gitStatusHugeByWorktree
-          : nextHuge
-            ? { ...s.gitStatusHugeByWorktree, [worktreeId]: nextHuge }
-            : (() => {
-                const copy = { ...s.gitStatusHugeByWorktree }
-                delete copy[worktreeId]
-                return copy
-              })()
-
-        const nextStatusHeadMap = statusHeadUnchanged
-          ? s.gitStatusHeadByWorktree
-          : nextStatusHead
-            ? { ...s.gitStatusHeadByWorktree, [worktreeId]: nextStatusHead }
-            : (() => {
-                const copy = { ...s.gitStatusHeadByWorktree }
-                delete copy[worktreeId]
-                return copy
-              })()
+        const nextBranchLineTotalMap = updateOptionalWorktreeEntry(
+          s.gitBranchLineTotalByWorktree,
+          worktreeId,
+          branchLineTotalUnchanged,
+          nextBranchLineTotal
+        )
+        const nextHugeMap = updateOptionalWorktreeEntry(
+          s.gitStatusHugeByWorktree,
+          worktreeId,
+          hugeUnchanged,
+          nextHuge
+        )
+        const nextStatusHeadMap = updateOptionalWorktreeEntry(
+          s.gitStatusHeadByWorktree,
+          worktreeId,
+          statusHeadUnchanged,
+          nextStatusHead
+        )
         const nextBranchCompareSummaries = shouldInvalidateBranchCompare
           ? {
               ...s.gitBranchCompareSummaryByWorktree,
@@ -254,18 +243,23 @@ export function createGitStatusActions(
         const nextBranchChanges = shouldInvalidateBranchCompare
           ? { ...s.gitBranchChangesByWorktree, [worktreeId]: [] }
           : s.gitBranchChangesByWorktree
-
-        const nextReadErrorMap = readErrorUnchanged
-          ? s.gitStatusReadErrorByWorktree
-          : (() => {
-              const copy = { ...s.gitStatusReadErrorByWorktree }
-              delete copy[worktreeId]
-              return copy
-            })()
+        const nextReadErrorMap = updateOptionalWorktreeEntry(
+          s.gitStatusReadErrorByWorktree,
+          worktreeId,
+          readErrorUnchanged,
+          undefined
+        )
+        const nextNestedReposMap = updateOptionalWorktreeEntry(
+          s.gitStatusNestedReposByWorktree,
+          worktreeId,
+          nestedReposUnchanged,
+          nextNestedRepos
+        )
 
         return {
           openFiles: nextOpenFiles,
           gitStatusHugeByWorktree: nextHugeMap,
+          gitStatusNestedReposByWorktree: nextNestedReposMap,
           gitStatusReadErrorByWorktree: nextReadErrorMap,
           gitBranchLineTotalByWorktree: nextBranchLineTotalMap,
           gitStatusHeadByWorktree: nextStatusHeadMap,

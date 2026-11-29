@@ -12,11 +12,10 @@ import {
   applyGitStatusEntryAreasToSourceControlTree,
   buildGitStatusSourceControlTree,
   buildSourceControlTree,
-  compactSourceControlTree,
-  flattenSourceControlTree,
   namespaceSourceControlTreeDirectoryKeys,
   type SourceControlTreeNode
 } from '../../../../../../shared/source-control/listing/source-control-tree'
+import { flattenExpandedSourceControlTree } from '../../../../../../shared/source-control/listing/source-control-tree-disclosure'
 import {
   buildSourceControlDisplaySections,
   groupSourceControlEntries,
@@ -86,7 +85,7 @@ export function useSourceControlFileProjection({
   activeWorktreeId,
   worktreePath,
   isFolder,
-  collapsedTreeDirs,
+  expandedTreeDirs,
   expandedSubmoduleKeys,
   submoduleStatusByKey,
   sourceControlViewMode,
@@ -102,7 +101,7 @@ export function useSourceControlFileProjection({
   activeWorktreeId: string | null
   worktreePath: string | null
   isFolder: boolean
-  collapsedTreeDirs: Set<string>
+  expandedTreeDirs: Set<string>
   expandedSubmoduleKeys: Set<string>
   submoduleStatusByKey: Record<string, SubmoduleStatusState>
   sourceControlViewMode: SourceControlViewMode
@@ -159,9 +158,8 @@ export function useSourceControlFileProjection({
     const roots: Partial<Record<SourceControlDisplaySectionId, GitStatusSourceControlTreeNode[]>> =
       {}
     for (const section of displaySections) {
-      const sectionRoots = compactSourceControlTree(
-        buildGitStatusSourceControlTree(section.area, section.items)
-      )
+      // Keep every folder level separate so expanding reveals only the immediate next level.
+      const sectionRoots = buildGitStatusSourceControlTree(section.area, section.items)
       // Conflict folders need section-local collapse keys even when their paths match Changes.
       roots[section.id] = applyGitStatusEntryAreasToSourceControlTree(
         section.id === 'conflicts'
@@ -173,6 +171,7 @@ export function useSourceControlFileProjection({
   }, [displaySections, sourceControlViewMode])
 
   const languageRevision = useUiLanguageRevision()
+  const expandFilteredTreeDirs = Boolean(normalizedFilter)
   const visibleTreeRowsBySection = useMemo(() => {
     if (sourceControlViewMode !== 'tree') {
       return EMPTY_TREE_ROWS_BY_SECTION
@@ -180,7 +179,11 @@ export function useSourceControlFileProjection({
     const rows: Partial<Record<SourceControlDisplaySectionId, RenderableSourceControlNode[]>> = {}
     for (const section of displaySections) {
       rows[section.id] = injectExpandedSubmoduleRows(
-        flattenSourceControlTree(treeRootsBySection[section.id] ?? [], collapsedTreeDirs),
+        flattenExpandedSourceControlTree(
+          treeRootsBySection[section.id] ?? [],
+          expandedTreeDirs,
+          expandFilteredTreeDirs
+        ),
         expandedSubmoduleKeys,
         submoduleStatusByKey,
         getSubmoduleLoadingLabel(t),
@@ -190,7 +193,8 @@ export function useSourceControlFileProjection({
     return rows
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- placeholder labels read the UI language.
   }, [
-    collapsedTreeDirs,
+    expandFilteredTreeDirs,
+    expandedTreeDirs,
     displaySections,
     treeRootsBySection,
     expandedSubmoduleKeys,
@@ -229,16 +233,20 @@ export function useSourceControlFileProjection({
   const branchTreeRoots = useMemo(
     () =>
       sourceControlViewMode === 'tree'
-        ? compactSourceControlTree(buildSourceControlTree('branch', filteredBranchEntries))
+        ? buildSourceControlTree('branch', filteredBranchEntries)
         : EMPTY_BRANCH_TREE_NODES,
     [filteredBranchEntries, sourceControlViewMode]
   )
   const visibleBranchTreeRows = useMemo(
     () =>
       sourceControlViewMode === 'tree'
-        ? flattenSourceControlTree(branchTreeRoots, collapsedTreeDirs)
+        ? flattenExpandedSourceControlTree(
+            branchTreeRoots,
+            expandedTreeDirs,
+            expandFilteredTreeDirs
+          )
         : EMPTY_BRANCH_TREE_NODES,
-    [branchTreeRoots, collapsedTreeDirs, sourceControlViewMode]
+    [branchTreeRoots, expandFilteredTreeDirs, expandedTreeDirs, sourceControlViewMode]
   )
 
   const visibleSelectionEntries = useMemo(() => {

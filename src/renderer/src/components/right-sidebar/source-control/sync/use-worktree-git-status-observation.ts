@@ -106,6 +106,8 @@ export function useWorktreeGitStatusObservation(
   const selectedRepo = useRepoById(owner ? null : activeRepoId)
   const activeRepo = owner?.repo ?? selectedRepo
   const activeRepoSupportsGit = activeRepo ? isGitRepoKind(activeRepo) : false
+  // Folder workspaces can contain nested Git repositories (depth <= 2), so observe status for any repo row.
+  const activeRepoCanReadStatus = activeRepo !== null
   const activeConnectionId = activeRepo?.connectionId ?? null
   const isActiveConnectionReady = useAppStore(
     (s) =>
@@ -115,7 +117,7 @@ export function useWorktreeGitStatusObservation(
     enabled &&
     !!activeWorktreeId &&
     !!worktreePath &&
-    activeRepoSupportsGit &&
+    activeRepoCanReadStatus &&
     pollingAllowed &&
     isActiveConnectionReady
   // Pause only evidence-free polling: gating signal refreshes too would prevent a fresh result from clearing huge status.
@@ -126,7 +128,7 @@ export function useWorktreeGitStatusObservation(
     : null
   // Main binds one upstream ref (the selected worktree's); sections must not add per-tick resolutions.
   const publishUpstreamRefWatch = useGitStatusUpstreamRefWatch({
-    enabled: canFetchActiveWorktreeGitStatus && !owner,
+    enabled: canFetchActiveWorktreeGitStatus && activeRepoSupportsGit && !owner,
     executionHostId: activeExecutionHostId,
     worktreeId: activeWorktreeId,
     worktreePath
@@ -295,7 +297,7 @@ export function useWorktreeGitStatusObservation(
 
   useGitStatusFileWatchRefresh({
     activeConnectionId,
-    activeRepoSupportsGit,
+    activeRepoSupportsGit: activeRepoCanReadStatus,
     activeWorktreeId,
     enabled: canFetchActiveWorktreeGitStatus,
     runtimeEnvironmentId: fileWatchRuntimeEnvironmentId,

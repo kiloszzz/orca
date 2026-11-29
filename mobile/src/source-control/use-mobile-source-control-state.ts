@@ -99,6 +99,8 @@ export function useMobileSourceControlState(params: MobileSourceControlStatePara
   const { router, openDiffForFile } = useMobileSourceControlOpeners({ hostId, worktreeId, name })
 
   const status = screenState.kind === 'ready' ? screenState.status : null
+  const nestedRepos = status?.nestedRepos ?? []
+  const isNestedRepoContainer = nestedRepos.length > 0
   const entries = status?.entries ?? []
   const derivedEntries = useMemo(() => buildMobileGitStatusEntryViews(entries), [entries])
   const sections = useMobileSourceControlSections(derivedEntries, settings.groupOrder)
@@ -224,8 +226,10 @@ export function useMobileSourceControlState(params: MobileSourceControlStatePara
     insets,
     router,
     setRootRef,
-    worktreeLabel: status ? branchLabel : worktreeLabel,
+    worktreeLabel: status && !isNestedRepoContainer ? branchLabel : worktreeLabel,
     screenState,
+    nestedRepos,
+    isNestedRepoContainer,
     branchCompareState,
     busyAction,
     commitMessage,

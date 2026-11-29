@@ -5,10 +5,12 @@ import { FileTypeIcon, FolderIcon } from '@/components/icons/FileTypeIcon'
 import { cn } from '@/lib/class-names'
 import {
   buildSourceControlTree,
-  compactSourceControlTree,
-  flattenSourceControlTree,
   type SourceControlTreeNode
 } from '../../../../../shared/source-control/listing/source-control-tree'
+import {
+  flattenExpandedSourceControlTree,
+  toggleExpandedSourceControlTreeDirectory
+} from '../../../../../shared/source-control/listing/source-control-tree-disclosure'
 import { VirtualizedList } from '@/components/ui/virtualized-list'
 import type { ConflictReviewEntry } from '../../../../../shared/editor/views/editor-tab-view-types'
 import type { GitStatusEntry } from '../../../../../shared/git/status/git-status-types'
@@ -28,10 +30,10 @@ export const CONFLICT_REVIEW_ROW_HEIGHT_PX = 25
 
 function buildConflictReviewRows(
   entries: readonly ConflictReviewTreeEntry[],
-  collapsedDirectoryKeys: ReadonlySet<string>
+  expandedDirectoryKeys: ReadonlySet<string>
 ): ConflictReviewTreeNode[] {
-  const roots = compactSourceControlTree(buildSourceControlTree('conflict-review', [...entries]))
-  return flattenSourceControlTree(roots, collapsedDirectoryKeys)
+  const roots = buildSourceControlTree('conflict-review', [...entries])
+  return flattenExpandedSourceControlTree(roots, expandedDirectoryKeys)
 }
 
 export function ConflictReviewFileTree({
@@ -48,25 +50,17 @@ export function ConflictReviewFileTree({
   onOpenEntry: (entry: GitStatusEntry) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [collapsedDirectoryKeys, setCollapsedDirectoryKeys] = React.useState<Set<string>>(
+  const [expandedDirectoryKeys, setExpandedDirectoryKeys] = React.useState<Set<string>>(
     () => new Set()
   )
   const rows = React.useMemo(
-    () => buildConflictReviewRows(entries, collapsedDirectoryKeys),
-    [collapsedDirectoryKeys, entries]
+    () => buildConflictReviewRows(entries, expandedDirectoryKeys),
+    [expandedDirectoryKeys, entries]
   )
   // Use state: a ref is unattached when the virtualizer first observes.
   const [listScrollElement, setListScrollElement] = React.useState<HTMLDivElement | null>(null)
   const toggleDirectory = React.useCallback((key: string) => {
-    setCollapsedDirectoryKeys((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
+    setExpandedDirectoryKeys((prev) => toggleExpandedSourceControlTreeDirectory(prev, key))
   }, [])
 
   if (collapsed) {
@@ -113,7 +107,7 @@ export function ConflictReviewFileTree({
               <ConflictReviewFileTreeRow
                 key={node.key}
                 node={node}
-                isCollapsed={collapsedDirectoryKeys.has(node.key)}
+                isCollapsed={!expandedDirectoryKeys.has(node.key)}
                 isSelected={node.type === 'file' && node.entry.path === selectedPath}
                 onToggleDirectory={toggleDirectory}
                 onOpenEntry={onOpenEntry}

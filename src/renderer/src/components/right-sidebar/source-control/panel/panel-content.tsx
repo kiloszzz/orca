@@ -35,7 +35,7 @@ export function SourceControlPanelContent({
     changeScope,
     collapsedSections,
     commitScopeFiles,
-    collapsedTreeDirs,
+    expandedTreeDirs,
     conflictOperation,
     diffCommentCountByPath,
     displaySections,
@@ -64,6 +64,8 @@ export function SourceControlPanelContent({
     isCheckingRecoveryAdmission,
     isCommitting,
     isExecutingBulk,
+    isFolder,
+    isNestedRepoContainer,
     normalizedFilter,
     openAllDiffs,
     openBranchAllDiffs,
@@ -115,10 +117,13 @@ export function SourceControlPanelContent({
     normalizedFilter,
     stickyFilterActive
   )
+  const isMultiRepoFolder = isFolder || isNestedRepoContainer
   const commitSurfaceShown =
+    !isMultiRepoFolder &&
     scopeKind !== 'commit' &&
     shouldRenderCommitArea(unresolvedConflicts.length, conflictOperation, recovery.supported)
   const showGenericEmptyState =
+    !isMultiRepoFolder &&
     scopeKind === 'all' &&
     statusReadError === undefined &&
     !hasUncommittedEntries &&
@@ -228,7 +233,7 @@ export function SourceControlPanelContent({
           visibleTreeRowsBySection={visibleTreeRowsBySection}
           visibleListRowsBySection={visibleListRowsBySection}
           fileListScrollElement={fileListScrollElement}
-          collapsedTreeDirs={collapsedTreeDirs}
+          expandedTreeDirs={expandedTreeDirs}
           toggleTreeDir={toggleTreeDir}
           requestDiscardPaths={requestDiscardPaths}
           expandedSubmoduleKeys={expandedSubmoduleKeys}
@@ -250,7 +255,7 @@ export function SourceControlPanelContent({
         />
       )}
 
-      {scopeKind === 'uncommitted' &&
+      {(scopeKind === 'uncommitted' || isMultiRepoFolder) &&
       !hasUncommittedEntries &&
       !normalizedFilter &&
       statusReadError === undefined ? (
@@ -302,7 +307,8 @@ export function SourceControlPanelContent({
             sourceControlViewMode={sourceControlViewMode}
             visibleBranchTreeRows={visibleBranchTreeRows}
             fileListScrollElement={fileListScrollElement}
-            collapsedTreeDirs={collapsedTreeDirs}
+            expandedTreeDirs={expandedTreeDirs}
+            expandAllTreeDirs={Boolean(normalizedFilter)}
             toggleTreeDir={toggleTreeDir}
             currentWorktreeId={currentWorktreeId}
             worktreePath={worktreePath}
@@ -331,7 +337,8 @@ export function SourceControlPanelContent({
           sourceControlViewMode={sourceControlViewMode}
           visibleBranchTreeRows={visibleBranchTreeRows}
           fileListScrollElement={fileListScrollElement}
-          collapsedTreeDirs={collapsedTreeDirs}
+          expandedTreeDirs={expandedTreeDirs}
+          expandAllTreeDirs={Boolean(normalizedFilter)}
           toggleTreeDir={toggleTreeDir}
           currentWorktreeId={currentWorktreeId}
           worktreePath={worktreePath}

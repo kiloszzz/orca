@@ -44,6 +44,14 @@ export abstract class RuntimeWorkspaceFileTargets extends RuntimeMarkdownTabOper
     localGitOptions?: { wslDistro?: string }
   }> {
     const store = this.requireStore()
+    const folderScope = await this.resolveFolderWorkspaceLaunchScope(worktreeSelector)
+    if (folderScope?.folderWorkspace) {
+      return {
+        worktree: this.folderWorkspaceToResolvedWorktree(folderScope.folderWorkspace),
+        executionHostId: getConnectionExecutionHostId(folderScope.connectionId),
+        localGitOptions: {}
+      }
+    }
     const worktree = await this.resolveGitWorktreeSelector(worktreeSelector)
     const routing = resolveWorktreeHostRouting(store.getRepos(), worktree)
     if (routing.kind === 'ambiguous') {

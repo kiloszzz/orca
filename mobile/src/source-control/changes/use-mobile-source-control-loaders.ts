@@ -8,7 +8,7 @@ import type { HostInstance } from 'react-native'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
-import { isSyntheticWorkspaceRoute } from '../../session/synthetic-workspace-route'
+import { isFloatingWorkspaceWorktreeId } from '../../session/floating-workspace'
 import { defineHostQuery, readHostQueryLive, useHostQuery } from '../../query/host-query'
 import { hostScreenState } from '../../query/host-query-screen-state'
 import { useLastShownData } from '../../query/use-last-shown-data'
@@ -88,7 +88,7 @@ export function useMobileSourceControlLoaders(params: Params): MobileSourceContr
   const queryClient = useQueryClient()
   const exec = useWorkspaceExecutionHost() ?? 'local'
   const target = useMemo(() => ({ exec, worktree: worktreeId }), [exec, worktreeId])
-  const statusEnabled = worktreeId !== '' && !isSyntheticWorkspaceRoute(worktreeId)
+  const statusEnabled = worktreeId !== '' && !isFloatingWorkspaceWorktreeId(worktreeId)
   const refocusRef = useRef(false)
   // A screen under another one stops observing, so it revalidates when it is back on top rather than while hidden.
   const [focused, setFocused] = useState(true)
@@ -147,7 +147,7 @@ export function useMobileSourceControlLoaders(params: Params): MobileSourceContr
   const { data: statusRead, error: statusError, isFetching: statusFetching } = statusQuery
   const compareInput = useMemo(
     (): ChangesCompareInput | null =>
-      statusRead?.kind === 'ready'
+      statusRead?.kind === 'ready' && (statusRead.status.nestedRepos?.length ?? 0) === 0
         ? {
             read: statusQuery.dataUpdatedAt,
             upstream: compareAgainstUpstream,

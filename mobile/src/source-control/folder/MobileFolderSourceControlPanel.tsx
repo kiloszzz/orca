@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { ScrollView, View } from 'react-native'
 import { GitBranch } from 'lucide-react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import {
   MobileLoadErrorState,
   MobileOfflineState,
@@ -10,6 +11,9 @@ import {
 } from '../../components/feedback/MobileStateView'
 import { connectionRetryAction } from '../../transport/connection/connection-retry-action'
 import { useForceReconnect } from '../../transport/connection/host-client-hooks'
+import { useWorkspaceClient } from '../../worktree/execution-hosts/use-workspace-client'
+import { useHostQuery } from '../../query/host-query'
+import { gitStatusQuery } from '../changes/mobile-git-status-query'
 import { OptionPager, useOptionPager } from '../../components/bottom-drawer/BottomDrawer'
 import { ListGroup } from '../../components/list/ListGroup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -31,6 +35,7 @@ import { useOptionalHostProtocolGates } from '../../components/host-connection/h
 import { useMobileFolderAttachedWorktrees } from './use-mobile-folder-attached-worktrees'
 
 const NO_CAPABILITIES: readonly string[] = []
+const NO_STATUS_INPUT = {}
 
 type Props = {
   hostId: string
@@ -66,6 +71,23 @@ export function MobileFolderSourceControlPanel({
   const observing = focused && !pageOpen
   const { folder, worktrees, desktopCapabilities, serverHosts, connState, loadError, refetch } =
     useMobileFolderAttachedWorktrees(hostId, folderWorktreeId, observing)
+  const { client: folderClient } = useWorkspaceClient(hostId)
+  const folderExecutionHost = folder?.hostId?.startsWith('runtime:') ? folder.hostId : undefined
+  const nestedProbeTarget = useMemo(
+    () => ({ exec: folderExecutionHost ?? LOCAL_EXECUTION_HOST_ID, worktree: folderWorktreeId }),
+    [folderExecutionHost, folderWorktreeId]
+  )
+  const shouldProbeNestedRepos = Boolean(folder && worktrees.length === 0)
+  const nestedStatusQuery = useHostQuery(
+    gitStatusQuery,
+    { hostId, client: folderClient },
+    nestedProbeTarget,
+    NO_STATUS_INPUT,
+    { enabled: shouldProbeNestedRepos, subscribed: observing }
+  )
+  const hasNestedRepos =
+    nestedStatusQuery.data?.kind === 'ready' &&
+    (nestedStatusQuery.data.status.nestedRepos?.length ?? 0) > 0
   // In a server's scope these are the server's own; otherwise the desktop's.
   const folderHostGates = useOptionalHostProtocolGates()
   const forceReconnect = useForceReconnect()
@@ -136,6 +158,8 @@ export function MobileFolderSourceControlPanel({
         icon={GitBranch}
         title={t('sourceControl.panel.unavailableTitle', 'Source Control Unavailable')}
       />
+    ) : worktrees.length === 0 && nestedStatusQuery.isPending ? (
+      <MobileStateView loading title={t('sourceControl.panel.loading', 'Loading changes…')} />
     ) : worktrees.length === 0 ? (
       <MobileFolderEmptyState
         hostId={hostId}
@@ -187,6 +211,21 @@ export function MobileFolderSourceControlPanel({
       {createFlow.composerElement}
     </View>
   )
+  if (folder && worktrees.length === 0 && hasNestedRepos) {
+    return (
+      <WorkspaceExecutionScope hostId={hostId} executionHost={folderExecutionHost}>
+        <MobileSourceControlPanel
+          key={`${hostId}\0${folderWorktreeId}`}
+          hostId={hostId}
+          worktreeId={folderWorktreeId}
+          name={folder.displayName || name}
+          embedded={embedded}
+          onRequestClose={onRequestClose}
+        />
+      </WorkspaceExecutionScope>
+    )
+  }
+
   return (
     <OptionPager
       fill

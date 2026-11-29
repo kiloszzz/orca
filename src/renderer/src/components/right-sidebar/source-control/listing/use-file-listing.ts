@@ -26,7 +26,7 @@ export function useSourceControlFileListing({
   branchSummary,
   changeScope,
   collapsedSections,
-  collapsedTreeDirs,
+  expandedTreeDirs,
   commitScopeFiles,
   compareBaseRef,
   entries,
@@ -54,7 +54,7 @@ export function useSourceControlFileListing({
   branchSummary: SourceControlWorktreeContext['branchSummary']
   changeScope: SourceControlChangeScope
   collapsedSections: Set<string>
-  collapsedTreeDirs: Set<string>
+  expandedTreeDirs: Set<string>
   commitScopeFiles: SourceControlCommitScopeFiles | null
   compareBaseRef: string | null
   entries: SourceControlWorktreeContext['entries']
@@ -108,7 +108,7 @@ export function useSourceControlFileListing({
     activeWorktreeId,
     worktreePath,
     isFolder,
-    collapsedTreeDirs,
+    expandedTreeDirs,
     expandedSubmoduleKeys,
     submoduleStatusByKey,
     sourceControlViewMode,

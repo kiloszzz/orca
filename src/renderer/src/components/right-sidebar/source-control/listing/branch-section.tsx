@@ -49,7 +49,8 @@ export function SourceControlBranchSection({
   sourceControlViewMode,
   visibleBranchTreeRows,
   fileListScrollElement,
-  collapsedTreeDirs,
+  expandedTreeDirs,
+  expandAllTreeDirs = false,
   toggleTreeDir,
   currentWorktreeId,
   worktreePath,
@@ -72,7 +73,8 @@ export function SourceControlBranchSection({
   sourceControlViewMode: SourceControlViewMode
   visibleBranchTreeRows: readonly SourceControlTreeNode<GitBranchChangeEntry, 'branch'>[]
   fileListScrollElement: HTMLDivElement | null
-  collapsedTreeDirs: Set<string>
+  expandedTreeDirs: Set<string>
+  expandAllTreeDirs?: boolean
   toggleTreeDir: (key: string) => void
   currentWorktreeId: string
   worktreePath: string
@@ -126,7 +128,7 @@ export function SourceControlBranchSection({
                     <SourceControlBranchTreeDirectoryRow
                       key={node.key}
                       node={node}
-                      isCollapsed={collapsedTreeDirs.has(node.key)}
+                      isCollapsed={!expandAllTreeDirs && !expandedTreeDirs.has(node.key)}
                       onToggle={() => toggleTreeDir(node.key)}
                     />
                   )

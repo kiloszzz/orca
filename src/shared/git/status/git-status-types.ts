@@ -120,6 +120,8 @@ export type GitStatusResult = {
   branchLineTotalUnavailable?: string
   // Git's error when status could not be read; empty entries then do not mean a clean tree.
   readError?: string
+  // Relative paths (depth <= 2) of nested Git repos aggregated when the workspace root itself is not a Git repo.
+  nestedRepos?: string[]
 }
 
 // Without hasUpstream, ahead/behind 0/0 are placeholders, not proof of sync. Explicit upstream refreshes can fail independently of worktree status.

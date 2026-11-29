@@ -3,6 +3,7 @@ import { useSourceControlSectionActive } from './worktree-scope'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { BoundedMap } from '../../../../../../shared/collections/bounded-map'
 import { resolveSourceControlGroupOrder } from '../../../../../../shared/source-control/listing/source-control-section-order'
+import { toggleExpandedSourceControlTreeDirectory } from '../../../../../../shared/source-control/listing/source-control-tree-disclosure'
 import { getNextSourceControlViewMode } from './header-toolbar'
 import { normalizeSourceControlViewMode } from '../commit/commit-drafts'
 import type { SourceControlStoreActions } from '../listing/use-store-actions'
@@ -64,7 +65,7 @@ export function useSourceControlPanelViewState({
   )
   const sourceControlViewMode = persistedSourceControlViewMode
   const sourceControlGroupOrder = resolveSourceControlGroupOrder(settings?.sourceControlGroupOrder)
-  const [collapsedTreeDirs, setCollapsedTreeDirs] = useState<Set<string>>(new Set())
+  const [expandedTreeDirs, setExpandedTreeDirs] = useState<Set<string>>(new Set())
   const [baseRefDialogOpen, setBaseRefDialogOpen] = useState(false)
   const [filterQuery, setFilterQuery] = useState('')
   const [changeScope, setChangeScopeState] = useState<SourceControlChangeScope>(() =>
@@ -101,7 +102,7 @@ export function useSourceControlPanelViewState({
     setViewStateWorktreeId(viewIdentity)
     setFilterExpanded(false)
     setCollapsedSections(readCollapsedSections(activeWorktreeId))
-    setCollapsedTreeDirs(new Set())
+    setExpandedTreeDirs(new Set())
     setBaseRefDialogOpen(false)
     // Preserve repo-scoped defaultBaseRef and per-worktree in-flight commits so switches cannot clobber defaults or enable duplicate commits.
     setFilterQuery('')
@@ -129,15 +130,7 @@ export function useSourceControlPanelViewState({
   )
 
   const toggleTreeDir = useCallback((key: string) => {
-    setCollapsedTreeDirs((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
+    setExpandedTreeDirs((prev) => toggleExpandedSourceControlTreeDirectory(prev, key))
   }, [])
 
   return {
@@ -146,7 +139,7 @@ export function useSourceControlPanelViewState({
     changeScopeMenuOpen,
     collapsedSections,
     commitScopeFiles,
-    collapsedTreeDirs,
+    expandedTreeDirs,
     fileListScrollElement,
     filterExpanded,
     filterQuery,

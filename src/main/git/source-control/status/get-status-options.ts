@@ -11,4 +11,6 @@ export type GetStatusOptions = GitRuntimeOptions & {
   bypassEffectiveUpstreamNegativeCache?: boolean
   /** Hide real symlinks at Orca-shared paths; directory-only ignore rules cannot hide those links. */
   sharedLinkPaths?: readonly string[]
+  /** Internal guard so aggregated nested repo reads never recurse again. */
+  skipNestedRepoDiscovery?: boolean
 }

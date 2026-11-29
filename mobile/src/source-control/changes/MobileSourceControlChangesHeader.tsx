@@ -76,6 +76,9 @@ export function MobileSourceControlChangesHeader({
   useMobileColorScheme()
   const t = useMobileTranslation()
   const { status, busyAction } = state
+  if ((status?.nestedRepos?.length ?? 0) > 0) {
+    return null
+  }
   const rawOperation = status?.conflictOperation ?? null
   const operation = rawOperation === 'unknown' ? null : rawOperation
   const meta = syncMeta(status, operation, t)

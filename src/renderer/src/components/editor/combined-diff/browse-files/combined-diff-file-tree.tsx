@@ -16,6 +16,7 @@ import type {
 import { CombinedDiffFileTreeRows } from './combined-diff-file-tree-rows'
 import { useCombinedDiffFileTreeResize } from './use-combined-diff-file-tree-resize'
 import { useTranslate } from '@/i18n/use-translate'
+import { toggleExpandedSourceControlTreeDirectory } from '../../../../../../shared/source-control/listing/source-control-tree-disclosure'
 import {
   buildCombinedDiffBranchTreeRoots,
   buildCombinedDiffUncommittedTreeGroups,
@@ -56,7 +57,7 @@ export function CombinedDiffFileTree({
   onNavigate: (entry: CombinedDiffFileTreeEntry) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const [collapsedDirectoryKeys, setCollapsedDirectoryKeys] = React.useState<Set<string>>(
+  const [expandedDirectoryKeys, setExpandedDirectoryKeys] = React.useState<Set<string>>(
     () => new Set()
   )
   const [query, setQuery] = React.useState('')
@@ -67,16 +68,9 @@ export function CombinedDiffFileTree({
   const { handleResizeKeyDown, handleResizeStart, maxWidth, minWidth, treeRef, width } =
     useCombinedDiffFileTreeResize(collapsed)
   const toggleDirectory = React.useCallback((key: string) => {
-    setCollapsedDirectoryKeys((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
+    setExpandedDirectoryKeys((prev) => toggleExpandedSourceControlTreeDirectory(prev, key))
   }, [])
+  const expandAll = query.trim().length > 0
 
   const availableExtensions = React.useMemo(
     () =>
@@ -137,16 +131,19 @@ export function CombinedDiffFileTree({
       return rowsByArea
     }
     for (const group of uncommittedTreeGroups) {
-      rowsByArea.set(group.area, flattenCombinedDiffTreeRoots(group.roots, collapsedDirectoryKeys))
+      rowsByArea.set(
+        group.area,
+        flattenCombinedDiffTreeRoots(group.roots, expandedDirectoryKeys, expandAll)
+      )
     }
     return rowsByArea
-  }, [collapsed, collapsedDirectoryKeys, includeViewed, uncommittedTreeGroups])
+  }, [collapsed, expandAll, expandedDirectoryKeys, includeViewed, uncommittedTreeGroups])
   const branchRows = React.useMemo(
     () =>
       !collapsed && includeViewed
-        ? flattenCombinedDiffTreeRoots(branchTreeRoots, collapsedDirectoryKeys)
+        ? flattenCombinedDiffTreeRoots(branchTreeRoots, expandedDirectoryKeys, expandAll)
         : EMPTY_TREE_ROWS,
-    [branchTreeRoots, collapsed, collapsedDirectoryKeys, includeViewed]
+    [branchTreeRoots, collapsed, expandAll, expandedDirectoryKeys, includeViewed]
   )
   const uncommittedVisibleRowsByArea = React.useMemo(() => {
     if (collapsed || includeViewed) {
@@ -158,7 +155,8 @@ export function CombinedDiffFileTree({
         group.area,
         getViewedCombinedDiffTreeVisibility({
           roots: group.roots,
-          collapsedDirectoryKeys,
+          expandedDirectoryKeys,
+          expandAll,
           mode,
           viewedSectionKeys
         })
@@ -167,7 +165,8 @@ export function CombinedDiffFileTree({
     return rowsByArea
   }, [
     collapsed,
-    collapsedDirectoryKeys,
+    expandAll,
+    expandedDirectoryKeys,
     includeViewed,
     mode,
     uncommittedTreeGroups,
@@ -179,11 +178,20 @@ export function CombinedDiffFileTree({
         ? null
         : getViewedCombinedDiffTreeVisibility({
             roots: branchTreeRoots,
-            collapsedDirectoryKeys,
+            expandedDirectoryKeys,
+            expandAll,
             mode,
             viewedSectionKeys
           }),
-    [branchTreeRoots, collapsed, collapsedDirectoryKeys, includeViewed, mode, viewedSectionKeys]
+    [
+      branchTreeRoots,
+      collapsed,
+      expandAll,
+      expandedDirectoryKeys,
+      includeViewed,
+      mode,
+      viewedSectionKeys
+    ]
   )
   const visibleEntryCount = includeViewed
     ? structurallyFilteredEntries.length
@@ -203,7 +211,8 @@ export function CombinedDiffFileTree({
     sourceWorkspaceId,
     activeSectionKey,
     sectionIndexByKey,
-    collapsedDirectoryKeys,
+    expandedDirectoryKeys,
+    expandAll,
     scrollElement: listScrollElement,
     onToggleDirectory: toggleDirectory,
     onNavigate

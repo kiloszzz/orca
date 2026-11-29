@@ -1,5 +1,6 @@
 import { translate } from '@/i18n/i18n'
 import type {
+  GitBranchLineTotal,
   GitConflictKind,
   GitStatusEntry,
   GitUpstreamStatus
@@ -10,6 +11,43 @@ import type {
   CommitCompareSnapshot,
   OpenConflictMetadata
 } from '../../../../../../shared/editor/views/editor-tab-view-types'
+
+export function updateOptionalWorktreeEntry<T>(
+  map: Record<string, T>,
+  worktreeId: string,
+  unchanged: boolean,
+  nextValue: T | null | undefined
+): Record<string, T> {
+  if (unchanged) {
+    return map
+  }
+  if (nextValue !== null && nextValue !== undefined) {
+    return { ...map, [worktreeId]: nextValue }
+  }
+  const copy = { ...map }
+  delete copy[worktreeId]
+  return copy
+}
+
+export function areBranchLineTotalsEqual(
+  prev: GitBranchLineTotal | null,
+  next: GitBranchLineTotal | null
+): boolean {
+  if (prev === next) {
+    return true
+  }
+  return (
+    prev !== null &&
+    next !== null &&
+    prev.added === next.added &&
+    prev.removed === next.removed &&
+    prev.mergeBase === next.mergeBase &&
+    (prev.test?.added ?? null) === (next.test?.added ?? null) &&
+    (prev.test?.removed ?? null) === (next.test?.removed ?? null) &&
+    (prev.generated?.added ?? null) === (next.generated?.added ?? null) &&
+    (prev.generated?.removed ?? null) === (next.generated?.removed ?? null)
+  )
+}
 
 export function getCompareVersion(
   compare: Pick<BranchCompareLike, 'baseOid' | 'headOid' | 'mergeBase'>

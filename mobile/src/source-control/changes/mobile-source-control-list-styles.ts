@@ -59,6 +59,27 @@ export const listStyles = themedStyleSheet(() => ({
   fileRowUnavailable: {
     opacity: 0.72
   },
+  directoryRow: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    backgroundColor: colors.bgBase,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderSubtle
+  },
+  directoryName: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.textSecondary,
+    fontSize: typography.bodySize,
+    fontWeight: '500'
+  },
+  directoryCount: {
+    color: colors.textMuted,
+    fontSize: typography.metaSize
+  },
   // Leading-aligned so the status letter starts on the section label's edge.
   statusBadge: {
     width: 24,

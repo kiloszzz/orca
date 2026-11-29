@@ -64,7 +64,7 @@ export function useSourceControlStatusRefresh({
   )
   const refreshActiveGitStatus = useCallback(
     async (signal?: AbortSignal): Promise<void> => {
-      if (!activeWorktreeId || !worktreePath || isFolder || !activeRepoTarget) {
+      if (!activeWorktreeId || !worktreePath || !activeRepoTarget) {
         return
       }
       // Why the captured host: a mutation callback can outlive a switch to a same-path twin.
@@ -83,7 +83,7 @@ export function useSourceControlStatusRefresh({
         request: { admissionTier: 'interactive', ...(signal ? { signal } : {}) }
       })
     },
-    [activeCopyHostId, activeRepoTarget, activeWorktreeId, activePushTarget, isFolder, worktreePath]
+    [activeCopyHostId, activeRepoTarget, activeWorktreeId, activePushTarget, worktreePath]
   )
   const refreshActiveGitStatusAfterMutation = useCallback(async (): Promise<void> => {
     try {

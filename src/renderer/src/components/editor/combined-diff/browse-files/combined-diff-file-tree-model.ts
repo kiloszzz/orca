@@ -5,11 +5,9 @@ import type {
 } from '../../../../../../shared/git/status/git-status-types'
 import {
   buildGitStatusSourceControlTree,
-  buildSourceControlTree,
-  compactSourceControlTree,
-  flattenSourceControlTree,
-  type SourceControlTreeNode
+  buildSourceControlTree
 } from '../../../../../../shared/source-control/listing/source-control-tree'
+import { flattenExpandedSourceControlTree } from '../../../../../../shared/source-control/listing/source-control-tree-disclosure'
 import {
   getCombinedDiffFileTreeSectionKey,
   isGitStatusEntry,
@@ -59,7 +57,7 @@ export function buildCombinedDiffUncommittedTreeGroups(
       return null
     }
 
-    const roots = compactSourceControlTree(buildGitStatusSourceControlTree(area, areaEntries))
+    const roots = buildGitStatusSourceControlTree(area, areaEntries)
     return {
       area,
       label: uncommittedAreaLabel(area, t),
@@ -76,29 +74,29 @@ export function buildCombinedDiffBranchTreeRoots(
     (entry): entry is GitBranchChangeEntry => !isGitStatusEntry(entry)
   )
   const area: CombinedDiffBranchTreeArea = mode === 'commit' ? 'combined-commit' : 'combined-branch'
-  const roots = compactSourceControlTree(buildSourceControlTree(area, [...branchEntries]))
+  const roots = buildSourceControlTree(area, [...branchEntries])
   return roots as CombinedDiffTreeNode[]
 }
 
 export function flattenCombinedDiffTreeRoots(
   roots: readonly CombinedDiffTreeNode[],
-  collapsedDirectoryKeys: ReadonlySet<string>
+  expandedDirectoryKeys: ReadonlySet<string>,
+  expandAll = false
 ): CombinedDiffTreeNode[] {
-  return flattenSourceControlTree(
-    roots as SourceControlTreeNode<CombinedDiffFileTreeEntry, string>[],
-    collapsedDirectoryKeys
-  ) as CombinedDiffTreeNode[]
+  return flattenExpandedSourceControlTree(roots, expandedDirectoryKeys, expandAll)
 }
 
 /** Overlay viewed state in linear time on the sorted tree, avoiding path rebuilds and sorting. */
 export function getViewedCombinedDiffTreeVisibility({
   roots,
-  collapsedDirectoryKeys,
+  expandedDirectoryKeys,
+  expandAll = false,
   mode,
   viewedSectionKeys
 }: {
   roots: readonly CombinedDiffTreeNode[]
-  collapsedDirectoryKeys: ReadonlySet<string>
+  expandedDirectoryKeys: ReadonlySet<string>
+  expandAll?: boolean
   mode: CombinedDiffFileTreeMode
   viewedSectionKeys: ReadonlySet<string>
 }): CombinedDiffTreeVisibility {
@@ -130,31 +128,15 @@ export function getViewedCombinedDiffTreeVisibility({
     }
   }
 
-  const compactVisibleTree = (projected: VisibleTreeNode, depth: number): CombinedDiffTreeNode => {
+  const rebuildVisibleTree = (projected: VisibleTreeNode, depth: number): CombinedDiffTreeNode => {
     if (projected.source.type === 'file') {
       return { ...projected.source, depth }
     }
-    const names = [projected.source.name]
-    let compacted = projected
-    // Collapsed directories remain boundaries; filtering must not compact them away and expose hidden children.
-    while (
-      !collapsedDirectoryKeys.has(compacted.source.key) &&
-      compacted.children.length === 1 &&
-      compacted.children[0]?.source.type === 'directory'
-    ) {
-      compacted = compacted.children[0]
-      names.push(compacted.source.name)
-    }
-    const compactedSource = compacted.source
-    if (compactedSource.type !== 'directory') {
-      throw new Error('Combined diff directory projection lost its source node')
-    }
     const node = {
-      ...compactedSource,
-      name: names.join('/'),
+      ...projected.source,
       depth,
-      fileCount: compacted.fileCount,
-      children: compacted.children.map((child) => compactVisibleTree(child, depth + 1))
+      fileCount: projected.fileCount,
+      children: projected.children.map((child) => rebuildVisibleTree(child, depth + 1))
     } satisfies CombinedDiffTreeNode
     visibleFileCounts.set(node.key, node.fileCount)
     return node
@@ -162,7 +144,7 @@ export function getViewedCombinedDiffTreeVisibility({
 
   const visit = (node: CombinedDiffTreeNode): void => {
     rows.push(node)
-    if (node.type === 'directory' && !collapsedDirectoryKeys.has(node.key)) {
+    if (node.type === 'directory' && (expandAll || expandedDirectoryKeys.has(node.key))) {
       for (const child of node.children) {
         visit(child)
       }
@@ -175,9 +157,9 @@ export function getViewedCombinedDiffTreeVisibility({
     if (!projected) {
       continue
     }
-    const compacted = compactVisibleTree(projected, 0)
+    const rebuilt = rebuildVisibleTree(projected, 0)
     visibleFileCount += projected.fileCount
-    visit(compacted)
+    visit(rebuilt)
   }
   return { rows, visibleFileCount, visibleFileCounts }
 }

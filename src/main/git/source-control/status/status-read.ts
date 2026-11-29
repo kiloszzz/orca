@@ -38,6 +38,8 @@ import {
 import { reconcileDriveCheckoutSuspects } from '../drive-checkout/drive-checkout-suspect-status'
 import { markRecursiveSubmoduleRestores } from '../submodules/submodule-restore-recurse'
 import { withRepositoryGitCause } from '../../repository-git-cause'
+import { isNotGitRepositoryError } from '../nested-repos/nested-git-repo-discovery'
+import { readNestedGitReposStatus } from '../nested-repos/nested-git-repo-status'
 
 export async function getStatus(
   worktreePath: string,
@@ -143,6 +145,19 @@ async function runGetStatus(
     // Cancellation must reject rather than look like an empty status.
     if (options.signal?.aborted) {
       throw statusError
+    }
+    if (!options.skipNestedRepoDiscovery && isNotGitRepositoryError(statusError)) {
+      const nestedResult = await readNestedGitReposStatus(
+        worktreePath,
+        options,
+        (repoPath, subOptions) => runGetStatus(repoPath, subOptions)
+      )
+      if (nestedResult) {
+        if (lineStatsWriteToken !== null) {
+          clearGitStatusLineStatsCacheKey(lineStatsCacheKey, lineStatsWriteToken)
+        }
+        return nestedResult
+      }
     }
     readError = describeStatusReadError(statusError)
   }

@@ -232,7 +232,10 @@ export async function resolveRegisteredWorktreePath(
   const resolvedTarget = resolve(worktreePath)
   if (
     registeredWorktreeRoots.has(resolvedTarget) ||
-    [...currentOwners.values()].some((repo) => resolve(repo.path) === resolvedTarget)
+    [...currentOwners.values()].some((repo) => resolve(repo.path) === resolvedTarget) ||
+    (store.getFolderWorkspaces?.() ?? []).some(
+      (folder) => !folder.connectionId && resolve(folder.folderPath) === resolvedTarget
+    )
   ) {
     return resolvedTarget
   }

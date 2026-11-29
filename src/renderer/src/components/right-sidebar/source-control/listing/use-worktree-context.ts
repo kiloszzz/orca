@@ -45,6 +45,7 @@ export type SourceControlRenderSettings = Readonly<
 
 const EMPTY_GIT_STATUS_ENTRIES: GitStatusEntry[] = []
 const EMPTY_BRANCH_CHANGE_ENTRIES: GitBranchChangeEntry[] = []
+const EMPTY_NESTED_REPOS: string[] = []
 
 export function useSourceControlWorktreeContext() {
   const scope = useSourceControlScope()
@@ -104,6 +105,12 @@ export function useSourceControlWorktreeContext() {
   const repositoryHuge = useSourceControlState((s) =>
     activeWorktreeId ? s.gitStatusHugeByWorktree?.[activeWorktreeId] : undefined
   )
+  const nestedRepos = useSourceControlState((s) =>
+    activeWorktreeId
+      ? (s.gitStatusNestedReposByWorktree?.[activeWorktreeId] ?? EMPTY_NESTED_REPOS)
+      : EMPTY_NESTED_REPOS
+  )
+  const isNestedRepoContainer = nestedRepos.length > 0
   const statusReadError = useSourceControlState((s) =>
     activeWorktreeId ? s.gitStatusReadErrorByWorktree?.[activeWorktreeId] : undefined
   )
@@ -266,7 +273,9 @@ export function useSourceControlWorktreeContext() {
     isRemoteOperationInAnotherWorktree,
     isBranchVisible,
     isFolder,
+    isNestedRepoContainer,
     isRemoteOperationActive,
+    nestedRepos,
     remoteStatus,
     repositoryHuge,
     rightSidebarTab,

@@ -22,14 +22,38 @@ import { withoutPathsInsideSubmodules } from '../submodules/submodule-paths'
 import { redoWriteForDriveCheckoutSuspects } from '../drive-checkout/drive-checkout-suspect-writes'
 import { runWithGitWorktreeOperationLock } from '../../../../shared/git/worktrees/git-worktree-operation-lock'
 import { trackGitOperationWriters } from '../../command-runner/git-writer-lifetime'
+import { resolveWorktreeHostPath } from '../../../../shared/git/metadata/git-metadata-path'
+import {
+  discoverNestedGitRepos,
+  groupPathsByNestedGitRepo,
+  isInsideGitRepository,
+  joinNestedRepoPath,
+  resolveNestedGitRepoTarget
+} from '../nested-repos/nested-git-repo-discovery'
 
 const STAGE_WRITE = ['add', '--update'] as const
+
+async function resolveNestedSingleTarget(
+  worktreePath: string,
+  filePath: string,
+  options: GitRuntimeOptions
+) {
+  const hostPath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (await isInsideGitRepository(hostPath)) {
+    return null
+  }
+  return resolveNestedGitRepoTarget(worktreePath, filePath, options)
+}
 
 export async function stageFile(
   worktreePath: string,
   filePath: string,
   options: GitRuntimeOptions = {}
 ): Promise<void> {
+  const nested = await resolveNestedSingleTarget(worktreePath, filePath, options)
+  if (nested) {
+    return stageFile(nested.repoPath, nested.innerPath, options)
+  }
   invalidateGitReadCaches()
   try {
     await gitExecFileAsync(
@@ -43,12 +67,16 @@ export async function stageFile(
 }
 
 /** Git's own resolution: add keeps the worktree file; rm records the deletion and removes any leftover copy. */
-export function resolveConflict(
+export async function resolveConflict(
   worktreePath: string,
   filePath: string,
   resolution: ConflictResolution,
   options: GitRuntimeOptions = {}
 ): Promise<void> {
+  const nested = await resolveNestedSingleTarget(worktreePath, filePath, options)
+  if (nested) {
+    return resolveConflict(nested.repoPath, nested.innerPath, resolution, options)
+  }
   const lifetime = trackGitOperationWriters(options)
   const executionOptions = lifetime.options
   // Two clients resolving one path must each re-check after the other's change lands.
@@ -104,6 +132,10 @@ export async function unstageFile(
   filePath: string,
   options: GitRuntimeOptions = {}
 ): Promise<void> {
+  const nested = await resolveNestedSingleTarget(worktreePath, filePath, options)
+  if (nested) {
+    return unstageFile(nested.repoPath, nested.innerPath, options)
+  }
   invalidateGitReadCaches()
   try {
     // Reset treats an unborn HEAD as an empty tree, preserving the working file.
@@ -128,6 +160,14 @@ export async function bulkStageFiles(
   if (filePaths.length === 0) {
     return
   }
+  const hostPath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (!(await isInsideGitRepository(hostPath))) {
+    const grouped = await groupPathsByNestedGitRepo(worktreePath, filePaths, options)
+    for (const batch of grouped.values()) {
+      await bulkStageFiles(batch.repoPath, batch.innerPaths, options)
+    }
+    return
+  }
   try {
     await gitExecFileAsync(['add', '--pathspec-from-file=-', '--pathspec-file-nul'], {
       ...gitOptionsForWorktree(worktreePath, options),
@@ -148,6 +188,17 @@ export async function stageWorktreeChanges(
   options: GitRuntimeOptions & { sharedLinkPaths?: readonly string[] } = {}
 ): Promise<GitStageWorktreeScopeReceipt> {
   invalidateGitReadCaches()
+  const hostPath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (!(await isInsideGitRepository(hostPath))) {
+    const nestedRepos = await discoverNestedGitRepos(hostPath, { signal: options.signal })
+    for (const repoRelPath of nestedRepos) {
+      await stageWorktreeChanges(joinNestedRepoPath(worktreePath, hostPath, repoRelPath), scope, {
+        ...options,
+        sharedLinkPaths: undefined
+      })
+    }
+    return { stagedScope: scope }
+  }
   try {
     const gitOptions = gitOptionsForWorktree(worktreePath, options)
     // Exclude unignored shared links from add --all; excluding an ignored path makes add exit 1.
@@ -185,6 +236,14 @@ export async function bulkUnstageFiles(
 ): Promise<void> {
   invalidateGitReadCaches()
   if (filePaths.length === 0) {
+    return
+  }
+  const hostPath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (!(await isInsideGitRepository(hostPath))) {
+    const grouped = await groupPathsByNestedGitRepo(worktreePath, filePaths, options)
+    for (const batch of grouped.values()) {
+      await bulkUnstageFiles(batch.repoPath, batch.innerPaths, options)
+    }
     return
   }
   try {

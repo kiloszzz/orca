@@ -8,7 +8,16 @@ export const SourceControlPanel = memo(function SourceControlPanel() {
   const t = useTranslate()
   useUiLanguageRevision()
   const model = useSourceControlPanelModel()
-  const { activeRepo, activeWorktree, isFolder, worktreePath } = model
+  const {
+    activeRepo,
+    activeWorktree,
+    entries,
+    gitStatusLoaded,
+    isFolder,
+    isNestedRepoContainer,
+    statusReadError,
+    worktreePath
+  } = model
 
   if (!activeWorktree || !activeRepo || !worktreePath) {
     return (
@@ -20,7 +29,15 @@ export const SourceControlPanel = memo(function SourceControlPanel() {
       </div>
     )
   }
-  if (isFolder) {
+  if (isFolder && !isNestedRepoContainer && entries.length === 0) {
+    if (!gitStatusLoaded && statusReadError === undefined) {
+      return (
+        <div className="h-24 space-y-2 p-3" aria-busy="true">
+          <div className="h-2 w-3/4 rounded bg-muted" />
+          <div className="h-2 w-1/2 rounded bg-muted" />
+        </div>
+      )
+    }
     return (
       <div className="flex items-center justify-center h-full text-xs text-muted-foreground px-4 text-center">
         {t(

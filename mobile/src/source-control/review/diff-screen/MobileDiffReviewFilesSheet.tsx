@@ -3,10 +3,12 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, MessageSquare } from 'lucide-react-native'
 import {
   buildSourceControlTree,
-  compactSourceControlTree,
-  flattenSourceControlTree,
   type SourceControlTreeNode
 } from '../../../../../src/shared/source-control/listing/source-control-tree'
+import {
+  flattenExpandedSourceControlTree,
+  toggleExpandedSourceControlTreeDirectory
+} from '../../../../../src/shared/source-control/listing/source-control-tree-disclosure'
 import { STATUS_LABELS } from '../../../../../src/shared/git/status/git-status-labels'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { MobileDiffReviewQueueItem } from '../diff-state/mobile-diff-review-queue'
@@ -50,7 +52,7 @@ export function MobileDiffReviewFilesSheet({
   useMobileColorScheme()
   const t = useMobileTranslation()
   const [query, setQuery] = useState('')
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  const [expandedDirs, setExpandedDirs] = useState<ReadonlySet<string>>(() => new Set())
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
     const entries: TreeEntry[] = queue
@@ -63,19 +65,11 @@ export function MobileDiffReviewFilesSheet({
       entries,
       (a, b) => (order.get(a.item.key) ?? 0) - (order.get(b.item.key) ?? 0)
     )
-    return flattenSourceControlTree(compactSourceControlTree(tree), needle ? new Set() : collapsed)
-  }, [collapsed, query, queue])
+    return flattenExpandedSourceControlTree(tree, expandedDirs, Boolean(needle))
+  }, [expandedDirs, query, queue])
 
   const toggleFolder = (key: string) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-      return next
-    })
+    setExpandedDirs((prev) => toggleExpandedSourceControlTreeDirectory(prev, key))
 
   return (
     <View style={styles.sheet}>
@@ -99,7 +93,7 @@ export function MobileDiffReviewFilesSheet({
           row.type === 'directory' ? (
             <FolderRow
               node={row}
-              expanded={query.trim() !== '' || !collapsed.has(row.key)}
+              expanded={query.trim() !== '' || expandedDirs.has(row.key)}
               onPress={() => toggleFolder(row.key)}
             />
           ) : (

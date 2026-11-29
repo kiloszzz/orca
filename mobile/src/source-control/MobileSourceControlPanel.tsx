@@ -191,7 +191,7 @@ export function MobileSourceControlPanel({
   })
 
   const barInset =
-    nextStep.view.kind === 'hidden' && !nextStep.notice
+    state.isNestedRepoContainer || (nextStep.view.kind === 'hidden' && !nextStep.notice)
       ? insets.bottom
       : Math.max(barHeight, insets.bottom)
 
@@ -203,7 +203,7 @@ export function MobileSourceControlPanel({
   // Changes: the rarer git actions, then Refresh, then Force push last and red.
   const changesMenuGroups = useMemo(
     () => [
-      ...gitMenu.groups,
+      ...(state.isNestedRepoContainer ? [] : gitMenu.groups),
       [
         {
           id: 'refresh',
@@ -213,9 +213,11 @@ export function MobileSourceControlPanel({
           onPress: onRefresh
         }
       ],
-      ...(gitMenu.forcePush ? [[{ ...gitMenu.forcePush, destructive: true }]] : [])
+      ...(!state.isNestedRepoContainer && gitMenu.forcePush
+        ? [[{ ...gitMenu.forcePush, destructive: true }]]
+        : [])
     ],
-    [gitMenu, ioBusy, onRefresh, t]
+    [gitMenu, ioBusy, onRefresh, state.isNestedRepoContainer, t]
   )
   const hostConnection = useHostConnectionInputs(hostId)
   const { prTab, prMenuGroups, branchCompare } = useMobileSourceControlPrTab({
@@ -348,7 +350,7 @@ export function MobileSourceControlPanel({
         statusGate
       ) : null}
 
-      {ready ? (
+      {ready && !state.isNestedRepoContainer ? (
         <MobileSourceControlNextStepBar
           view={nextStep.view}
           notice={nextStep.notice ?? prTab.unlinkError}

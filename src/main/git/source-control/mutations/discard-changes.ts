@@ -14,6 +14,12 @@ import { invalidateGitReadCaches } from '../git-read-cache-invalidation'
 import { bulkPathspecCommands, literalPathspec } from '../git-pathspec'
 import { encodeGitPathspecs } from '../../../../shared/git/paths/git-pathspec-stdin'
 import { redoWriteForDriveCheckoutSuspects } from '../drive-checkout/drive-checkout-suspect-writes'
+import { resolveWorktreeHostPath } from '../../../../shared/git/metadata/git-metadata-path'
+import {
+  groupPathsByNestedGitRepo,
+  isInsideGitRepository,
+  resolveNestedGitRepoTarget
+} from '../nested-repos/nested-git-repo-discovery'
 
 const DISCARD_WRITE = ['restore', '--worktree'] as const
 
@@ -22,6 +28,13 @@ export async function discardChanges(
   filePath: string,
   options: GitRuntimeOptions = {}
 ): Promise<void> {
+  const hostPath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (!(await isInsideGitRepository(hostPath))) {
+    const nested = await resolveNestedGitRepoTarget(worktreePath, filePath, options)
+    if (nested) {
+      return discardChanges(nested.repoPath, nested.innerPath, options)
+    }
+  }
   invalidateGitReadCaches()
   const resolvedWorktree = path.resolve(worktreePath)
   const resolvedTarget = path.resolve(worktreePath, filePath)
@@ -98,6 +111,14 @@ export async function bulkDiscardChanges(
 ): Promise<void> {
   invalidateGitReadCaches()
   if (filePaths.length === 0) {
+    return
+  }
+  const hostPath = resolveWorktreeHostPath(worktreePath, options) ?? worktreePath
+  if (!(await isInsideGitRepository(hostPath))) {
+    const grouped = await groupPathsByNestedGitRepo(worktreePath, filePaths, options)
+    for (const batch of grouped.values()) {
+      await bulkDiscardChanges(batch.repoPath, batch.innerPaths, options)
+    }
     return
   }
 

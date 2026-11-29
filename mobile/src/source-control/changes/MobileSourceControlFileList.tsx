@@ -1,7 +1,18 @@
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, SectionList, Text, View } from 'react-native'
+import { ChevronDown, Folder } from 'lucide-react-native'
+import {
+  buildSourceControlTree,
+  type SourceControlTreeDirectoryNode,
+  type SourceControlTreeNode
+} from '../../../../src/shared/source-control/listing/source-control-tree'
+import {
+  flattenExpandedSourceControlTree,
+  toggleExpandedSourceControlTreeDirectory
+} from '../../../../src/shared/source-control/listing/source-control-tree-disclosure'
+import { DisclosureChevron } from '../../components/list/DisclosureChevron'
 import { SectionHeader } from '../../components/list/ListGroup'
-import { colors } from '../../theme/mobile-theme'
+import { colors, spacing } from '../../theme/mobile-theme'
 import { BranchFileRow, ChangeFileRow, type FileRowState } from './MobileSourceControlFileRows'
 import type {
   MobileBranchEntryView,
@@ -14,6 +25,8 @@ import { styles } from '../mobile-source-control-styles'
 import { hubStyles } from '../panel/mobile-source-control-hub-styles'
 
 type FileEntry = MobileGitStatusEntryView | MobileBranchEntryView
+type TreeRow = SourceControlTreeNode<FileEntry, string>
+
 function isWorkingTreeEntry(entry: FileEntry): entry is MobileGitStatusEntryView {
   return typeof entry.stageActionId === 'string'
 }
@@ -22,8 +35,10 @@ type FileSection = {
   key: string
   title: string
   trailing?: ReactNode
-  data: readonly FileEntry[]
+  data: readonly TreeRow[]
 }
+
+const TREE_INDENT_PX = spacing.lg
 
 export type FileListState = FileRowState &
   Pick<
@@ -55,6 +70,9 @@ export function MobileSourceControlFileList({
 }) {
   const colorScheme = useMobileColorScheme()
   const t = useMobileTranslation()
+  const [expandedDirs, setExpandedDirs] = useState<ReadonlySet<string>>(() => new Set())
+  const toggleDir = (key: string) =>
+    setExpandedDirs((prev) => toggleExpandedSourceControlTreeDirectory(prev, key))
   const busy = state.busyAction !== null
   const merging = state.status?.conflictOperation === 'merge'
   // A capped all-staged prefix can hide unstaged rows.
@@ -87,6 +105,29 @@ export function MobileSourceControlFileList({
         () => void state.stageAll(),
         canStageAll
       )
+  const treeRootsBySection = useMemo(() => {
+    const roots = new Map<string, TreeRow[]>()
+    for (const section of state.sections) {
+      const order = new Map<FileEntry, number>(section.data.map((entry, index) => [entry, index]))
+      roots.set(
+        section.id,
+        buildSourceControlTree<FileEntry, string>(
+          section.id,
+          [...section.data],
+          (a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0)
+        )
+      )
+    }
+    return roots
+  }, [state.sections])
+  const branchTreeRoots = useMemo(
+    () =>
+      state.shouldShowBranchCompareSection
+        ? buildSourceControlTree<FileEntry, string>('committed', [...state.branchEntries])
+        : [],
+    [state.branchEntries, state.shouldShowBranchCompareSection]
+  )
+
   const sections: FileSection[] = state.sections.map((section) => {
     const title =
       merging && section.id === 'staged'
@@ -110,7 +151,7 @@ export function MobileSourceControlFileList({
                 )}
           </View>
         ) : undefined,
-      data: section.data
+      data: flattenExpandedSourceControlTree(treeRootsBySection.get(section.id) ?? [], expandedDirs)
     }
   })
   const compare = state.branchCompareResult
@@ -128,24 +169,42 @@ export function MobileSourceControlFileList({
           })}
         </Text>
       ) : undefined,
-      data: ready ? state.branchEntries : []
+      data: ready ? flattenExpandedSourceControlTree(branchTreeRoots, expandedDirs) : []
     })
   }
   return (
-    <SectionList<FileEntry, FileSection>
+    <SectionList<TreeRow, FileSection>
       style={hubStyles.tabBody}
       sections={sections}
-      extraData={colorScheme}
+      extraData={{ colorScheme, expandedDirs }}
       ListHeaderComponent={<>{header}</>}
       renderItem={({ item }) =>
-        isWorkingTreeEntry(item) ? (
-          <ChangeFileRow item={item} state={state} />
+        item.type === 'directory' ? (
+          <DirectoryRow
+            node={item}
+            expanded={expandedDirs.has(item.key)}
+            onPress={() => toggleDir(item.key)}
+          />
+        ) : isWorkingTreeEntry(item.entry) ? (
+          <ChangeFileRow
+            item={item.entry}
+            state={state}
+            depth={item.depth}
+            hideFolderPath={item.depth > 0}
+          />
         ) : (
-          <BranchFileRow entry={item} state={state} />
+          <BranchFileRow
+            entry={item.entry}
+            state={state}
+            depth={item.depth}
+            hideFolderPath={item.depth > 0}
+          />
         )
       }
       keyExtractor={(item) =>
-        `${isWorkingTreeEntry(item) ? item.area : 'committed'}:${item.path}:${item.oldPath ?? ''}`
+        item.type === 'directory'
+          ? item.key
+          : `${isWorkingTreeEntry(item.entry) ? item.entry.area : 'committed'}:${item.entry.path}:${item.entry.oldPath ?? ''}`
       }
       renderSectionHeader={({ section }) => (
         <View>
@@ -158,6 +217,39 @@ export function MobileSourceControlFileList({
       stickySectionHeadersEnabled={false}
       contentContainerStyle={[styles.listContent, { paddingBottom: bottomInset }]}
     />
+  )
+}
+
+function DirectoryRow({
+  node,
+  expanded,
+  onPress
+}: {
+  node: SourceControlTreeDirectoryNode<FileEntry, string>
+  expanded: boolean
+  onPress: () => void
+}) {
+  useMobileColorScheme()
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      style={({ pressed }) => [
+        styles.directoryRow,
+        { paddingLeft: node.depth * TREE_INDENT_PX },
+        pressed && styles.fileRowPressed
+      ]}
+    >
+      <DisclosureChevron expanded={expanded} collapsedDeg={-90} expandedDeg={0}>
+        <ChevronDown size={14} color={colors.textMuted} strokeWidth={2.2} />
+      </DisclosureChevron>
+      <Folder size={15} color={colors.textSecondary} strokeWidth={2} />
+      <Text style={styles.directoryName} numberOfLines={1}>
+        {node.name}
+      </Text>
+      <Text style={styles.directoryCount}>{node.fileCount}</Text>
+    </Pressable>
   )
 }
 

@@ -207,6 +207,7 @@ export function buildFullWorktreePurgeState(
       s.gitBranchCompareRequestStatusHeadByWorktree
     ),
     gitStatusHugeByWorktree: omitByWorktree(s.gitStatusHugeByWorktree),
+    gitStatusNestedReposByWorktree: omitByWorktree(s.gitStatusNestedReposByWorktree ?? {}),
     gitStatusReadErrorByWorktree: omitByWorktree(s.gitStatusReadErrorByWorktree),
     explorerDisplayRootByWorktree: omitByWorktree(s.explorerDisplayRootByWorktree),
     showDotfilesByWorktree: omitByWorktree(s.showDotfilesByWorktree),

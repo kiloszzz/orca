@@ -70,7 +70,7 @@ export function SourceControlUncommittedSections(props: {
     Record<SourceControlDisplaySectionId, RenderableSubmoduleListItem[]>
   >
   fileListScrollElement: HTMLDivElement | null
-  collapsedTreeDirs: Set<string>
+  expandedTreeDirs: Set<string>
   toggleTreeDir: (key: string) => void
   requestDiscardPaths: (area: DiscardAllArea, paths: readonly string[]) => void
   expandedSubmoduleKeys: Set<string>
@@ -186,7 +186,7 @@ export function SourceControlUncommittedSections(props: {
                   fileListScrollElement={props.fileListScrollElement}
                   normalizedFilter={props.normalizedFilter}
                   isExecutingBulk={props.isExecutingBulk}
-                  collapsedTreeDirs={props.collapsedTreeDirs}
+                  expandedTreeDirs={props.expandedTreeDirs}
                   toggleTreeDir={props.toggleTreeDir}
                   requestDiscardPaths={props.requestDiscardPaths}
                   handleStageAllPaths={props.handleStageAllPaths}

@@ -223,10 +223,14 @@ function NativeChatPermissionModePickerInner({
               ) : (
                 <>
                   <Icon className="size-3.5 shrink-0" aria-hidden />
-                  <span className="truncate">{label}</span>
+                  <span data-composer-label className="truncate">
+                    {label}
+                  </span>
                 </>
               )}
-              {iconOnly ? null : <ChevronDown className="size-3" />}
+              {iconOnly ? null : (
+                <ChevronDown className="size-3 shrink-0 group-data-[compact=true]/toolbar:hidden" />
+              )}
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
@@ -237,9 +241,9 @@ function NativeChatPermissionModePickerInner({
           className="max-w-(--radix-tooltip-content-available-width)"
         >
           <span className="block max-w-72 break-words">
-            {iconOnly ? described : (hintLabel ?? described)}
+            {appearance === 'form' ? (hintLabel ?? described) : described}
           </span>
-          {iconOnly && hintLabel ? (
+          {appearance !== 'form' && hintLabel ? (
             <span className="block max-w-72 break-words opacity-70">{hintLabel}</span>
           ) : null}
         </TooltipContent>
@@ -312,7 +316,7 @@ export function NativeChatComposerPermissionPicker({
     <NativeChatPermissionModePicker
       current={current}
       reported={descriptor.kind.reportedValue}
-      appearance="icon"
+      appearance="compact"
       modes={modes}
       activeValue={descriptor.valueSource === 'dispatched' ? descriptor.activeValue : undefined}
       agent={agent ?? descriptor.kind.settingsAgent ?? null}

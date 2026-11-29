@@ -1,9 +1,12 @@
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { findSidebarBackgroundSessionTab } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import {
   structuredAgentSessionOwnerForTab,
+  structuredAgentSessionTargetForHost,
   structuredAgentSessionTargetForTab
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { openDesktopStructuredSession } from '@/lib/agent-session/open/activate-ai-vault-structured-session'
 import { useCallback } from 'react'
 import { useAppStore } from '@/store'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
@@ -62,6 +65,37 @@ export function activateWorktreeAgentPane(
         }) !== false
       ) {
         activateStructuredAgentSessionTab({ worktreeId, tabId: nativeTab.id, target })
+      }
+    })
+    return
+  }
+  const backgroundTab = findSidebarBackgroundSessionTab(paneKey)
+  if (backgroundTab?.worktreeId === worktreeId) {
+    const owner = structuredAgentSessionOwnerForTab(state, backgroundTab)
+    const target = structuredAgentSessionTargetForHost(owner ?? backgroundTab.executionHostId)
+    if (
+      !target ||
+      (executionHostId &&
+        owner &&
+        !isExecutionHostForWorktree(state, worktreeId, executionHostId, owner))
+    ) {
+      return
+    }
+    withSuspendedOnScreenAttentionScan(() => {
+      if (
+        activateAndRevealWorkspace(worktreeId, {
+          ...options,
+          executionHostId: executionHostId ?? owner ?? undefined
+        }) !== false
+      ) {
+        void openDesktopStructuredSession(
+          {
+            kind: 'history',
+            structuredSession: { sessionId: backgroundTab.entityId, workspaceId: worktreeId },
+            agent: backgroundTab.agentSessionAgent
+          },
+          { target, retry: 'open' }
+        )
       }
     })
     return

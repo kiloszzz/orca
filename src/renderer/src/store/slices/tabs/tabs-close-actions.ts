@@ -84,7 +84,11 @@ export function createTabsCloseActions(
             other.entityId === tab.entityId &&
             other.executionHostId === tab.executionHostId
         )
-      if (tab.contentType === 'agent-session' && !retainedChatView) {
+      if (
+        tab.contentType === 'agent-session' &&
+        !retainedChatView &&
+        !opts?.skipAgentSessionClose
+      ) {
         const provisional =
           shouldRetainStructuredAgentSessionLaunchTab(worktreeId, tab.entityId) ||
           hasStructuredAgentSessionLaunchCancellationTombstone(worktreeId, tab.entityId)
@@ -114,6 +118,8 @@ export function createTabsCloseActions(
             hostTabId: resolvedHostTabId,
             provisional,
             layoutOwner: state,
+            agent: tab.agentSessionAgent,
+            label: tab.customLabel ?? tab.generatedLabel ?? tab.label,
             // Switch point: main's frames draw this machine's chats, so main opens it again.
             ...(ORCA_LAYOUT_OWNER_IS_MAIN &&
             target.kind === 'local' &&

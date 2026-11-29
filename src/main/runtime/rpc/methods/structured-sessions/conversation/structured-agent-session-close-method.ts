@@ -22,15 +22,15 @@ export const STRUCTURED_AGENT_SESSION_CLOSE_METHOD = defineMethod({
   params: OptionsParams,
   handler: async (params, ctx) => {
     requireStructuredCapability(ctx)
-    // A bot's thread or run keeps working when its tab closes; it waits in the bot's Activity.
-    const keepRunning = runsForBot(ctx.runtime.bots, params.sessionId)
+    const installedHost = getStructuredAgentSessionHost()
+    const recordExists =
+      (installedHost?.deps.store.getConversation(params.sessionId) ?? null) !== null
+    // Closing a top tab parks persisted chats in background so the workspace sidebar retains them;
+    // only deleting the chat removes it from Orca.
+    const keepRunning = runsForBot(ctx.runtime.bots, params.sessionId) || recordExists
     // Record close before requiring host so even failed closes fence racing creates.
     if (!keepRunning) {
-      noteStructuredAgentSessionClose(
-        params.sessionId,
-        (getStructuredAgentSessionHost()?.deps.store.getConversation(params.sessionId) ?? null) !==
-          null
-      )
+      noteStructuredAgentSessionClose(params.sessionId, recordExists)
     }
     const host = requireStructuredCleanupHost(ctx)
     const surface = captureStructuredSessionSurface(host, params.sessionId, ctx.runtime)

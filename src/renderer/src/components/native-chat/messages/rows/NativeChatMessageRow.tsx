@@ -2,6 +2,7 @@ import { memo, useRef } from 'react'
 import type { AgentSessionAccountKind } from '../../../../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentSessionTurnUsage } from '../../../../../../shared/agent-session/conversation-context/agent-session-turn-usage'
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
+import type { NativeChatEditMessageAction } from '../actions/native-chat-edit-message-context'
 import type { NativeChatForkRowAction } from '../actions/use-native-chat-fork'
 import { NativeChatUserMessageRow } from './NativeChatUserMessageRow'
 import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
@@ -99,6 +100,8 @@ export type MessageRowProps = {
   runtimeContext?: RuntimeFileOperationArgs | null
   /** On a user row: discards it and everything after it. */
   rewind?: NativeChatRewindSurface
+  /** On an interrupted user row: returns its content to the composer for editing and resending. */
+  onEditResend?: NativeChatEditMessageAction
   /** On a finished response of the chat's own agent: forks the chat through its turn. */
   fork?: NativeChatForkRowAction
   /** All messages in this work run, message first; preserve row identity when a message becomes a run. */
@@ -360,6 +363,7 @@ function MessageRowContent(props: MessageRowProps): React.JSX.Element | null {
         runtimeContext={runtimeContext}
         structuredAttachments={props.structuredAttachments}
         rewind={rewind}
+        onEditResend={props.onEditResend}
         deliveryNotice={deliveryNotice}
       />
     )

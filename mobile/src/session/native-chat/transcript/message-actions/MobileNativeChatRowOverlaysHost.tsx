@@ -1,7 +1,11 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import type { AgentSessionTurnUsage } from '../../../../../../src/shared/agent-session/conversation-context/agent-session-turn-usage'
 import type { AgentSessionRewindSurface } from '../../../../../../src/shared/agent-session/lifecycle/rewind/agent-session-rewind-request'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
+import {
+  useMobileNativeChatEditMessage,
+  type MobileNativeChatFocusableInput
+} from '../../composer/delivery/use-mobile-native-chat-edit-message'
 import { triggerMediumImpact } from '../../../../platform/haptics/haptics'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
@@ -30,6 +34,8 @@ export function MobileNativeChatRowOverlaysHost({
   onOpenUrlInOrca,
   linkOpenMode,
   rewind,
+  composerScopeKey,
+  composerInputRef,
   children
 }: {
   conversation: MobileNativeChatConversation
@@ -39,9 +45,12 @@ export function MobileNativeChatRowOverlaysHost({
   linkOpenMode: MobileLinkOpenMode
   /** The chat's "Rewind to here"; absent where it can't rewind. */
   rewind?: AgentSessionRewindSurface
+  composerScopeKey?: string | null
+  composerInputRef?: RefObject<MobileNativeChatFocusableInput | null>
   children?: React.ReactNode
 }): React.JSX.Element {
   const { openRewind, dialog, close: closeRewind } = useMobileNativeChatRewindDialog(rewind)
+  const onEditMessage = useMobileNativeChatEditMessage(composerScopeKey, composerInputRef)
   // Keep pressed message text with its conversation so streaming cannot rewrite an open sheet.
   const [shown, setShown] = useMobileNativeChatConversationState<{
     image?: MobileNativeChatViewedImage
@@ -57,10 +66,11 @@ export function MobileNativeChatRowOverlaysHost({
         setShown({ actionsFor })
       },
       openRewind,
+      editMessage: onEditMessage,
       openTurnUsage: (turnUsage: AgentSessionTurnUsage) => setShown({ turnUsage }),
       imageSource
     }),
-    [setShown, openRewind, imageSource]
+    [setShown, openRewind, onEditMessage, imageSource]
   )
   // Why a ref: every markdown block reads openLink, so a reconnect must not change its identity.
   const linkRouteRef = useRef({ linkOpenMode, onOpenUrlInOrca })

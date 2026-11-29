@@ -13,6 +13,8 @@ import {
   resolveContinuedRuntimeEnvironmentRevision
 } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
+import { forgetStructuredAgentSessionFromStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
+import { clearSidebarSessionParked } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import { lastVerifiedRuntimeStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { useAppStore } from '@/store'
@@ -32,6 +34,8 @@ export type OrcaChatDeleteTarget = {
   sessionId: string
   /** The pairing that listed the chat (Session History's row); else the current one when asked. */
   pairingRevision?: number
+  /** Force a confirmation prompt every time and omit the "Don't ask again" skip toggle. */
+  alwaysConfirm?: boolean
 }
 
 const SETTINGS_SECTION_ID = 'general-skip-delete-chat-confirm'
@@ -95,7 +99,7 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
         toast.error(hostUpdateReason(hostLabel))
         return false
       }
-      if (!state.settings?.skipDeleteChatConfirm) {
+      if (target.alwaysConfirm || !state.settings?.skipDeleteChatConfirm) {
         const confirmed = await confirm({
           title: translate('chats.delete.title', 'Delete this chat?'),
           description: hostLabel
@@ -107,17 +111,21 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
             : translate('chats.delete.undone', "This can't be undone."),
           confirmLabel: translate('chats.delete.action', 'Delete'),
           confirmVariant: 'destructive',
-          dontAskAgain: {
-            onConfirmed: () =>
-              persistConfirmationSkipPreference({
-                updates: { skipDeleteChatConfirm: true },
-                settingsSectionId: SETTINGS_SECTION_ID,
-                // The throwing write, so a failed save says so instead of claiming it.
-                updateSettings: state.updateSettingsOrThrow,
-                openSettingsPage: state.openSettingsPage,
-                openSettingsTarget: state.openSettingsTarget
+          ...(target.alwaysConfirm
+            ? {}
+            : {
+                dontAskAgain: {
+                  onConfirmed: () =>
+                    persistConfirmationSkipPreference({
+                      updates: { skipDeleteChatConfirm: true },
+                      settingsSectionId: SETTINGS_SECTION_ID,
+                      // The throwing write, so a failed save says so instead of claiming it.
+                      updateSettings: state.updateSettingsOrThrow,
+                      openSettingsPage: state.openSettingsPage,
+                      openSettingsTarget: state.openSettingsTarget
+                    })
+                }
               })
-          }
         })
         if (!confirmed) {
           return false
@@ -134,6 +142,8 @@ export function useDeleteOrcaChat(): (target: OrcaChatDeleteTarget) => Promise<b
         )
         // Not found: another delete got there first, so the chat is gone all the same.
         if (result.outcome === 'deleted' || result.reason === 'not-found') {
+          clearSidebarSessionParked(callTarget, target.sessionId)
+          forgetStructuredAgentSessionFromStatusFeed(callTarget, target.sessionId)
           return true
         }
         toast.error(orcaChatDeleteRefusalText(translate, result.reason))

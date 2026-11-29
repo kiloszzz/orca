@@ -67,13 +67,15 @@ export function createStructuredAgentSessionTabSurface(
         | 'listConversations'
         | 'listVisibleSessionIds'
         | 'isSessionTabVisible'
+        | 'listBackgroundSessionIds'
+        | 'isSessionInBackground'
       >
     }
   },
   sessions: TabSessions,
   delivery: Pick<
     StructuredAgentSessionClientDelivery,
-    'forgetStatus' | 'publishStatus' | 'publishSavedStatusGroup'
+    'forgetStatus' | 'publishStatus' | 'publishTabVisibility' | 'publishSavedStatusGroup'
   >,
   recover: (ids: readonly string[]) => Promise<void>
 ) {
@@ -86,14 +88,15 @@ export function createStructuredAgentSessionTabSurface(
           : []
       }),
     isSessionTabVisible: (id: string) => host.deps.store.isSessionTabVisible(id),
+    isSessionInBackground: (id: string) => host.deps.store.isSessionInBackground(id),
     seedSessionTabs: (ids?: readonly string[]): Promise<void> =>
       seedSavedStructuredSessionTabs(
         host.deps,
         ids,
         (visit) =>
           delivery.publishSavedStatusGroup((publish) =>
-            visit((record, markerAt) => {
-              publish(record, markerAt)
+            visit((record, markerAt, background) => {
+              publish(record, markerAt, background)
             })
           ),
         recover
@@ -137,9 +140,9 @@ export function createStructuredAgentSessionTabSurface(
           notifyTabHidden(host, sessionId, actualId ?? undefined)
         }
       }
-      delivery.publishStatus(sessionId)
-      // Tab visibility and handle closure jointly determine status-row lifetime.
-      if (!visible && !sessions.get(sessionId)?.child) {
+      delivery.publishTabVisibility(sessionId)
+      // Tab visibility and handle closure jointly determine status-row lifetime; background sidebar chats stay published.
+      if (!visible && !options?.background && !sessions.get(sessionId)?.child) {
         delivery.forgetStatus(sessionId)
       }
     }

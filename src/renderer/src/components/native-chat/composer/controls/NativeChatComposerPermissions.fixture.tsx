@@ -146,46 +146,54 @@ function permissionFixture({
       if (!pill) {
         throw new Error('The composer must show the permission pill')
       }
-      // The closed pill is the mode's neutral icon alone at every width; the name lives in its
-      // accessible name and tooltip.
       const glyphs = Array.from(pill.querySelectorAll('svg'))
-      if (
-        pill.innerText.trim() !== '' ||
-        glyphs.length !== 1 ||
-        getComputedStyle(glyphs[0]).visibility !== 'visible'
-      ) {
-        throw new Error('The permission pill must show only its icon')
+      const labelNode = pill.querySelector<HTMLElement>('[data-composer-label]')
+      const toolbar = host.querySelector<HTMLElement>('[data-compact]')
+      const isCompact = toolbar?.dataset.compact === 'true'
+      if (glyphs.length === 0 || getComputedStyle(glyphs[0]).visibility !== 'visible') {
+        throw new Error('The permission pill must show its icon')
+      }
+      if (!labelNode) {
+        throw new Error('The permission pill must render a collapsible mode label')
+      }
+      if (!isCompact) {
+        if (getComputedStyle(labelNode).visibility !== 'visible') {
+          throw new Error('The permission pill must show its label when the toolbar has room')
+        }
+        if (language === 'en' && !labelNode.innerText.includes(state.name)) {
+          throw new Error(`The permission pill label must include "${state.name}"`)
+        }
+      } else if (getComputedStyle(labelNode).visibility === 'visible') {
+        throw new Error('The permission pill must hide its label in compact toolbar mode')
       }
       const accessibleName = pill.getAttribute('aria-label') ?? ''
       if (language === 'en' ? !accessibleName.includes(state.name) : accessibleName === '') {
         throw new Error(`The permission pill must be named "${state.name}" for assistive tech`)
       }
-      const pillBox = pill.getBoundingClientRect()
-      if (Math.abs(pillBox.width - 28) > 0.5 || Math.abs(pillBox.height - 28) > 0.5) {
-        throw new Error('The permission pill must be a 28px square')
-      }
-      // The narrower pill leaves room for the model name even in the narrowest composer.
+      // The model name stays visible beside the permission pill when the toolbar has room.
       const model = host.querySelector<HTMLElement>('[data-composer-control="model"] button')
-      if (!model?.innerText.includes('Opus 5.5')) {
+      if (!isCompact && !model?.innerText.includes('Opus 5.5')) {
         throw new Error('The model name must stay visible beside the permission pill')
       }
-      const icon = glyphs[0].getBoundingClientRect()
+      const pillBox = pill.getBoundingClientRect()
       const attach = host.querySelector<HTMLElement>('[data-composer-control="attach"] button')!
       const attachBox = attach.getBoundingClientRect()
       const centerY = (box: DOMRect): number => box.top + box.height / 2
-      if (
-        Math.abs(icon.left - pillBox.left - (pillBox.right - icon.right)) > 0.5 ||
-        Math.abs(centerY(icon) - centerY(pillBox)) > 0.5 ||
-        Math.abs(centerY(pillBox) - centerY(attachBox)) > 0.5
-      ) {
-        throw new Error('The permission icon must sit centered in its pill, in line with Attach')
+      if (Math.abs(centerY(pillBox) - centerY(attachBox)) > 0.5) {
+        throw new Error('The permission pill must align vertically with Attach')
       }
       if (!glyphs[0].classList.contains(`lucide-${state.icon}`)) {
         throw new Error(`The permission pill must show the ${state.icon} icon`)
       }
-      // Every mode, Full access included, shares Attach's neutral colour on the closed pill.
-      if (getComputedStyle(glyphs[0]).color !== getComputedStyle(attach).color) {
-        throw new Error('The permission icon must stay neutral like its neighbours')
+      // Full access tints with the warning token; other modes stay neutral like Attach.
+      const matchesAttachColor =
+        getComputedStyle(glyphs[0]).color === getComputedStyle(attach).color
+      if (state.current === 'full-access' ? matchesAttachColor : !matchesAttachColor) {
+        throw new Error(
+          state.current === 'full-access'
+            ? 'Full access must stand out with its warning color'
+            : 'Non-full-access permission modes must stay neutral like Attach'
+        )
       }
       if (accessibleName.split(/\s+/).filter((word) => word === 'Permissions').length > 1) {
         throw new Error('The permission pill must not repeat its title in its accessible name')

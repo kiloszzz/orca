@@ -16,6 +16,10 @@ import {
 import type { WebSessionIntentOwner } from '../../web-session-tabs-sync/identity/web-session-intent-owner'
 import { captureWebSessionIntentOwner } from '../../web-session-tabs-sync/identity/web-runtime-session-environment'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import {
+  clearSidebarSessionParked,
+  markSidebarSessionParked
+} from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import { retireStructuredAgentSessionTab } from './structured-agent-session-host-tab-retirement'
 
 /** Re-reads one worktree from the host, including the version already applied, which the window's
@@ -67,6 +71,8 @@ export function beginStructuredAgentSessionTabClose(args: {
   hostTabId?: string
   provisional: boolean
   layoutOwner: StructuredLaunchSlotOwner
+  agent?: string
+  label?: string
   onError?: (error: unknown) => void
   /** Main dropped the tab before the host answered: a host still listing the chat shows it again. */
   reopen?: () => void
@@ -81,6 +87,12 @@ export function beginStructuredAgentSessionTabClose(args: {
     )
     discardStructuredAgentSessionChatSends(args.sessionId)
   } else {
+    // Park in the workspace sidebar immediately so closing the top tab never flickers the row out.
+    markSidebarSessionParked(args.target, args.sessionId, {
+      worktreeId: args.worktreeId,
+      agent: args.agent,
+      label: args.label
+    })
     // Withdraw unsent sends back to draft; in-flight work settles from its own answer.
     stopStructuredAgentSessionSends(args.sessionId)
   }
@@ -99,6 +111,7 @@ export function beginStructuredAgentSessionTabClose(args: {
   }
   void retireStructuredAgentSessionTab({ ...args, hostTabId }).then((hostTabClosed) => {
     if (!hostTabClosed) {
+      clearSidebarSessionParked(args.target, args.sessionId)
       // The host may still have the chat: let its list show it again.
       for (const intentId of closeIntentIds) {
         clearWebSessionCloseIntent(intentOwner, args.worktreeId, intentId)

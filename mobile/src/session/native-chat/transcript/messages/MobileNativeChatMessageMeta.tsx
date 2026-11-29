@@ -4,6 +4,7 @@ import type { NativeChatMessage } from '../../../../../../src/shared/native-chat
 import { nativeChatMessageCopyText } from '../../../../../../src/shared/native-chat/transcript/messages/native-chat-message-copy-text'
 import { MobileNativeChatMessageTime } from './MobileNativeChatMessageTime'
 import { MobileNativeChatRewindButton } from '../message-actions/MobileNativeChatRewindButton'
+import { MobileNativeChatEditMessageButton } from '../message-actions/MobileNativeChatEditMessageButton'
 import { MobileNativeChatResponseActions } from '../message-actions/MobileNativeChatResponseActions'
 import { mobileNativeChatRowHoldsForkSlot } from '../../history/use-mobile-native-chat-fork'
 import { MobileNativeChatTurnUsageBadge } from '../../usage/MobileNativeChatTurnUsageBadge'
@@ -15,17 +16,22 @@ export function MobileNativeChatMessageMeta({
   rowKey,
   fontScale,
   rewindable,
+  interruptedEditable,
   turnUsage
 }: {
   message: NativeChatMessage
   rowKey: string
   fontScale: number
   rewindable?: true
+  interruptedEditable?: true
   turnUsage?: AgentSessionTurnUsage
 }): React.JSX.Element {
   const copyText = nativeChatMessageCopyText(message)
   const hasActions =
-    copyText.length > 0 || rewindable === true || mobileNativeChatRowHoldsForkSlot(message)
+    copyText.length > 0 ||
+    rewindable === true ||
+    interruptedEditable === true ||
+    mobileNativeChatRowHoldsForkSlot(message)
   const showTurnUsage = message.role === 'assistant' && turnUsage !== undefined
   return (
     <View style={styles.meta}>
@@ -34,6 +40,7 @@ export function MobileNativeChatMessageMeta({
       {hasActions ? (
         <View style={styles.metaActions}>
           <MobileNativeChatResponseActions message={message} rowKey={rowKey} copyText={copyText} />
+          {interruptedEditable ? <MobileNativeChatEditMessageButton message={message} /> : null}
           {rewindable ? <MobileNativeChatRewindButton itemId={message.id} /> : null}
         </View>
       ) : null}

@@ -38,6 +38,8 @@ export type StructuredAgentSessionStatusFeedOwner = {
   subscribe: (listener: (change: StructuredAgentSessionStatusChange) => void) => () => void
   /** Per-chat readers wake only for updates touching their session. */
   subscribeSession: (sessionId: string, listener: () => void) => () => void
+  /** Drop a deleted chat immediately from this client's status snapshot. */
+  forgetSession: (sessionId: string) => void
 }
 
 const RECONNECT_MAX_DELAY_MS = 5_000
@@ -105,6 +107,9 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
         event.session.sessionId,
         event.session.hostExecutionOwned ? null : (event.session.sleptAt ?? null)
       )
+    } else if (event.type === 'removed') {
+      confirmedSessions.delete(event.sessionId)
+      knownSleep.delete(event.sessionId)
     } else {
       return
     }
@@ -265,8 +270,22 @@ function createOwner(target: RuntimeClientTarget): OwnedStatusFeed {
       confirmedSessions.has(sessionId) ? 'live' : 'unverifiable',
     subscribe: dispatch.subscribe,
     subscribeSession: dispatch.subscribeSession,
+    forgetSession: (sessionId: string) => {
+      confirmedSessions.delete(sessionId)
+      knownSleep.delete(sessionId)
+      if (snapshot.delete(sessionId)) {
+        emit(new Set([sessionId]))
+      }
+    },
     stop
   }
+}
+
+export function forgetStructuredAgentSessionFromStatusFeed(
+  target: RuntimeClientTarget,
+  sessionId: string
+): void {
+  owners.get(structuredAgentSessionStatusFeedKey(target))?.forgetSession(sessionId)
 }
 
 export function getStructuredAgentSessionStatusFeed(

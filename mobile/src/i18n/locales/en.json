@@ -3557,6 +3557,7 @@
       "copyFailed": "Copy failed",
       "clipboardRejected": "The clipboard rejected the text.",
       "selectText": "Select text",
+      "editResend": "Edit and resend",
       "rewind": "Rewind to here"
     },
     "notice": {

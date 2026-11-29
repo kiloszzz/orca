@@ -45,6 +45,7 @@ import {
 } from '../../messages/actions/native-chat-side-chat-fork-point'
 import { markNativeChatResponseActionsHang } from './native-chat-response-actions-hang'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
+import { collectInterruptedEditableMessageIds } from '../../../../../../shared/native-chat/transcript/turns/native-chat-interrupted-message-edit'
 import type { Translate } from '../../../../i18n/use-translate'
 
 export type NativeChatTranscriptSlot = NativeChatMessageSlot | NativeChatSubagentHeadSlot
@@ -110,6 +111,8 @@ export type NativeChatMessageSlot = {
   itemNotes?: readonly NativeChatMessage[]
   /** Opens on an activity row right below the slot before's: drawn 4 px below it, not a row gap below. */
   followsActivity?: boolean
+  /** Interrupted, stopped, or failed user prompt that can be returned to the composer for editing. */
+  interruptedEditable?: true
 }
 
 const NO_SUBAGENT_HEADS: readonly NativeChatSubagentHead[] = []
@@ -171,6 +174,12 @@ export function buildNativeChatTranscript(
   const automationTurns = nativeChatAutomationTurnKeys(messages, turnKeys)
   const actingTurns = nativeChatActingTurnKeys(messages, turnKeys)
   const introTurn = nativeChatBotIntroTurn(input, messages)
+  const interruptedEditableIds = collectInterruptedEditableMessageIds({
+    messages,
+    turnKeys,
+    completedByTurn: turnStatuses.completedByTurn,
+    liveTurnKey
+  })
   // Turn rows can interleave with other prompts; emit one rollup after their last row.
   const lastRowByTurn = new Map<string, number>()
   turnKeys.forEach((turnKey, index) => {
@@ -246,6 +255,8 @@ export function buildNativeChatTranscript(
         turnFolds: turnKey !== undefined && foldableTurnKeys.has(turnKey),
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
+        ...(interruptedEditableIds.has(message.id) &&
+          !activeTurnIsWorking && { interruptedEditable: true as const }),
         turnDiff,
         openedPullRequests,
         estimatedHeight: nativeChatMessageSlotHeight(

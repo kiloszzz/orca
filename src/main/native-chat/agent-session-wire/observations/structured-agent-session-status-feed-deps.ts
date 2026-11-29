@@ -41,6 +41,8 @@ export type StructuredAgentSessionStatusFeedDeps = {
   listConversations?: () => AgentSessionConversationView[]
   /** Reading a closed chat reopens it; true keeps its existing row updating but adds no new one. */
   rowRetired?: (sessionId: string) => boolean
+  /** True when the chat's top tab is closed while kept available in its workspace sidebar. */
+  isSessionInBackground?: (sessionId: string) => boolean
   /** Absent means no replaced runtime. */
   replacedRuntime?: (sessionId: string) => { fence: number } | undefined
   /** See `StructuredAgentSessionHostDeps.quietTurnEnd`. */
@@ -147,4 +149,64 @@ export function notifyStructuredStatusPublication(
       error
     })
   }
+}
+
+export function commitProjectedStatusPublication(args: {
+  deps: StructuredAgentSessionStatusFeedDeps
+  published: Map<string, StatusPublication>
+  matchesLocation: (sessionId: string, location: StatusFeedSession['params']['location']) => boolean
+  sink: (
+    summary: AgentSessionStatusSummary,
+    location?: StatusFeedSession['params']['location']
+  ) => void
+  broadcast: (event: AgentSessionStatusEvent) => void
+  summaryChanged: (
+    previous: AgentSessionStatusSummary | undefined,
+    next: AgentSessionStatusSummary
+  ) => boolean
+  reportOnly: (
+    previous: AgentSessionStatusSummary | undefined,
+    next: AgentSessionStatusSummary
+  ) => boolean
+  sessionId: string
+  location: StatusFeedSession['params']['location']
+  summary: AgentSessionStatusSummary
+  firstInputSubmissionKey: string | null
+  work: JournalObserverResult['work'] | undefined
+  replay: boolean
+}): void {
+  const { deps, published, sessionId, location, summary, firstInputSubmissionKey, work, replay } =
+    args
+  notifyStructuredStatusPublication(deps, summary)
+  const publication = published.get(sessionId)
+  const previous = publication?.summary
+  const changed = args.summaryChanged(previous, summary)
+  const inputChanged = publication?.firstInputSubmissionKey !== firstInputSubmissionKey
+  const isReportOnly = !inputChanged && args.reportOnly(previous, summary)
+  const sinkLoc = deps.rowRetired?.(sessionId) ? undefined : location
+  if (!changed && !inputChanged) {
+    if (publication && work) {
+      published.set(sessionId, { ...publication, work })
+    }
+    if (!args.matchesLocation(sessionId, location)) {
+      args.sink(summary, sinkLoc)
+    }
+    return
+  }
+  published.set(sessionId, {
+    summary,
+    firstInputSubmissionKey,
+    ...(work ? { work } : {})
+  })
+  if (changed) {
+    if (!isReportOnly || !args.matchesLocation(sessionId, location)) {
+      args.sink(summary, sinkLoc)
+    }
+    args.broadcast({ type: 'status', session: summary })
+  }
+  notifyStructuredStatusObservers(deps, summary, previous, {
+    reportOnly: isReportOnly,
+    replay,
+    firstInputSubmissionKey
+  })
 }

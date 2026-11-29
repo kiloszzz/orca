@@ -3463,6 +3463,7 @@
       "copyFailed": "复制失败",
       "clipboardRejected": "剪贴板拒绝接收该文本",
       "selectText": "选择文本",
+      "editResend": "编辑并重发",
       "rewind": "回溯到此处"
     },
     "notice": {

@@ -9,7 +9,10 @@ import {
   type AgentSessionLastTurn
 } from '../../../../shared/agent-session/lifecycle/records/agent-session-last-turn'
 import type { AgentSessionRecordStore } from '../../../runtime/agent-session/records/agent-session-record-store'
-import type { StatusPublication } from './structured-agent-session-status-feed-deps'
+import type {
+  StatusPublication,
+  StructuredAgentSessionStatusFeedDeps
+} from './structured-agent-session-status-feed-deps'
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type {
   AgentSessionStatusEvent,
@@ -30,7 +33,8 @@ import { isAgentChatPermissionMode } from '../../../../shared/agent-launch/permi
 
 export function savedStructuredAgentSessionStatus(
   record: AgentSessionConversationView,
-  markerAt?: number
+  markerAt?: number,
+  background?: boolean
 ): AgentSessionStatusSummary {
   const turn = record.lastTurn
   const at = turn?.at ?? markerAt
@@ -55,6 +59,7 @@ export function savedStructuredAgentSessionStatus(
       ? { permissionMode: record.permissionMode }
       : {}),
     ...(launchDirectory ? { launchDirectory } : {}),
+    ...(background ? { background: true as const } : {}),
     ...structuredSummaryHostProgram(record),
     ...structuredSummaryConversationNaming(record, undefined),
     ...(typeof record.sleptAt === 'number' ? { sleptAt: record.sleptAt } : {}),
@@ -139,7 +144,8 @@ export class StructuredAgentSessionSavedStatus {
 
 export type SavedStructuredStatusPublisher = (
   record: AgentSessionConversationView,
-  markerAt?: number
+  markerAt?: number,
+  background?: boolean
 ) => void
 export type SavedStructuredStatusGroup = (
   visit: (publish: SavedStructuredStatusPublisher) => void
@@ -159,12 +165,13 @@ export function createSavedStructuredStatusGroup(
   const publish = (
     record: AgentSessionConversationView,
     markerAt?: number,
+    background?: boolean,
     publisher?: StructuredAgentSessionStatusPublisher
   ): void => {
     if (isOpen(record.sessionId) || published.has(record.sessionId)) {
       return
     }
-    const summary = savedStructuredAgentSessionStatus(record, markerAt)
+    const summary = savedStructuredAgentSessionStatus(record, markerAt, background)
     published.set(record.sessionId, { summary, firstInputSubmissionKey: null })
     if (summary.status !== null) {
       sink(summary, record.location, publisher)
@@ -174,7 +181,7 @@ export function createSavedStructuredStatusGroup(
   return (visit) => {
     const sink = readSink()
     const run = (publisher?: StructuredAgentSessionStatusPublisher): void =>
-      visit((record, markerAt) => publish(record, markerAt, publisher))
+      visit((record, markerAt, background) => publish(record, markerAt, background, publisher))
     if (sink?.withSavedStatusGroup) {
       sink.withSavedStatusGroup(run)
     } else {
@@ -183,18 +190,46 @@ export function createSavedStructuredStatusGroup(
   }
 }
 
+export function publishSavedBackgroundSessionStatus(
+  deps: Pick<StructuredAgentSessionStatusFeedDeps, 'getConversation' | 'isSessionInBackground'>,
+  published: Map<string, StatusPublication>,
+  sink: (summary: AgentSessionStatusSummary, location: AgentSessionExecutionLocation) => void,
+  broadcast: (event: AgentSessionStatusEvent) => void,
+  sessionId: string
+): void {
+  if (!deps.isSessionInBackground?.(sessionId)) {
+    return
+  }
+  const record = deps.getConversation(sessionId)
+  if (!record) {
+    return
+  }
+  const summary = savedStructuredAgentSessionStatus(record, undefined, true)
+  published.set(sessionId, { summary, firstInputSubmissionKey: null })
+  if (summary.status !== null) {
+    sink(summary, record.location)
+  }
+  broadcast({ type: 'status', session: summary })
+}
+
 export async function seedSavedStructuredSessionTabs(
   deps: Pick<StructuredAgentSessionHostDeps, 'logger' | 'recoveryCapsule' | 'now'> & {
     store: Pick<
       AgentSessionRecordStore,
       'listVisibleSessionIds' | 'isSessionTabVisible' | 'getConversation'
-    >
+    > &
+      Partial<Pick<AgentSessionRecordStore, 'listBackgroundSessionIds' | 'isSessionInBackground'>>
   },
   ids: readonly string[] | undefined,
   publishGroup: SavedStructuredStatusGroup,
   recover: (ids: readonly string[]) => Promise<void>
 ): Promise<void> {
-  const targets = ids ?? deps.store.listVisibleSessionIds()
+  const targets = ids ?? [
+    ...new Set([
+      ...deps.store.listVisibleSessionIds(),
+      ...(deps.store.listBackgroundSessionIds?.() ?? [])
+    ])
+  ]
   await recover(targets)
   const markers = new Map<string, number>()
   try {
@@ -210,8 +245,9 @@ export async function seedSavedStructuredSessionTabs(
   publishGroup((publish) => {
     for (const id of targets) {
       const record = deps.store.getConversation(id)
-      if (record && deps.store.isSessionTabVisible(id)) {
-        publish(record, markers.get(id))
+      const inBackground = deps.store.isSessionInBackground?.(id) === true
+      if (record && (deps.store.isSessionTabVisible(id) || inBackground)) {
+        publish(record, markers.get(id), inBackground)
       }
     }
   })

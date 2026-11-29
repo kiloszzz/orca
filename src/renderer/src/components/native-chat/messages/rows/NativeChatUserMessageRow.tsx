@@ -11,6 +11,8 @@ import type { NativeChatMessage } from '../../../../../../shared/native-chat/nat
 import { useTranslate } from '@/i18n/use-translate'
 import type { NativeChatDeliveryNotice } from './NativeChatMessageRow'
 import { NativeChatRewindAction } from '../actions/NativeChatRewindAction'
+import { NativeChatEditMessageActionButton } from '../actions/NativeChatEditMessageAction'
+import type { NativeChatEditMessageAction } from '../actions/native-chat-edit-message-context'
 import type { NativeChatRewindSurface } from '../actions/use-native-chat-rewind-host'
 import { NativeChatMarkdown } from '../../markdown/NativeChatMarkdown'
 import { NativeChatUserMessageFold } from './NativeChatUserMessageFold'
@@ -39,15 +41,17 @@ function UserMessageMeta({
   markdown,
   timestamp,
   sending,
-  rewind
+  rewind,
+  editResend
 }: {
   markdown: string
   timestamp: number | null
   sending: boolean
   rewind?: { itemId: string; surface: NativeChatRewindSurface }
+  editResend?: { message: NativeChatMessage; onEdit: NativeChatEditMessageAction }
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (!markdown && timestamp === null && !sending && !rewind) {
+  if (!markdown && timestamp === null && !sending && !rewind && !editResend) {
     return null
   }
   return (
@@ -58,6 +62,12 @@ function UserMessageMeta({
     >
       {markdown ? (
         <NativeChatCopyButton text={markdown} className={sending ? USER_META_REVEAL : undefined} />
+      ) : null}
+      {editResend && !sending ? (
+        <NativeChatEditMessageActionButton
+          message={editResend.message}
+          onEdit={editResend.onEdit}
+        />
       ) : null}
       {sending ? (
         <span className="text-xs whitespace-nowrap text-chat-foreground-faint">
@@ -82,6 +92,7 @@ export function NativeChatUserMessageRow({
   runtimeContext,
   structuredAttachments = false,
   rewind,
+  onEditResend,
   deliveryNotice
 }: {
   message: NativeChatMessage
@@ -92,6 +103,7 @@ export function NativeChatUserMessageRow({
   structuredAttachments?: boolean
   runtimeContext?: RuntimeFileOperationArgs | null
   rewind?: NativeChatRewindSurface
+  onEditResend?: NativeChatEditMessageAction
   deliveryNotice?: NativeChatDeliveryNotice
 }): React.JSX.Element {
   const t = useTranslate()
@@ -203,6 +215,7 @@ export function NativeChatUserMessageRow({
           timestamp={message.timestamp}
           sending={sending}
           {...(rewind ? { rewind: { itemId: message.id, surface: rewind } } : {})}
+          {...(onEditResend ? { editResend: { message, onEdit: onEditResend } } : {})}
         />
       ) : null}
       {from ? null : <NativeChatSlackMirrorPostLine itemId={message.id} post={slackPost} />}

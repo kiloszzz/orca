@@ -1,7 +1,7 @@
 import { slackPeopleOf } from '../../../../src/shared/connectors/slack-mention-tokens'
 import { MobileQueuedMessageComposerContext } from './input/queued-messages/mobile-queued-message-composer-context'
 import { MobileMarkdownSlackPeopleContext } from '../../components/markdown/parsing/mobile-markdown-mentions'
-import { Activity, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Activity, useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { MobileNativeChatView, type MobileNativeChatInputLockReason } from './MobileNativeChatView'
 import { useMobileNativeChatProjection } from './transcript/projection/use-mobile-native-chat-projection'
@@ -22,8 +22,8 @@ import {
 import { MobileNativeChatRowOverlaysHost } from './transcript/message-actions/MobileNativeChatRowOverlaysHost'
 import type { MobileLinkOpenMode } from '../../storage/preferences'
 import { nativeChatAskRequiresTerminal } from '../../../../src/shared/native-chat/native-chat-agent-support'
-import { tuiAgentDisplayName } from '../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import { MobileNativeChatNoticeContext } from './transcript/notices/mobile-native-chat-notice-context'
+import { useMobileNativeChatNoticeView } from './transcript/notices/use-mobile-native-chat-notice-view'
 import type { MobileNativeChatImageSource } from './visual/mobile-native-chat-image-preview'
 import type { MobileNativeChatHostOutage } from './status/mobile-native-chat-host-outage'
 import { MobileMarkdownLinksContext } from '../../components/markdown/links/mobile-markdown-links-context'
@@ -236,177 +236,149 @@ function MobileNativeChatOverlayContent({
       onMicPressOut
     ]
   )
-  // Why a ref: rows read this through context, and the route's callback changes every render.
-  const runInTerminalRef = useRef(onRunInTerminal)
-  useLayoutEffect(() => {
-    runInTerminalRef.current = onRunInTerminal
-  }, [onRunInTerminal])
-  const runInTerminal = useCallback((command: string) => runInTerminalRef.current(command), [])
   const t = useMobileTranslation()
-  const continuation = controller.nativeChatInterruptedContinue
-  const noticeView = useMemo(
-    () => ({
-      hostName,
-      ...(agent ? { agentName: tuiAgentDisplayName(agent) ?? agent } : {}),
-      onRunInTerminal: runInTerminal,
-      usageLimit: controller.nativeChatUsageLimit,
-      unresolvedFailureRows: controller.nativeChatUnresolvedFailureRows,
-      ...(onOpenAccounts ? { openAccounts: onOpenAccounts } : {}),
-      ...(continuation
-        ? {
-            continuation: {
-              ...continuation,
-              // A Continue tap is the person's newer action, so it clears the composer's error.
-              continueNow: () => {
-                onClearSendError()
-                continuation.continueNow()
-              }
-            }
-          }
-        : {})
-    }),
-    [
-      hostName,
-      agent,
-      continuation,
-      onClearSendError,
-      runInTerminal,
-      controller.nativeChatUsageLimit,
-      controller.nativeChatUnresolvedFailureRows,
-      onOpenAccounts
-    ]
-  )
+  const { noticeView, continuation } = useMobileNativeChatNoticeView({
+    hostName,
+    agent,
+    controller,
+    onRunInTerminal,
+    onClearSendError,
+    onOpenAccounts
+  })
   const continueFailed = sendErrorMessage === null && continuation?.failed === true
-  const chat = (
-    <MobileNativeChatRowOverlaysHost
-      conversation={{ surfaceId: sendSurfaceId, sessionId }}
-      imageSource={imageSource}
-      onOpenUrlInOrca={onOpenUrlInOrca}
-      linkOpenMode={linkOpenMode}
-      rewind={controller.nativeChatRewind}
-    >
-      <MobileMarkdownLinksContext.Provider value={markdownLinks}>
-        <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
-          <View style={styles.overlay}>
-            <MobileNativeChatVisualContext.Provider value={visuals}>
-              <MobileNativeChatRootItemSourceContext.Provider value={detailSource}>
-                <MobileNativeChatReplyRevealsContext.Provider value={replyReveals}>
-                  <MobileNativeChatNoticeContext.Provider value={noticeView}>
-                    <MobileNativeChatView
-                      itemNavigation={session.itemNavigation}
-                      messages={session.messages}
-                      folded={folded}
-                      status={session.status}
-                      error={session.error}
-                      readFailedFinally={session.readFailedFinally === true}
-                      clearing={session.clearing === true}
-                      agent={controller.nativeChatAgent}
-                      sessionLive={controller.nativeChatSessionLive}
-                      agentWorking={controller.nativeChatTurnActive}
-                      awaitingInput={controller.nativeChatAwaitingInput}
-                      canStop={controller.nativeChatCanStop}
-                      sendFollowUp={controller.nativeChatSendFollowUp}
-                      structuredActivityUi={controller.nativeChatStructured}
-                      turnIndicator={controller.nativeChatTurnIndicator}
-                      workingStartedAt={controller.nativeChatWorkingStartedAt}
-                      settledTurns={controller.nativeChatSettledTurns}
-                      turnJournal={controller.nativeChatTurnJournal}
-                      transcriptLoading={session.transcriptLoading}
-                      receipts={controller.nativeChatReceipts}
-                      actionablePromptIds={controller.nativeChatActionablePromptIds}
-                      streaming={streaming}
-                      onStop={controller.handleNativeChatStop}
-                      ask={controller.nativeChatAsk}
-                      askPending={controller.nativeChatAskPending}
-                      askSendSource={controller.nativeChatAskSendSource}
-                      askKey={controller.nativeChatAskKey}
-                      promptKey={controller.nativeChatPromptKey}
-                      onDismissAsk={controller.dismissNativeChatAsk}
-                      onAnswerAsk={controller.handleNativeChatAnswerAsk}
-                      askRequiresTerminal={
-                        !controller.nativeChatStructured && nativeChatAskRequiresTerminal(agent)
-                      }
-                      onAnswerInTerminal={
-                        activeSessionTabId
-                          ? () => controller.setTabView(activeSessionTabId, 'terminal')
-                          : undefined
-                      }
-                      onCancelAsk={controller.handleNativeChatCancelAsk}
-                      onCancelPrompt={controller.handleNativeChatCancelPrompt}
-                      onCollapseAsk={controller.collapseNativeChatAsk}
-                      onCollapsePrompt={controller.collapseNativeChatPrompt}
-                      collapsedPrompt={controller.nativeChatCollapsedPrompt}
-                      question={controller.nativeChatQuestion}
-                      onAnswerQuestion={controller.handleNativeChatQuestionAnswer}
-                      permission={controller.nativeChatPermission}
-                      workerApprovals={controller.nativeChatWorkerApprovals}
-                      onRespondPermission={controller.handleNativeChatRespondPermission}
-                      composerTray={composerTray}
-                      onOpenFile={openFile}
-                      hasMore={session.hasMore}
-                      olderPages={session.olderPages}
-                      onLoadEarlier={session.loadEarlier}
-                      onSend={images.sendNativeChat}
-                      sendSurfaceId={sendSurfaceId}
-                      getSendCompletionGeneration={getSendCompletionGeneration}
-                      getComposerEditGeneration={controller.getChatComposerEditGeneration}
-                      pending={controller.chatPending}
-                      imagePreviewsByMessageId={controller.chatImagePreviewsByMessageId}
-                      composerScopeKey={controller.chatComposerScopeKey}
-                      draftKey={controller.chatDraftKey}
-                      onComposerTextChange={controller.setChatComposerText}
-                      onAttachImage={
-                        controller.nativeChatAcceptsImages
-                          ? () => void images.attachImage('library')
-                          : undefined
-                      }
-                      onPasteImages={
-                        controller.nativeChatAcceptsImages
-                          ? (paste) => void images.attachImage(paste)
-                          : undefined
-                      }
-                      attachments={images.attachments}
-                      onRemoveAttachment={images.removeAttachment}
-                      isAttaching={images.isAttaching}
-                      onMicPress={onMicPress}
-                      micActive={micActive}
-                      micStarting={micStarting}
-                      micProcessing={micProcessing}
-                      dictationMode={dictationMode}
-                      onMicPressIn={onMicPressIn}
-                      onMicPressOut={onMicPressOut}
-                      inputLockReason={inputLockReason}
-                      hostOutage={hostOutage}
-                      sendErrorMessage={
-                        continueFailed
-                          ? t(
-                              'chat.interruptedContinue.failed',
-                              "Couldn't continue this chat. Try again, or send a message."
-                            )
-                          : sendErrorMessage
-                      }
-                      onDismissSendError={continueFailed ? continuation?.dismissFailure : undefined}
-                      onClearSendError={onClearSendError}
-                      {...mentionFiles}
-                      skillDiscovery={controller.nativeChatSkills}
-                      onNeedSkills={controller.loadNativeChatSkills}
-                      sessionOptions={controller.nativeChatSessionOptions}
-                      contextUsage={controller.nativeChatContextUsage}
-                      structuredComposer={structuredComposer}
-                      keyboardInset={keyboardInset}
-                    />
-                  </MobileNativeChatNoticeContext.Provider>
-                </MobileNativeChatReplyRevealsContext.Provider>
-              </MobileNativeChatRootItemSourceContext.Provider>
-            </MobileNativeChatVisualContext.Provider>
-          </View>
-        </MobileQueuedMessageComposerContext.Provider>
-      </MobileMarkdownLinksContext.Provider>
-    </MobileNativeChatRowOverlaysHost>
-  )
   return (
     <MobileMarkdownSlackPeopleContext.Provider value={slackPeople}>
-      {chat}
+      <MobileNativeChatRowOverlaysHost
+        conversation={{ surfaceId: sendSurfaceId, sessionId }}
+        {...{ imageSource, onOpenUrlInOrca, linkOpenMode }}
+        rewind={controller.nativeChatRewind}
+        composerScopeKey={controller.chatComposerScopeKey}
+        composerInputRef={composerTray.composerInputRef}
+      >
+        <MobileMarkdownLinksContext.Provider value={markdownLinks}>
+          <MobileQueuedMessageComposerContext.Provider value={queuedComposerContext}>
+            <View style={styles.overlay}>
+              <MobileNativeChatVisualContext.Provider value={visuals}>
+                <MobileNativeChatRootItemSourceContext.Provider value={detailSource}>
+                  <MobileNativeChatReplyRevealsContext.Provider value={replyReveals}>
+                    <MobileNativeChatNoticeContext.Provider value={noticeView}>
+                      <MobileNativeChatView
+                        itemNavigation={session.itemNavigation}
+                        messages={session.messages}
+                        folded={folded}
+                        status={session.status}
+                        error={session.error}
+                        readFailedFinally={session.readFailedFinally === true}
+                        clearing={session.clearing === true}
+                        agent={controller.nativeChatAgent}
+                        sessionLive={controller.nativeChatSessionLive}
+                        agentWorking={controller.nativeChatTurnActive}
+                        awaitingInput={controller.nativeChatAwaitingInput}
+                        canStop={controller.nativeChatCanStop}
+                        sendFollowUp={controller.nativeChatSendFollowUp}
+                        structuredActivityUi={controller.nativeChatStructured}
+                        turnIndicator={controller.nativeChatTurnIndicator}
+                        workingStartedAt={controller.nativeChatWorkingStartedAt}
+                        settledTurns={controller.nativeChatSettledTurns}
+                        turnJournal={controller.nativeChatTurnJournal}
+                        transcriptLoading={session.transcriptLoading}
+                        receipts={controller.nativeChatReceipts}
+                        actionablePromptIds={controller.nativeChatActionablePromptIds}
+                        streaming={streaming}
+                        onStop={controller.handleNativeChatStop}
+                        ask={controller.nativeChatAsk}
+                        askPending={controller.nativeChatAskPending}
+                        askSendSource={controller.nativeChatAskSendSource}
+                        askKey={controller.nativeChatAskKey}
+                        promptKey={controller.nativeChatPromptKey}
+                        onDismissAsk={controller.dismissNativeChatAsk}
+                        onAnswerAsk={controller.handleNativeChatAnswerAsk}
+                        askRequiresTerminal={
+                          !controller.nativeChatStructured && nativeChatAskRequiresTerminal(agent)
+                        }
+                        onAnswerInTerminal={
+                          activeSessionTabId
+                            ? () => controller.setTabView(activeSessionTabId, 'terminal')
+                            : undefined
+                        }
+                        onCancelAsk={controller.handleNativeChatCancelAsk}
+                        onCancelPrompt={controller.handleNativeChatCancelPrompt}
+                        onCollapseAsk={controller.collapseNativeChatAsk}
+                        onCollapsePrompt={controller.collapseNativeChatPrompt}
+                        collapsedPrompt={controller.nativeChatCollapsedPrompt}
+                        question={controller.nativeChatQuestion}
+                        onAnswerQuestion={controller.handleNativeChatQuestionAnswer}
+                        permission={controller.nativeChatPermission}
+                        workerApprovals={controller.nativeChatWorkerApprovals}
+                        onRespondPermission={controller.handleNativeChatRespondPermission}
+                        composerTray={composerTray}
+                        onOpenFile={openFile}
+                        hasMore={session.hasMore}
+                        olderPages={session.olderPages}
+                        onLoadEarlier={session.loadEarlier}
+                        onSend={images.sendNativeChat}
+                        sendSurfaceId={sendSurfaceId}
+                        getSendCompletionGeneration={getSendCompletionGeneration}
+                        getComposerEditGeneration={controller.getChatComposerEditGeneration}
+                        pending={controller.chatPending}
+                        imagePreviewsByMessageId={controller.chatImagePreviewsByMessageId}
+                        composerScopeKey={controller.chatComposerScopeKey}
+                        draftKey={controller.chatDraftKey}
+                        onComposerTextChange={controller.setChatComposerText}
+                        onAttachImage={
+                          controller.nativeChatAcceptsImages
+                            ? () => void images.attachImage('library')
+                            : undefined
+                        }
+                        onPasteImages={
+                          controller.nativeChatAcceptsImages
+                            ? (paste) => void images.attachImage(paste)
+                            : undefined
+                        }
+                        attachments={images.attachments}
+                        onRemoveAttachment={images.removeAttachment}
+                        isAttaching={images.isAttaching}
+                        onMicPress={onMicPress}
+                        micActive={micActive}
+                        {...{
+                          micStarting,
+                          micProcessing,
+                          dictationMode,
+                          onMicPressIn,
+                          onMicPressOut,
+                          inputLockReason,
+                          hostOutage
+                        }}
+                        sendErrorMessage={
+                          continueFailed
+                            ? t(
+                                'chat.interruptedContinue.failed',
+                                "Couldn't continue this chat. Try again, or send a message."
+                              )
+                            : sendErrorMessage
+                        }
+                        onDismissSendError={
+                          continueFailed ? continuation?.dismissFailure : undefined
+                        }
+                        {...{
+                          onClearSendError,
+                          ...mentionFiles,
+                          structuredComposer,
+                          keyboardInset
+                        }}
+                        skillDiscovery={controller.nativeChatSkills}
+                        onNeedSkills={controller.loadNativeChatSkills}
+                        sessionOptions={controller.nativeChatSessionOptions}
+                        contextUsage={controller.nativeChatContextUsage}
+                      />
+                    </MobileNativeChatNoticeContext.Provider>
+                  </MobileNativeChatReplyRevealsContext.Provider>
+                </MobileNativeChatRootItemSourceContext.Provider>
+              </MobileNativeChatVisualContext.Provider>
+            </View>
+          </MobileQueuedMessageComposerContext.Provider>
+        </MobileMarkdownLinksContext.Provider>
+      </MobileNativeChatRowOverlaysHost>
     </MobileMarkdownSlackPeopleContext.Provider>
   )
 }

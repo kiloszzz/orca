@@ -18,7 +18,9 @@ import type {
   NativeChatDiffTarget
 } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import { NativeChatRewindContext } from '../actions/native-chat-rewind-context'
+import { NativeChatEditMessageContext } from '../actions/native-chat-edit-message-context'
 import { nativeChatRowOffersRewind } from '../../../../../../shared/native-chat/transcript/turns/native-chat-rewind-eligibility'
+import { nativeChatMessageHasEditableContent } from '../../../../../../shared/native-chat/transcript/turns/native-chat-interrupted-message-edit'
 import { NativeChatForkContext } from '../actions/native-chat-fork-context'
 import { nativeChatSlotOffersFork } from '../actions/native-chat-side-chat-fork-point'
 import { isActionableStructuredAgentSessionPrompt } from '../../../../../../shared/agent-session/view/structured-agent-session-live-turn'
@@ -130,6 +132,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
 }): React.JSX.Element {
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
+  const editMessage = useContext(NativeChatEditMessageContext)
   const fork = useContext(NativeChatForkContext)
   if (slot.kind === 'subagent') {
     return (
@@ -251,6 +254,18 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
             ) &&
             (!rewind?.eligibleItemIds || rewind.eligibleItemIds.has(message.id))
               ? rewind
+              : undefined
+          }
+          onEditResend={
+            editMessage &&
+            (slot.interruptedEditable === true ||
+              (message.role === 'user' &&
+                !message.from &&
+                deliveryNotice !== undefined &&
+                !deliveryNotice.sending &&
+                !deliveryNotice.onEdit &&
+                nativeChatMessageHasEditableContent(message)))
+              ? editMessage
               : undefined
           }
           fork={

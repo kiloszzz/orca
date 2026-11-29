@@ -1,5 +1,8 @@
 import type { AgentSessionStatusSummary } from '../../../../shared/agent-session/agent-session-wire'
-import { createSavedStructuredStatusGroup } from './structured-agent-session-saved-status'
+import {
+  createSavedStructuredStatusGroup,
+  publishSavedBackgroundSessionStatus
+} from './structured-agent-session-saved-status'
 import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
 import type { AgentChildWorkRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work'
 import type { AgentChildWorkView } from '../../../../shared/agent-status/child-work/agent-status-child-work-view'
@@ -8,19 +11,19 @@ import type { SqlAgentSessionJournal } from '../../agent-session-journal/journal
 import { createStructuredAgentSessionStatusReader } from './structured-agent-session-status-reader'
 import { StructuredAgentSessionStatusSubscriptions } from './structured-agent-session-status-subscriptions'
 import {
+  commitProjectedStatusPublication,
   structuredAgentSessionNamingSnapshot,
-  notifyStructuredStatusObservers,
-  notifyStructuredStatusPublication,
   type StatusFeedSession,
   type StatusPublication,
   type StructuredAgentSessionStatusSubscriber,
   type StructuredAgentSessionStatusFeedDeps
 } from './structured-agent-session-status-feed-deps'
 import {
+  buildProjectedStructuredStatusSummary,
   renamedStructuredStatusSummary,
   releasedStructuredStatusSummary,
   retainedStructuredStatusSummaries,
-  structuredAgentSessionStatusSummary
+  retainedSummaryWithoutChildWork
 } from './structured-agent-session-status-summary'
 import { structuredStatusChildWorkFields } from './structured-agent-session-status-child-work'
 import type { StructuredAgentSessionJournalProjection } from './structured-agent-session-status-journal-projection'
@@ -76,6 +79,25 @@ export class StructuredAgentSessionStatusFeed {
     this.published.delete(sessionId)
   }
 
+  remove(sessionId: string): void {
+    this.close(sessionId)
+    this.broadcast({ type: 'removed', sessionId })
+  }
+
+  publishTabVisibility(sessionId: string): void {
+    if (this.deps.sessions.has(sessionId) || this.published.has(sessionId)) {
+      this.publishRecordNotes(sessionId)
+    } else {
+      publishSavedBackgroundSessionStatus(
+        this.deps,
+        this.published,
+        this.sink.bind(this),
+        this.broadcast.bind(this),
+        sessionId
+      )
+    }
+  }
+
   /** Drop sink roster membership; a live chat keeps its row with refreshed child projections. */
   forget(sessionId: string): void {
     this.acceptedSends.delete(sessionId)
@@ -89,12 +111,12 @@ export class StructuredAgentSessionStatusFeed {
       return
     }
     const publication = this.published.get(sessionId)
-    const previous = publication?.summary
-    if (!previous || (!previous.children && !previous.backgroundTasks)) {
+    const retained = retainedSummaryWithoutChildWork(publication?.summary, () =>
+      this.childWorkFields(sessionId, publication!.summary.agent)
+    )
+    if (!retained) {
       return
     }
-    const { children: _children, backgroundTasks: _backgroundTasks, ...rest } = previous
-    const retained = { ...rest, ...this.childWorkFields(sessionId, previous.agent) }
     this.published.set(sessionId, {
       summary: retained,
       firstInputSubmissionKey: publication?.firstInputSubmissionKey ?? null
@@ -198,52 +220,28 @@ export class StructuredAgentSessionStatusFeed {
     projection: StructuredAgentSessionJournalProjection,
     options?: { replay?: boolean }
   ): void {
-    const record = this.deps.getConversation(sessionId)
     this.retireSettledChildrenOnNewTurn(sessionId, session, projection.acceptedSendKey)
-    const summary = structuredAgentSessionStatusSummary({
+    const summary = buildProjectedStructuredStatusSummary(
+      this.deps,
       sessionId,
       session,
-      starting: this.deps.starting?.(sessionId),
-      lastActivityAt: projection.lastActivityAt,
-      record,
-      state: projection.state,
-      stopping: projection.stopping,
-      usageLimitContinue: this.deps.readUsageLimitContinue?.(sessionId, projection.usageLimitCut),
-      runningPermissionMode: this.deps.runningPermissionMode?.(sessionId),
-      childWork: this.childWorkFields(sessionId, session.params.provider),
-      namingFailure: this.deps.namingFailure?.(sessionId),
-      now: this.deps.now
-    })
-    notifyStructuredStatusPublication(this.deps, summary)
-    const publication = this.published.get(sessionId)
-    const previous = publication?.summary
-    const summaryChanged = !previous || !structuredStatusSummariesEqual(previous, summary)
-    const inputChanged = publication?.firstInputSubmissionKey !== projection.firstInputSubmissionKey
-    const reportOnly = !inputChanged && permissionReportOnly(previous, summary)
-    if (!summaryChanged && !inputChanged) {
-      if (publication && projection.work) {
-        this.published.set(sessionId, { ...publication, work: projection.work })
-      }
-      if (!this.ownership.matchesLocation(sessionId, session.params.location)) {
-        this.sink(summary, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
-      }
-      return
-    }
-    this.published.set(sessionId, {
+      projection,
+      this.childWorkFields(sessionId, session.params.provider)
+    )
+    commitProjectedStatusPublication({
+      deps: this.deps,
+      published: this.published,
+      matchesLocation: (id, loc) => this.ownership.matchesLocation(id, loc),
+      sink: (item, loc) => this.sink(item, loc),
+      broadcast: this.broadcast,
+      summaryChanged: (prev, next) => !prev || !structuredStatusSummariesEqual(prev, next),
+      reportOnly: permissionReportOnly,
+      sessionId,
+      location: session.params.location,
       summary,
       firstInputSubmissionKey: projection.firstInputSubmissionKey,
-      ...(projection.work ? { work: projection.work } : {})
-    })
-    if (summaryChanged) {
-      if (!reportOnly || !this.ownership.matchesLocation(sessionId, session.params.location)) {
-        this.sink(summary, this.deps.rowRetired?.(sessionId) ? undefined : session.params.location)
-      }
-      this.broadcast({ type: 'status', session: summary })
-    }
-    notifyStructuredStatusObservers(this.deps, summary, previous, {
-      reportOnly,
-      replay: options?.replay === true,
-      firstInputSubmissionKey: projection.firstInputSubmissionKey
+      work: projection.work,
+      replay: options?.replay === true
     })
   }
 
@@ -302,10 +300,8 @@ export class StructuredAgentSessionStatusFeed {
   }
 
   childWorkOpen = (sessionId: string): boolean => this.ownership.childWorkOpen(sessionId)
-
   captureChildWorkStops = (sessionId: string, handleIds: readonly string[]) =>
     this.ownership.captureChildWorkStops(sessionId, handleIds)
-
   childWorkIncomplete = (sessionId: string): boolean => {
     try {
       return this.ownership.childWorkIncomplete(sessionId)
@@ -314,7 +310,6 @@ export class StructuredAgentSessionStatusFeed {
       return false
     }
   }
-
   readChildWorkRecords = (sessionId: string): AgentChildWorkRecord[] | undefined =>
     this.ownership.readChildWorkRecords(sessionId)
 

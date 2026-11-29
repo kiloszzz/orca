@@ -20,6 +20,10 @@ import {
   getStructuredAgentSessionTabs,
   type StructuredTab
 } from '../native-chat/session/status/structured-agent-session-tabs'
+import {
+  readSidebarBackgroundSessionTabs,
+  subscribeSidebarBackgroundSessionTabs
+} from '../native-chat/session/status/sidebar-background-session-tabs'
 
 const NO_SESSIONS: readonly StructuredTab[] = []
 
@@ -159,18 +163,24 @@ function readStandIn(): StandIn {
 }
 
 function recompute(): void {
-  // Without bots there is nothing to stand in for, so the host's sessions are not read.
-  let next = NO_SESSIONS
+  const sidebar = readSidebarBackgroundSessionTabs()
+  let botTabs = NO_SESSIONS
   if (readBots().length === 0) {
     standIn = null
   } else {
-    const sessions = ownSessionFeed().getSnapshot()
-    next = projectBotSessions(sessions, readStandIn().place)
+    botTabs = projectBotSessions(ownSessionFeed().getSnapshot(), readStandIn().place)
   }
+  const seen = new Set(botTabs.map((tab) => `${tab.executionHostId ?? ''}:${tab.entityId}`))
+  const next = [
+    ...botTabs,
+    ...sidebar.filter((tab) => !seen.has(`${tab.executionHostId ?? ''}:${tab.entityId}`))
+  ]
   // Keep each session's object, so a status change elsewhere does not resubscribe its readers.
   const kept = next.map((tab) => {
     const prior = currentBySession.get(tab.entityId)
-    return prior?.worktreeId === tab.worktreeId && prior.agentSessionAgent === tab.agentSessionAgent
+    return prior?.worktreeId === tab.worktreeId &&
+      prior.agentSessionAgent === tab.agentSessionAgent &&
+      prior.executionHostId === tab.executionHostId
       ? prior
       : tab
   })
@@ -221,6 +231,7 @@ function watch(): () => void {
     recompute()
   }
   const stops = [
+    subscribeSidebarBackgroundSessionTabs(recompute),
     subscribeToBotChanges(follow),
     useAppStore.subscribe((state, previous) => {
       if (state.unifiedTabsByWorktree !== previous.unifiedTabsByWorktree) {

@@ -26,6 +26,44 @@ import { structuredStatusSummariesEqual } from './structured-agent-session-statu
 import { structuredAgentRuntimeMetadata } from '../../../runtime/agent-session/installation/structured-agent-runtime-metadata'
 import { structuredAgentSessionAwaitsAnswer } from '../../../../shared/agent-session/view/structured-agent-session-async-questions'
 
+export function buildProjectedStructuredStatusSummary(
+  deps: StructuredAgentSessionStatusFeedDeps,
+  sessionId: string,
+  session: {
+    params: {
+      location: AgentSessionConversationView['location']
+      provider: AgentSessionConversationView['provider']
+    }
+    child?: StructuredAgentSessionProviderChild | null
+    restartResume?: AgentSessionStatusSummary['restartResume']
+  },
+  projection: {
+    lastActivityAt: number
+    state: StructuredAgentSessionStatusState
+    stopping: boolean
+    usageLimitCut: Parameters<
+      NonNullable<StructuredAgentSessionStatusFeedDeps['readUsageLimitContinue']>
+    >[1]
+  },
+  childWork: Pick<AgentSessionStatusSummary, 'children' | 'backgroundTasks'>
+): AgentSessionStatusSummary {
+  return structuredAgentSessionStatusSummary({
+    sessionId,
+    session,
+    starting: deps.starting?.(sessionId),
+    lastActivityAt: projection.lastActivityAt,
+    record: deps.getConversation(sessionId),
+    state: projection.state,
+    stopping: projection.stopping,
+    usageLimitContinue: deps.readUsageLimitContinue?.(sessionId, projection.usageLimitCut),
+    runningPermissionMode: deps.runningPermissionMode?.(sessionId),
+    childWork,
+    namingFailure: deps.namingFailure?.(sessionId),
+    background: deps.isSessionInBackground?.(sessionId) === true,
+    now: deps.now
+  })
+}
+
 export function structuredAgentSessionStatusSummary({
   sessionId,
   session,
@@ -38,6 +76,7 @@ export function structuredAgentSessionStatusSummary({
   runningPermissionMode,
   childWork,
   namingFailure,
+  background,
   now
 }: {
   sessionId: string
@@ -58,6 +97,7 @@ export function structuredAgentSessionStatusSummary({
   stopping: boolean
   childWork: Pick<AgentSessionStatusSummary, 'children' | 'backgroundTasks'>
   namingFailure: StructuredChatNamingFailure | undefined
+  background?: boolean
   now: () => number
 }): AgentSessionStatusSummary {
   const { openAsyncQuestion, ...projected } = state.summary
@@ -114,6 +154,7 @@ export function structuredAgentSessionStatusSummary({
     ...childWork,
     ...(providerSession ? { providerSession } : {}),
     ...(launchDirectory ? { launchDirectory } : {}),
+    ...(background ? { background: true as const } : {}),
     ...structuredSummaryHostProgram(record),
     ...structuredSummaryConversationNaming(record, namingFailure),
     ...(typeof record?.sleptAt === 'number' ? { sleptAt: record.sleptAt } : {}),
@@ -180,7 +221,10 @@ export function structuredSummaryConversationNaming(
 
 export function renamedStructuredStatusSummary(
   previous: AgentSessionStatusSummary,
-  deps: Pick<StructuredAgentSessionStatusFeedDeps, 'getConversation' | 'namingFailure'>,
+  deps: Pick<
+    StructuredAgentSessionStatusFeedDeps,
+    'getConversation' | 'namingFailure' | 'isSessionInBackground'
+  >,
   sessionId: string
 ): AgentSessionStatusSummary | null {
   const record = deps.getConversation(sessionId)
@@ -190,10 +234,13 @@ export function renamedStructuredStatusSummary(
     conversationNameSource: _source,
     forkedFrom: _forkedFrom,
     sleptAt: _sleptAt,
+    background: _background,
     ...rest
   } = previous
+  const background = deps.isSessionInBackground?.(sessionId) === true
   const summary = {
     ...rest,
+    ...(background ? { background: true as const } : {}),
     ...structuredSummaryConversationNaming(record, deps.namingFailure?.(sessionId)),
     ...(typeof record?.sleptAt === 'number' ? { sleptAt: record.sleptAt } : {})
   }
@@ -207,6 +254,17 @@ export function retainedStructuredStatusSummaries(
   return [...publications].map(
     ({ summary }) => renamedStructuredStatusSummary(summary, deps, summary.sessionId) ?? summary
   )
+}
+
+export function retainedSummaryWithoutChildWork(
+  previous: AgentSessionStatusSummary | undefined,
+  childWork: () => Pick<AgentSessionStatusSummary, 'children' | 'backgroundTasks'>
+): AgentSessionStatusSummary | null {
+  if (!previous || (!previous.children && !previous.backgroundTasks)) {
+    return null
+  }
+  const { children: _children, backgroundTasks: _backgroundTasks, ...rest } = previous
+  return { ...rest, ...childWork() }
 }
 
 export function releasedStructuredStatusSummary(

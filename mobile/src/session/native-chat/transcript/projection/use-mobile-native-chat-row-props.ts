@@ -6,6 +6,7 @@ import type {
 import type { NativeChatTaskListPredecessors } from '../../../../../../src/shared/native-chat/input/task-lists/native-chat-task-list-history'
 import type { NativeChatResolvedPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-resolution-receipt'
 import { isActionableStructuredAgentSessionPrompt } from '../../../../../../src/shared/agent-session/view/structured-agent-session-live-turn'
+import { nativeChatMessageHasEditableContent } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-interrupted-message-edit'
 import { nativeChatRowOffersRewind } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-rewind-eligibility'
 import type { NativeChatTurnStatus } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatTurnDiff } from '../../../../../../src/shared/native-chat/tools/native-chat-turn-diffs'
@@ -20,6 +21,8 @@ export type MobileNativeChatTurnRow = {
   turnKey?: string
   /** The row is the user message its turn starts from, whether or not the turn folds. */
   opensTurn?: true
+  /** Interrupted, stopped, or failed user prompt that can be returned to the composer. */
+  interruptedEditable?: true
   /** An automation's row opened the turn. */
   inAutomationTurn?: true
   /** The turn said something or did something others see. */
@@ -74,8 +77,14 @@ export function resolveMobileNativeChatRowProps(
   lookups: MobileNativeChatRowLookups
 ): MobileNativeChatRowProps {
   const predecessors = lookups.taskListPredecessors.get(message.id)
-  const { opensTurn, ...turn } = lookups.resolveTurnRow(index, message)
+  const { opensTurn, interruptedEditable, ...turn } = lookups.resolveTurnRow(index, message)
   const unsentNotice = message.unsent ? lookups.unsentNotices.get(message.id) : undefined
+  const canEditInterrupted =
+    interruptedEditable === true ||
+    (message.role === 'user' &&
+      !message.from &&
+      unsentNotice !== undefined &&
+      nativeChatMessageHasEditableContent(message))
   // The phone nests no subagent sections; the chat's eligible ids still exclude other chats' rows.
   const rewindable = nativeChatRowOffersRewind(
     message,
@@ -93,6 +102,7 @@ export function resolveMobileNativeChatRowProps(
     awaiting: isActionableStructuredAgentSessionPrompt(message.id, lookups.actionablePromptIds),
     ...turn,
     runOwner: lookups.runOwners.get(message.id),
-    ...(rewindable ? { rewindable: true as const } : {})
+    ...(rewindable ? { rewindable: true as const } : {}),
+    ...(canEditInterrupted ? { interruptedEditable: true as const } : {})
   }
 }

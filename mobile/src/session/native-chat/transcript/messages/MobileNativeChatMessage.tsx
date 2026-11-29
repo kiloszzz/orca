@@ -66,6 +66,7 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
   turnExpanded,
   turnKey,
   rewindable,
+  interruptedEditable,
   onToggleTurn,
   activeTurnIsWorking,
   trailingRun,
@@ -99,8 +100,9 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
   turnStatusAbove?: boolean
   turnExpanded?: boolean
   turnKey?: string
-  /** The chat may rewind to this row, by desktop's `nativeChatRowOffersRewind`. */
+  /** The chat may rewind to this row, or return an interrupted prompt to the composer. */
   rewindable?: true
+  interruptedEditable?: true
   onToggleTurn?: (turnKey: string) => void
   activeTurnIsWorking?: boolean
   trailingRun?: boolean
@@ -163,16 +165,6 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
   const askPending = structuredActivityUi
     ? selectActiveToolCall(unansweredAsks, { activeTurnIsWorking }) !== null
     : unansweredAsks.length > 0
-  const askRow =
-    asks.length > 0 ? (
-      <MobileNativeChatAwaitingInputRow
-        subject={nativeChatAskRunSubject(asks)}
-        pending={askPending}
-        fontScale={fontScale}
-        listsQuestions={false}
-        disclosureKey={`ask:${rowKey ?? message.id}`}
-      />
-    ) : null
   // A ref keeps the memoized Markdown context stable as the message streams.
   const pressedMessage = useRef(message)
   useLayoutEffect(() => {
@@ -368,7 +360,15 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
               fontScale={fontScale}
             />
           ))}
-          {askRow}
+          {asks.length > 0 ? (
+            <MobileNativeChatAwaitingInputRow
+              subject={nativeChatAskRunSubject(asks)}
+              pending={askPending}
+              fontScale={fontScale}
+              listsQuestions={false}
+              disclosureKey={`ask:${rowKey ?? message.id}`}
+            />
+          ) : null}
           {tools.length > 0 ? (
             <ToolRun
               blocks={tools}
@@ -401,11 +401,8 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
         {unsentNotice ? <Text style={styles.unsentNotice}>{unsentNotice}</Text> : null}
         {(message.role === 'user' || message.role === 'assistant') && !agentFrom && !withoutMeta ? (
           <MobileNativeChatMessageMeta
-            message={message}
+            {...{ message, fontScale, rewindable, interruptedEditable, turnUsage }}
             rowKey={rowKey ?? message.id}
-            fontScale={fontScale}
-            rewindable={rewindable}
-            turnUsage={turnUsage}
           />
         ) : null}
       </View>

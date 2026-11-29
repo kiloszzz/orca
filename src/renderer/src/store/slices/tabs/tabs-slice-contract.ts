@@ -111,6 +111,8 @@ export type TabsSlice = {
       terminalRetirementHandled?: boolean
       /** Remove a duplicate view while another tab on the same host retains the conversation. */
       preserveAgentSession?: boolean
+      /** Host deletion already retired this session; drop the local tab without parking it in the sidebar. */
+      skipAgentSessionClose?: boolean
       /** closeFile/close-all already own content cleanup and reopen capture. */
       editorRetirementHandled?: boolean
     }

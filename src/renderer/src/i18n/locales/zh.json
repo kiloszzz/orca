@@ -21792,6 +21792,7 @@
         "subtitle": "文件将以 Agent 可读取的路径形式添加到消息中"
       },
       "copyCode": "复制代码",
+      "editResend": "编辑并重发",
       "wrapLines": "自动换行",
       "disableLineWrap": "关闭自动换行",
       "context": {

@@ -7,6 +7,7 @@ import {
 import type { NativeChatResolvedPrompt } from '../../../../../../src/shared/native-chat/input/questions/native-chat-resolution-receipt'
 import { deriveNativeChatRowContent } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-row-content'
 import { nativeChatMessageCopyText } from '../../../../../../src/shared/native-chat/transcript/messages/native-chat-message-copy-text'
+import { collectInterruptedEditableMessageIds } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-interrupted-message-edit'
 import {
   NATIVE_CHAT_EMPTY_TURN_FOLD,
   nativeChatTurnFold,
@@ -201,6 +202,8 @@ export function useMobileNativeChatTranscriptRows({
   activityJoins: ReadonlyMap<number, NativeChatActivityJoin>
   /** Settled per-turn token usage keyed by the trailing assistant row id. */
   turnUsageByRowId: ReadonlyMap<string, AgentSessionTurnUsage>
+  /** Interrupted, stopped, or failed user prompts eligible for edit-and-resend. */
+  interruptedEditableIds: ReadonlySet<string> | null
 } {
   const fold = useMemo(
     () =>
@@ -277,8 +280,27 @@ export function useMobileNativeChatTranscriptRows({
         : NO_TURN_USAGE,
     [completedByTurn, enabled, fold, quiet, rows, turnKeys, workRuns]
   )
+  const interruptedEditableIds = useMemo(
+    () =>
+      enabled
+        ? collectInterruptedEditableMessageIds({
+            messages: rows,
+            turnKeys,
+            completedByTurn,
+            liveTurnKey: activeTurnKey
+          })
+        : null,
+    [activeTurnKey, completedByTurn, enabled, rows, turnKeys]
+  )
   return useMemo(
-    () => ({ fold, trailingRunIndex, workRuns, activityJoins, turnUsageByRowId }),
-    [fold, trailingRunIndex, workRuns, activityJoins, turnUsageByRowId]
+    () => ({
+      fold,
+      trailingRunIndex,
+      workRuns,
+      activityJoins,
+      turnUsageByRowId,
+      interruptedEditableIds
+    }),
+    [fold, trailingRunIndex, workRuns, activityJoins, turnUsageByRowId, interruptedEditableIds]
   )
 }

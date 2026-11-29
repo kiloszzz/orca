@@ -104,7 +104,11 @@ async function stopChat(
   records: readonly AgentSessionRecord[]
 ): Promise<boolean> {
   for (const { sessionId } of records) {
-    if (host.hasSession(sessionId) || host.isSessionTabVisible(sessionId)) {
+    if (
+      host.hasSession(sessionId) ||
+      host.isSessionTabVisible(sessionId) ||
+      host.deps.store.isSessionInBackground(sessionId)
+    ) {
       const closed = await closeStructuredAgentSessionChild(sessionId, { runtime })
       if (!closed.stopped) {
         console.warn('[chat-delete] could not stop the chat', closed.reason)
@@ -151,6 +155,9 @@ export async function deleteOrcaChat(
   }
   if (committed !== 'forgotten') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }
+  }
+  for (const record of chat.records) {
+    host.removeDeletedSessionStatus(record.sessionId)
   }
   // What it asked agents on paired computers is withdrawn: no one is left to read the answers.
   withdrawClientAsksOf(

@@ -14,6 +14,14 @@ export function foldAgentSessionStatusEvent(
   snapshot: AgentSessionStatusSnapshot,
   event: AgentSessionStatusEvent
 ): AgentSessionStatusSnapshot {
+  if (event.type === 'removed') {
+    if (!snapshot.has(event.sessionId)) {
+      return snapshot
+    }
+    const next = new Map(snapshot)
+    next.delete(event.sessionId)
+    return next
+  }
   if (eventSummaries(event).length === 0) {
     return snapshot
   }
@@ -27,6 +35,9 @@ export function applyAgentSessionStatusEvent(
   snapshot: Map<string, AgentSessionStatusSummary>,
   event: AgentSessionStatusEvent
 ): string[] {
+  if (event.type === 'removed') {
+    return snapshot.delete(event.sessionId) ? [event.sessionId] : []
+  }
   const summaries = eventSummaries(event)
   for (const session of summaries) {
     snapshot.set(session.sessionId, session)

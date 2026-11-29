@@ -162,13 +162,12 @@ export class StructuredAgentSessionClientDelivery {
     visit: Parameters<StructuredAgentSessionStatusFeed['publishSavedGroup']>[0]
   ): void => this.statusFeed.publishSavedGroup(visit)
 
-  publishStatus = (sessionId: string): void => {
-    this.statusFeed.publish(sessionId)
-  }
-
+  publishStatus = (sessionId: string): void => void this.statusFeed.publish(sessionId)
+  publishTabVisibility = (sessionId: string): void =>
+    this.statusFeed.publishTabVisibility(sessionId)
+  removeStatus = (sessionId: string): void => this.statusFeed.remove(sessionId)
   publishConversationName = (sessionId: string): void =>
     this.statusFeed.publishConversationName(sessionId)
-
   publishRecordNotes = (sessionId: string): void => this.statusFeed.publishRecordNotes(sessionId)
 
   publishChildWork = (

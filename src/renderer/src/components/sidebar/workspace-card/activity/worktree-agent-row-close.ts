@@ -1,4 +1,5 @@
 import {
+  LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
@@ -7,8 +8,10 @@ import { getPtyExecutionHost } from '../../../../../../shared/terminal/pty/lifec
 import { toHostSessionTabId } from '../../../../../../shared/workspace-layout/terminal-surface-id'
 import { collectLeafIds } from '../../../../../../shared/workspace-layout/terminal-topology/terminal-pane-layout-tree'
 import { CLOSE_TERMINAL_PANE_EVENT, type CloseTerminalPaneDetail } from '@/constants/terminal'
+import { findSidebarBackgroundSessionTab } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/components/native-chat/session/status/structured-agent-session-tabs'
 import { closeTerminalTab } from '@/components/terminal/tab-lifecycle/terminal-tab-actions'
+import type { OrcaChatDeleteTarget } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
 import { isExecutionHostForWorktree } from '@/lib/workspace/ownership/qualified-worktree-execution-owner'
 import { getResourceExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
@@ -68,16 +71,25 @@ function closeSplitTerminalPane(
   return false
 }
 
-/** Close the backing chat tab, terminal tab, or split pane represented by a sidebar agent row. */
+/** Delete a structured chat (always confirming) or close the backing terminal/split pane of a sidebar agent row. */
 export function closeWorktreeAgentRow(
   worktreeId: string,
   paneKey: string,
-  executionHostId?: ExecutionHostId
+  executionHostId?: ExecutionHostId,
+  deleteOrcaChat?: (target: OrcaChatDeleteTarget) => Promise<boolean>
 ): void {
   const state = useAppStore.getState()
   const nativeTab = getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree).get(paneKey)
-  if (nativeTab?.worktreeId === worktreeId) {
-    const owner = structuredAgentSessionOwnerForTab(state, nativeTab)
+  const backgroundTab =
+    nativeTab?.worktreeId === worktreeId ? undefined : findSidebarBackgroundSessionTab(paneKey)
+  const chatTab =
+    nativeTab?.worktreeId === worktreeId
+      ? nativeTab
+      : backgroundTab?.worktreeId === worktreeId
+        ? backgroundTab
+        : undefined
+  if (chatTab) {
+    const owner = structuredAgentSessionOwnerForTab(state, chatTab) ?? chatTab.executionHostId
     if (
       executionHostId &&
       owner &&
@@ -85,7 +97,31 @@ export function closeWorktreeAgentRow(
     ) {
       return
     }
+    if (deleteOrcaChat) {
+      const hostId = owner ?? executionHostId ?? LOCAL_EXECUTION_HOST_ID
+      void deleteOrcaChat({
+        hostId,
+        sessionId: chatTab.entityId,
+        alwaysConfirm: true
+      }).then((deleted) => {
+        if (!deleted) {
+          return
+        }
+        const latest = useAppStore.getState()
+        const openTab = getStructuredAgentSessionTabsByPaneKey(latest.unifiedTabsByWorktree).get(
+          paneKey
+        )
+        if (openTab?.worktreeId === worktreeId) {
+          // Drop any still-open local tab without re-parking the deleted chat in the sidebar.
+          latest.closeUnifiedTab(openTab.id, { skipAgentSessionClose: true })
+        }
+        latest.acknowledgeAgents([paneKey])
+        latest.dropAgentStatus(paneKey, { paneRemoved: true })
+      })
+      return
+    }
     if (
+      nativeTab?.worktreeId === worktreeId &&
       dispatchWorkspaceTabCommand({
         type: 'close',
         target: { kind: 'tab', worktreeId, tabId: nativeTab.id }

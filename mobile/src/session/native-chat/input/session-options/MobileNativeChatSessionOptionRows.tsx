@@ -34,6 +34,7 @@ export function ModelPill({
   primary,
   secondary,
   warning,
+  tintPrimary = false,
   icon: Icon,
   leading,
   accessibleName,
@@ -43,6 +44,8 @@ export function ModelPill({
   primary: string
   secondary: string | null
   warning: boolean
+  /** Tint the primary text in amber alongside the warning icon (for standalone permission pills). */
+  tintPrimary?: boolean
   icon?: LucideIcon
   /** Shown before the label, unlike `icon`, which replaces it. */
   leading?: LucideIcon
@@ -72,7 +75,15 @@ export function ModelPill({
       ) : null}
       {!Icon ? (
         <Text style={styles.pillText} numberOfLines={1} ellipsizeMode="tail">
-          <Text style={[styles.pillPrimary, disabled && styles.pillTextDisabled]}>{primary}</Text>
+          <Text
+            style={[
+              styles.pillPrimary,
+              warning && tintPrimary && styles.pillPrimaryWarning,
+              disabled && styles.pillTextDisabled
+            ]}
+          >
+            {primary}
+          </Text>
           {secondary ? <Text style={styles.pillSecondary}>{`  ${secondary}`}</Text> : null}
         </Text>
       ) : null}
@@ -283,6 +294,9 @@ const styles = themedStyleSheet(() => ({
   pillPrimary: {
     color: colors.textPrimary,
     fontWeight: '500'
+  },
+  pillPrimaryWarning: {
+    color: colors.statusAmber
   },
   pillSecondary: {
     color: colors.textMuted

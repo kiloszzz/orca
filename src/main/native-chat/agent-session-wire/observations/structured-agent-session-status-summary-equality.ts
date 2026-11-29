@@ -44,6 +44,7 @@ export function structuredStatusSummariesEqual(
     a.toolInput === b.toolInput &&
     a.lastAssistantMessage === b.lastAssistantMessage &&
     a.launchDirectory === b.launchDirectory &&
+    a.background === b.background &&
     a.hostProgram === b.hostProgram &&
     a.ownLogin === b.ownLogin &&
     a.conversationName === b.conversationName &&

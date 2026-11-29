@@ -290,6 +290,8 @@ export type AgentSessionStatusSummary = {
   /** Host-path directory the session is held to regardless of its workspace's current directory
    *  (a floating chat's pinned folder). Absent means resolve the workspace id; older hosts omit it. */
   launchDirectory?: string
+  /** True when the chat's top tab is closed while the session stays retained in its workspace sidebar. */
+  background?: true
   updatedAt: number
   /** Date the lead status by its own lifecycle edge, never updatedAt (child rows change it). Missing/older-host dates leave readers tracking time themselves. */
   statusStartedAt?: number
@@ -320,6 +322,7 @@ export type AgentSessionStatusEvent =
       conversationNames?: AgentSessionConversationName[]
     }
   | { type: 'status'; session: AgentSessionStatusSummary }
+  | { type: 'removed'; sessionId: string }
   | { type: 'end' }
 
 // ─── Mutation envelope ──────────────────────────────────────────────────────

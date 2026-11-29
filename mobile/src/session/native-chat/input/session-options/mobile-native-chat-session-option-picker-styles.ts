@@ -5,6 +5,13 @@ import { LIST_ROW_PADDING } from '../../../../components/list/ListGroup'
 export const sessionOptionPickerStyles = themedStyleSheet(() => ({
   // The action row's only shrinkable item: a long label truncates before it pushes Send off.
   pillSlot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    flexShrink: 1,
+    minWidth: 0
+  },
+  pillItem: {
     flexShrink: 1,
     minWidth: 0
   },

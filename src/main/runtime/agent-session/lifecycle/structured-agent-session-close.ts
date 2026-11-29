@@ -290,9 +290,11 @@ export async function closeCapturedStructuredSession(
   if (surface && !structuredSessionSurfaceIsCurrent(host, sessionId, surface, runtime)) {
     return false
   }
-  // A bot's thread or run keeps working when its tab closes; it waits in the bot's Activity.
+  // Closing a top tab parks persisted chats in background so the workspace sidebar retains them.
   const keepRunning =
-    cause === 'user-close' && runtime.bots !== undefined && runsForBot(runtime.bots, sessionId)
+    cause === 'user-close' &&
+    ((runtime.bots !== undefined && runsForBot(runtime.bots, sessionId)) ||
+      host.deps.store.getConversation(sessionId) !== null)
   const result = await retireCapturedStructuredSessionSurface(
     host,
     sessionId,

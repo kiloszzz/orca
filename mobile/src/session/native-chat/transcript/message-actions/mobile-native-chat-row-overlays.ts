@@ -11,6 +11,8 @@ export type MobileNativeChatRowOverlays = {
   openActions: (message: NativeChatMessage) => void
   /** Confirms, then rewinds the chat to this user message; explains instead when it can't now. */
   openRewind: (itemId: string) => void
+  /** Returns an interrupted user message's text and images back to the composer. */
+  editMessage?: (message: NativeChatMessage) => void
   /** Shows the turn's token and prompt-cache breakdown sheet. */
   openTurnUsage?: (usage: AgentSessionTurnUsage) => void
   /** Reads host image paths the phone cannot load itself. */

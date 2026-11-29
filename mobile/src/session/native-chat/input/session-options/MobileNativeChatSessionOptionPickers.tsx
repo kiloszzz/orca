@@ -1,9 +1,17 @@
 import { useEffect, useRef } from 'react'
-import { AccessibilityInfo, Keyboard, Platform, Text, View } from 'react-native'
-import { Clock, LockKeyhole } from 'lucide-react-native'
+import {
+  AccessibilityInfo,
+  Keyboard,
+  Platform,
+  Text,
+  useWindowDimensions,
+  View
+} from 'react-native'
+import { LockKeyhole } from 'lucide-react-native'
 import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'
 import { ListGroup, LIST_LEADING_INSET, SectionHeader } from '../../../../components/list/ListGroup'
 import { SheetHeader } from '../../../../components/nav-bar/SheetHeader'
+import { getResponsiveLayoutMetrics } from '../../../../layout/responsive-layout-metrics'
 import { colors } from '../../../../theme/mobile-theme'
 import { useMobileColorScheme } from '../../../../theme/use-mobile-color-scheme'
 import { translate } from '../../../../i18n/mobile-i18n'
@@ -28,11 +36,11 @@ import {
 } from './mobile-native-chat-session-option-labels'
 import {
   descriptorRowElements,
-  ModelPill,
   SessionOptionCaption,
   SessionOptionSummaryRow,
   showsSessionOptionAsSwitch
 } from './MobileNativeChatSessionOptionRows'
+import { MobileNativeChatSessionOptionTriggerPills } from './MobileNativeChatSessionOptionTriggerPills'
 import {
   SessionOptionSegments,
   showsSessionOptionAsSegments
@@ -81,8 +89,11 @@ export function MobileNativeChatSessionOptionPickers({
 }: MobileNativeChatSessionOptionPickersProps & PresentationProps): React.JSX.Element | null {
   useMobileColorScheme()
   const t = useMobileTranslation()
+  const { width, height } = useWindowDimensions()
+  const { isTabletLayout } = getResponsiveLayoutMetrics(width, height)
   const open = presentation?.page != null
   const wasOpen = useRef(false)
+  const openedPageRef = useRef<string | null>(null)
   useEffect(() => {
     if (open && !wasOpen.current) {
       controller.optionSurface?.demandModelCatalog?.()
@@ -140,19 +151,43 @@ export function MobileNativeChatSessionOptionPickers({
   const reason = nativeChatSessionOptionDisabledReason(activeDescriptor?.disabledReason, say)
   const permissionChoice = selectedChoice(permission)
   const permissionColor = permissionChoiceColor(permissionChoice?.value)
-  const permissionIcon =
-    !model && permissionChoice ? permissionModeIcon(permissionChoice.value) : undefined
+  const permissionModeGlyph = permissionChoice
+    ? permissionModeIcon(permissionChoice.value)
+    : undefined
+  const showSeparatePermissionPill =
+    isTabletLayout && model !== undefined && permission !== undefined
+  const permissionIcon = !model && !isTabletLayout ? permissionModeGlyph : undefined
   const segmentOptions = options.filter(showsSessionOptionAsSegments)
   const rowOptions = options.filter((descriptor) => !segmentOptions.includes(descriptor))
   const primary = model
     ? nativeChatModelPillLabel(model, say)
     : mobileSessionOptionSummaryValue(home)
-  const permissionDeferred = permission ? mobileDeferredPermissionSummary(permission)?.full : null
+  const permissionDeferred = permission ? mobileDeferredPermissionSummary(permission) : null
+  const permissionLabel = permission
+    ? (permissionDeferred?.saved ?? mobileSessionOptionSummaryValue(permission))
+    : ''
   const secondary = (model && nativeChatOptionValuesLabel(options, say)) || null
-  // The model pill shows permission only as a warning tint, so its name carries a deferred pick.
-  const modelValue = [primary, secondary, model && permissionDeferred].filter(Boolean).join(' ')
+  // The model pill shows permission only as a warning tint on phones, so its name carries a deferred pick.
+  const modelValue = [
+    primary,
+    secondary,
+    model && !showSeparatePermissionPill && permissionDeferred?.full
+  ]
+    .filter(Boolean)
+    .join(' ')
 
-  const closePicker = (): void => onNavigate(null)
+  const closePicker = (): void => {
+    openedPageRef.current = null
+    onNavigate(null)
+  }
+  const openPickerAt = (page: string): void => {
+    if (!canOpen) {
+      return
+    }
+    openedPageRef.current = page
+    onDrawerOpen(page)
+    Keyboard.dismiss()
+  }
   const applyOption = (descriptor: SessionOptionDescriptor, value: SessionOptionValue): void => {
     // A permission report can match a new explicit pick while the saved intent is Own.
     if (
@@ -166,7 +201,11 @@ export function MobileNativeChatSessionOptionPickers({
     }
     // Close permission selection immediately because its write may wait behind agent startup.
     if (descriptor === permission) {
-      onNavigate(descriptor === home ? null : home.id)
+      const closeDirectly = descriptor === home || openedPageRef.current === descriptor.id
+      if (closeDirectly) {
+        openedPageRef.current = null
+      }
+      onNavigate(closeDirectly ? null : home.id)
     }
     void controller.setOption(descriptor.id, value).then((applied) => {
       if (applied && descriptor !== home && descriptor !== permission) {
@@ -184,35 +223,23 @@ export function MobileNativeChatSessionOptionPickers({
 
   return (
     <View style={styles.pillSlot}>
-      <ModelPill
+      <MobileNativeChatSessionOptionTriggerPills
+        hasModel={model !== undefined}
+        isTabletLayout={isTabletLayout}
+        showSeparatePermissionPill={showSeparatePermissionPill}
         primary={primary}
         secondary={secondary}
-        warning={permissionColor !== undefined}
-        icon={permissionIcon}
-        leading={controller.heldPick ? Clock : undefined}
-        accessibleName={
-          model
-            ? permissionColor && !permissionDeferred
-              ? t(
-                  'chat.sessionOptionPickers.modelFullAccessLabel',
-                  'Model, {{value}}, full access',
-                  {
-                    value: modelValue
-                  }
-                )
-              : t('chat.sessionOptionPickers.modelLabel', 'Model, {{value}}', { value: modelValue })
-            : t('chat.sessionOptionPickers.permissionsLabel', 'Permissions, {{value}}', {
-                value: permissionDeferred ?? primary
-              })
-        }
+        modelValue={modelValue}
+        permissionId={permission?.id}
+        permissionLabel={permissionLabel}
+        permissionDeferredFull={permissionDeferred?.full ?? null}
+        permissionColor={permissionColor}
+        permissionIcon={permissionIcon}
+        permissionModeGlyph={permissionModeGlyph}
+        heldPick={controller.heldPick === true}
+        homeId={home.id}
         disabled={!canOpen}
-        onPress={() => {
-          if (!canOpen) {
-            return
-          }
-          onDrawerOpen(home.id)
-          Keyboard.dismiss()
-        }}
+        onOpenPage={openPickerAt}
       />
       <BottomDrawer
         visible={activeDescriptor !== undefined}
@@ -287,8 +314,8 @@ export function MobileNativeChatSessionOptionPickers({
                 )}
               </SessionOptionCaption>
             ) : null}
-            {permissionView && permissionDeferred ? (
-              <SessionOptionCaption>{permissionDeferred}</SessionOptionCaption>
+            {permissionView && permissionDeferred?.full ? (
+              <SessionOptionCaption>{permissionDeferred.full}</SessionOptionCaption>
             ) : null}
             {reason ? <SessionOptionCaption>{reason}</SessionOptionCaption> : null}
             {homeView && model ? (

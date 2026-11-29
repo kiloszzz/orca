@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { CUSTOM_ALLOW_SELF_UPDATE_INSTALL } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -8,15 +9,20 @@ function isAnimatedGif(url: string | undefined): boolean {
   return typeof url === 'string' && url.toLowerCase().endsWith('.gif')
 }
 
-/** A package manager owns this install: the release is real but Orca can never apply it here. */
+/** A package manager or custom build owns this install: notify the release without overwriting. */
 function ExternallyManagedNote(): React.JSX.Element {
   const t = useTranslate()
   return (
     <p className="text-xs leading-relaxed text-muted-foreground">
-      {t(
-        'auto.components.UpdateCard.7f1a4c9e02',
-        'Your system package manager installed Orca, so update it from there — Orca cannot install this release itself.'
-      )}
+      {CUSTOM_ALLOW_SELF_UPDATE_INSTALL
+        ? t(
+            'auto.components.UpdateCard.7f1a4c9e02',
+            'Your system package manager installed Orca, so update it from there — Orca cannot install this release itself.'
+          )
+        : t(
+            'updates.customBuild.cardNote',
+            'Custom build: in-app updates are disabled to avoid overwriting your changes. Merge upstream and rebuild locally.'
+          )}
     </p>
   )
 }

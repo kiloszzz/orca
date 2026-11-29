@@ -1,6 +1,10 @@
 import { once } from 'node:events'
 import { mainChain } from './claude-transcript-tail'
-import type { SessionStoreEntry } from '@anthropic-ai/claude-agent-sdk'
+import type {
+  forkSession as ClaudeForkSession,
+  SessionStoreEntry
+} from '@anthropic-ai/claude-agent-sdk'
+import { CUSTOM_ENABLE_CLAUDE_SDK } from '../../../shared/custom-build/custom-feature-profile'
 import { createReadStream } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -28,8 +32,15 @@ export type ClaudeConversationForkWork = {
   title?: string
 }
 
+function loadForkSession(): Promise<typeof ClaudeForkSession> {
+  if (!CUSTOM_ENABLE_CLAUDE_SDK) {
+    return Promise.reject(new Error('Claude Agent SDK is disabled in this custom build.'))
+  }
+  return Promise.reject(new Error('Claude Agent SDK loader is not bundled in this custom build.'))
+}
+
 async function fork(input: ClaudeConversationForkWork) {
-  const { forkSession } = await import('@anthropic-ai/claude-agent-sdk')
+  const forkSession = await loadForkSession()
   const entries: SessionStoreEntry[] = []
   const stream = createReadStream(input.sourcePath)
   try {

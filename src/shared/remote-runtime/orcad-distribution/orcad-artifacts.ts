@@ -125,11 +125,8 @@ export const ORCAD_SESSION_SCANNER_SERVICE_ENTRY = 'session-scanner-service-entr
 export const ORCAD_SESSION_SEARCH_WORKER_ENTRY = 'session-search-worker-entry.js'
 // Equals COMPUTER_SIDECAR_ENTRY_FILENAME, and the desktop's out/main entry name.
 export const ORCAD_COMPUTER_SIDECAR_ENTRY = 'computer-sidecar.js'
-/** Plain scripts, one copy for every target: each platform's sidecar runs only its own. */
-export const ORCAD_COMPUTER_USE_RUNTIME_ARTIFACTS = [
-  'computer-use-linux/runtime.py',
-  'computer-use-windows/runtime.ps1'
-] as const
+/** Plain scripts, one copy for every target: pruned to Linux in this custom build. */
+export const ORCAD_COMPUTER_USE_RUNTIME_ARTIFACTS = ['computer-use-linux/runtime.py'] as const
 
 // Kept here because build-orcad.mjs imports this manifest directly under Node type stripping.
 export const ORCAD_RIPGREP_ARTIFACTS = [
@@ -268,11 +265,8 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: ORCAD_SESSION_SCANNER_SERVICE_ENTRY },
   // Session search queries run in a worker thread, also off the event loop.
   { filename: ORCAD_SESSION_SEARCH_WORKER_ENTRY },
-  // Account worker threads keep CLI probes and Claude setup off the event loop.
+  // Account worker threads keep CLI probes off the event loop (Claude workers pruned in custom build).
   { filename: 'worker-thread-child-process-entry.js' },
-  { filename: 'claude-profile-setup-worker-entry.js' },
-  // Claude fork and rewind copy a transcript in a worker thread, off the event loop.
-  { filename: 'claude-conversation-fork-worker-entry.js' },
   // Stats & Usage scans this host's agent transcripts in a worker thread, off the event loop.
   { filename: 'usage-scan-worker-entry.js' },
   // Dictation loads the recognizer named by orca serve (#31174).
@@ -289,7 +283,6 @@ export const ORCAD_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: ORCAD_PARCEL_WATCHER_ENTRY },
   { filename: ORCAD_PARCEL_WATCHER_NATIVE },
   { filename: ORCAD_EMOJI_SHORTCODE_DATASET },
-  { filename: ORCAD_LINEAR_SDK_ENTRY },
   ...ORCAD_NODE_PTY_JS_ARTIFACTS.map((filename) => ({ filename })),
   ...ORCAD_RIPGREP_LICENSE_ARTIFACTS.map((filename) => ({ filename })),
   ...ORCAD_NATIVE_CHAT_VISUALS_ARTIFACTS.map((filename) => ({ filename })),

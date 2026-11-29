@@ -2,6 +2,7 @@ import { getSystemLanguageDetection } from '../i18n/system-language'
 import { setMainUiLanguage } from '../i18n/main-i18n'
 import { rebuildAppMenu } from '../menu/register-app-menu'
 import { existsSync } from 'node:fs'
+import { access } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron'
@@ -98,10 +99,18 @@ async function pickFloatingWorkspaceDirectory(
   return selectedDir
 }
 
-function getFeatureWallAssetBaseUrl(): string {
+async function getFeatureWallAssetBaseUrl(): Promise<string> {
   const assetDir = app.isPackaged
     ? path.join(process.resourcesPath, 'onboarding', 'feature-wall')
     : resolveDevFeatureWallAssetDir()
+
+  if (app.isPackaged) {
+    try {
+      await access(assetDir)
+    } catch {
+      return ''
+    }
+  }
 
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
     const vitePath = assetDir.split(path.sep).join('/')
@@ -151,7 +160,9 @@ export function registerAppHandlers(store: Store, options: RegisterAppHandlersOp
     getMacosUpgradeSupport(minimumMacosVersion)
   )
 
-  ipcMain.handle('app:getFeatureWallAssetBaseUrl', (): string => getFeatureWallAssetBaseUrl())
+  ipcMain.handle('app:getFeatureWallAssetBaseUrl', (): Promise<string> =>
+    getFeatureWallAssetBaseUrl()
+  )
 
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)

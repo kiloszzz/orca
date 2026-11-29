@@ -1,5 +1,6 @@
 import { arch as osArch, platform as osPlatform, release as osRelease } from 'node:os'
 import type * as PostHogSdk from 'posthog-node'
+import { CUSTOM_ENABLE_POSTHOG } from '../../shared/custom-build/custom-feature-profile'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { getMainHttpClient } from '../network/http-client'
 import type { CommonProps, EventName } from '../../shared/telemetry/telemetry-event-classification'
@@ -74,7 +75,10 @@ export function shouldOptOutSdkAtInit(consent: ConsentState): boolean {
 
 // Load the SDK with the client; requiring it at startup costs ~58ms before any window (#35752).
 function loadPostHogSdk(): typeof PostHogSdk {
-  return require('posthog-node')
+  if (!CUSTOM_ENABLE_POSTHOG) {
+    throw new Error('PostHog telemetry SDK is disabled in this custom build.')
+  }
+  throw new Error('PostHog telemetry SDK loader is not bundled in this custom build.')
 }
 
 export function createPostHogClient(writeKey: string, consent: ConsentState): PostHogSdk.PostHog {

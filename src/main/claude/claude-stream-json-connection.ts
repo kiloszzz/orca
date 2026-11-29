@@ -25,18 +25,16 @@ import { withProviderSpawnAbsence } from '../provider-process/provider-executabl
 import { claudeStreamJsonExitError } from './sdk-transport/claude-stream-json-exit-error'
 import { withObservedProviderExit } from '../native-chat/agent-session-wire/startup/structured-agent-session-failure-text'
 import type { ProviderProcessCloseOptions } from '../provider-process/provider-process-close'
+import { CUSTOM_ENABLE_CLAUDE_SDK } from '../../shared/custom-build/custom-feature-profile'
 import { withLostProviderOutcome } from '../provider-process/provider-process-exit-status'
 
 /** Bound output draining after proven exit so inherited pipes cannot hold close open. */
 export const CLAUDE_READER_DRAIN_AFTER_EXIT_MS = 2_000
 
 /** Lazy import confines SDK executable-search env mutation and missing-package failures to structured Claude. */
-
-let claudeAgentSdk: Promise<typeof ClaudeAgentSdk> | null = null
-
 export function loadClaudeAgentSdk(): Promise<typeof ClaudeAgentSdk> {
-  claudeAgentSdk ??= import('@anthropic-ai/claude-agent-sdk')
-  return claudeAgentSdk
+  const state = CUSTOM_ENABLE_CLAUDE_SDK ? 'not bundled' : 'disabled'
+  return Promise.reject(new Error(`Claude Agent SDK is ${state} in this custom build.`))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

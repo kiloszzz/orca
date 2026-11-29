@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { CUSTOM_ALLOW_SELF_UPDATE_INSTALL } from '../../../shared/custom-build/custom-feature-profile'
 import {
   beginMacUpdateDownload,
   deferMacQuitUntilInstallerReady,
@@ -21,11 +22,16 @@ import type { UpdateInstallTrigger } from './updater-state'
 export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
   private macStagingTimer: ReturnType<typeof setTimeout> | null = null
 
+  private isCustomSelfUpdateBlocked(): boolean {
+    return !CUSTOM_ALLOW_SELF_UPDATE_INSTALL && this.activeUpdateSource !== 'local'
+  }
+
   protected quitAndInstall(
     trigger: UpdateInstallTrigger = 'manual',
     isCurrentTeamRestart?: () => boolean
   ): void {
     if (
+      this.isCustomSelfUpdateBlocked() ||
       this.localBuildSelectionInProgress ||
       this.pinnedBuildSelectionInProgress ||
       this.pendingQuitAndInstallTimer ||
@@ -77,7 +83,8 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
     const required = status.state === 'available' && this.isRequiredTeamUpdate(status.version)
     if (status.state === 'available' && this.autoUpdater && this.implicitInstallOnQuit) {
       this.macTeamDownloadDeferred = this.shouldDeferTeamMacStaging()
-      this.autoUpdater.autoInstallOnAppQuit = !required && !this.macTeamDownloadDeferred
+      this.autoUpdater.autoInstallOnAppQuit =
+        !required && !this.macTeamDownloadDeferred && !this.isCustomSelfUpdateBlocked()
     }
     this.automaticDownloadOfferVersion =
       eligible && backgroundCheck && status.state === 'available' ? status.version : null
@@ -93,7 +100,12 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
           ? { ...status, automaticDownload: true }
           : status
     )
-    if (required && status.state === 'available' && !status.externallyManaged) {
+    if (
+      required &&
+      status.state === 'available' &&
+      !status.externallyManaged &&
+      !this.isCustomSelfUpdateBlocked()
+    ) {
       this.downloadUpdate()
     } else if (autoDownload) {
       this.downloadAvailableUpdateAutomatically()
@@ -171,6 +183,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
 
   private canDownloadAutomatically(version: string): boolean {
     return (
+      !this.isCustomSelfUpdateBlocked() &&
       app.isPackaged &&
       this.getAutomaticUpdates?.() === true &&
       this.implicitInstallOnQuit &&
@@ -182,6 +195,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterRequiredRestart {
 
   protected downloadUpdate(automatic = false): void {
     if (
+      this.isCustomSelfUpdateBlocked() ||
       this.localBuildSelectionInProgress ||
       this.pinnedBuildSelectionInProgress ||
       this.pendingQuitAndInstallTimer ||

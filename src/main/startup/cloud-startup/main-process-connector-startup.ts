@@ -1,5 +1,6 @@
 import { powerMonitor } from 'electron'
 import { join } from 'node:path'
+import { CUSTOM_ENABLE_CONNECTOR_CLOUD } from '../../../shared/custom-build/custom-feature-profile'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import { installConnectorHost } from '../../connector-cloud/connector-host-install'
 import { registerGoogleSetupHandlers } from '../../ipc/google-setup'
@@ -20,13 +21,15 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
   }
   const runtime = state.core.runtime
   const userDataPath = getProfileUserDataPath()
-  const host = installConnectorHost({
-    runtime,
-    store: state.store,
-    userDataPath,
-    kind: serve ? 'serve' : 'desktop',
-    isFenced: () => state.isQuitting
-  })
+  const host = CUSTOM_ENABLE_CONNECTOR_CLOUD
+    ? installConnectorHost({
+        runtime,
+        store: state.store,
+        userDataPath,
+        kind: serve ? 'serve' : 'desktop',
+        isFenced: () => state.isQuitting
+      })
+    : null
   // `orca serve` runs agents too, with its own offscreen browser or a paired desktop's.
   installGoogleSetupHostWatch(runtime, {
     setStandingDownloadClaim: (resolver) => browserManager.setStandingDownloadClaim(resolver),
@@ -36,9 +39,11 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
   if (serve) {
     return
   }
-  powerMonitor.on('resume', host.refreshLinearLogins)
+  if (host) {
+    powerMonitor.on('resume', host.refreshLinearLogins)
+    registerSlackHandOffHandlers(() => runtime.getConnectorCloud())
+  }
   registerGoogleSetupHandlers()
-  registerSlackHandOffHandlers(() => runtime.getConnectorCloud())
   registerAvatarGenerationHandlers(() => runtime.getCommitMessageAgentEnvironmentResolvers())
 }
 
@@ -55,5 +60,8 @@ export function fenceMainProcessCloudOnQuit(): void {
 
 // Registered with the relay; like it, the first request waits for the persisted proxy.
 export function connectMainProcessConnectorCloud(): void {
+  if (!CUSTOM_ENABLE_CONNECTOR_CLOUD) {
+    return
+  }
   void state.initialProxyApplicationReady.then(() => mainProcessConnectorCloud()?.connect())
 }

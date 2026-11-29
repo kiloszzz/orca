@@ -31,6 +31,11 @@ export const CUSTOM_ENABLED_BOT_CONNECTORS = [
 ] as const satisfies readonly CustomBotConnectorId[]
 
 export const CUSTOM_ENABLE_LINEAR_SDK = false
+export const CUSTOM_ENABLE_CLAUDE_SDK = false
+export const CUSTOM_ENABLE_POSTHOG = false
+export const CUSTOM_ENABLE_STAR_NAG = false
+export const CUSTOM_ENABLE_CONNECTOR_CLOUD = false
+export const CUSTOM_ALLOW_SELF_UPDATE_INSTALL = false
 
 const ENABLED_TUI_AGENT_SET = new Set<string>(CUSTOM_ENABLED_TUI_AGENTS)
 const ENABLED_RATE_LIMIT_PROVIDER_SET = new Set<string>(CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS)

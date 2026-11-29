@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { CUSTOM_ALLOW_SELF_UPDATE_INSTALL } from '../../shared/custom-build/custom-feature-profile'
 import {
   isMacInstallerReady,
   registerMacUpdaterEvents,
@@ -169,7 +170,10 @@ export function registerAutoUpdaterHandlers({
             version: info.version,
             changelog,
             // Tell clients this host cannot self-update before offering a download.
-            ...(isExternallyManagedLinuxInstall() ? { externallyManaged: true } : {})
+            ...(isExternallyManagedLinuxInstall() ||
+            (!CUSTOM_ALLOW_SELF_UPDATE_INSTALL && !isLocalBuildCheck())
+              ? { externallyManaged: true }
+              : {})
           },
           {
             eligible:

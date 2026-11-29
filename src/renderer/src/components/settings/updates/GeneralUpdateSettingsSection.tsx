@@ -1,4 +1,5 @@
 import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/update-install-block-guidance'
+import { CUSTOM_ALLOW_SELF_UPDATE_INSTALL } from '../../../../../shared/custom-build/custom-feature-profile'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Download, Loader2, Power, RefreshCw } from 'lucide-react'
@@ -228,11 +229,17 @@ export function GeneralUpdateSettingsSection({
           {updateStatus.state === 'available' && (
             <>
               {updateStatus.externallyManaged
-                ? t(
-                    'auto.components.settings.GeneralUpdateSettingsSection.externallyManagedVersionAvailable',
-                    'Version {{version}} is available. Update Orca through your system package manager — Orca cannot install this release itself.',
-                    { version: updateStatus.version }
-                  )
+                ? CUSTOM_ALLOW_SELF_UPDATE_INSTALL
+                  ? t(
+                      'auto.components.settings.GeneralUpdateSettingsSection.externallyManagedVersionAvailable',
+                      'Version {{version}} is available. Update Orca through your system package manager — Orca cannot install this release itself.',
+                      { version: updateStatus.version }
+                    )
+                  : t(
+                      'updates.customBuild.settingsAvailable',
+                      'Upstream v{{version}} is available. In-app install is disabled for this custom build — merge upstream and rebuild locally.',
+                      { version: updateStatus.version }
+                    )
                 : t(
                     'auto.components.settings.GeneralUpdateSettingsSection.versionAvailable',
                     'Version {{version}} is available.',
@@ -342,7 +349,9 @@ export function GeneralUpdateSettingsSection({
                     ))}
         </p>
       </SearchableSetting>
-      {isWebClientLocation() ? null : <AutomaticUpdatesSetting />}
+      {isWebClientLocation() || !CUSTOM_ALLOW_SELF_UPDATE_INSTALL ? null : (
+        <AutomaticUpdatesSetting />
+      )}
       <UpdateDelaySetting />
       {channelSwitcherRevealed ? <ReleaseChannelSection /> : null}
       <GeneralRemoteServerUpdates />

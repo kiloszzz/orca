@@ -26172,6 +26172,10 @@
     }
   },
   "updates": {
+    "customBuild": {
+      "cardNote": "Custom build: in-app updates are disabled to avoid overwriting your changes. Merge upstream and rebuild locally.",
+      "settingsAvailable": "Upstream v{{version}} is available. In-app install is disabled for this custom build — merge upstream and rebuild locally."
+    },
     "installOnQuit": {
       "title": "Update ready to install",
       "summary": "Quit Orca. Reopen after installation.",

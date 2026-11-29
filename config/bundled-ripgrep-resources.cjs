@@ -13,6 +13,24 @@ const BUNDLED_RIPGREP_PLATFORMS = [
 const RIPGREP_PACKAGE_BIN_DIR = 'node_modules/@vscode/ripgrep-universal/bin'
 const RIPGREP_RESOURCE_DIR = 'ripgrep'
 
+function selectedRipgrepPlatforms(env = process.env) {
+  const raw = env.ORCA_RIPGREP_PLATFORMS
+  if (!raw) {
+    return BUNDLED_RIPGREP_PLATFORMS
+  }
+  const platforms = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+  const unknown = platforms.filter((platform) => !BUNDLED_RIPGREP_PLATFORMS.includes(platform))
+  if (platforms.length === 0 || unknown.length > 0) {
+    throw new Error(
+      `ORCA_RIPGREP_PLATFORMS must be a subset of ${BUNDLED_RIPGREP_PLATFORMS.join(',')}; got ${raw}`
+    )
+  }
+  return [...new Set(platforms)]
+}
+
 function ripgrepBinaryName(platform) {
   return platform.startsWith('win32-') ? 'rg.exe' : 'rg'
 }
@@ -21,7 +39,7 @@ const bundledRipgrepExtraResources = [
   {
     from: RIPGREP_PACKAGE_BIN_DIR,
     to: RIPGREP_RESOURCE_DIR,
-    filter: BUNDLED_RIPGREP_PLATFORMS.map((platform) => `${platform}/**`)
+    filter: selectedRipgrepPlatforms().map((platform) => `${platform}/**`)
   },
   // Static PCRE2/musl/jemalloc/LLVM libunwind require redistribution notices; copy the whole directory to include future notices.
   { from: 'resources/licenses/ripgrep', to: `${RIPGREP_RESOURCE_DIR}/licenses` }
@@ -32,7 +50,7 @@ const bundledRipgrepMacSignIgnore = ['/ripgrep/(linux|win32)-']
 
 // Why: electron-builder only warns on a missing extraResources source.
 function assertBundledRipgrepInstalled(projectDir = join(__dirname, '..')) {
-  const missing = BUNDLED_RIPGREP_PLATFORMS.filter(
+  const missing = selectedRipgrepPlatforms().filter(
     (platform) =>
       !existsSync(join(projectDir, RIPGREP_PACKAGE_BIN_DIR, platform, ripgrepBinaryName(platform)))
   )
@@ -44,7 +62,7 @@ function assertBundledRipgrepInstalled(projectDir = join(__dirname, '..')) {
 }
 
 function finalizePackagedRipgrep(resourcesDir) {
-  for (const platform of BUNDLED_RIPGREP_PLATFORMS) {
+  for (const platform of selectedRipgrepPlatforms()) {
     const binaryPath = join(
       resourcesDir,
       RIPGREP_RESOURCE_DIR,

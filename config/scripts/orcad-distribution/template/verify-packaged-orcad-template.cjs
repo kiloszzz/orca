@@ -156,8 +156,26 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion) {
   requireExactNames(listFiles(targetDir), inventory, `${target} file inventory`)
 }
 
-/** `targets` narrows the inventory for a CI-only partial template; packaging checks them all. */
-function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARGETS) {
+function defaultVerifiedTemplateTargets(env = process.env) {
+  const raw = env.ORCA_ORCAD_TEMPLATE_TARGETS
+  if (!raw) {
+    return ORCAD_TEMPLATE_TARGETS
+  }
+  const targets = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+  const unknown = targets.filter((target) => !ORCAD_TEMPLATE_TARGETS.includes(target))
+  if (targets.length === 0 || unknown.length > 0) {
+    throw new Error(
+      `[verify-packaged-orcad-template] ORCA_ORCAD_TEMPLATE_TARGETS must be a subset of ${ORCAD_TEMPLATE_TARGETS.join(',')}; got ${raw}`
+    )
+  }
+  return [...new Set(targets)]
+}
+
+/** `targets` narrows the inventory for a partial/custom template; unset checks every target. */
+function verifyPackagedOrcadTemplate(resourcesDir, targets = defaultVerifiedTemplateTargets()) {
   const templateDir = join(resourcesDir, 'orcad-template')
   const manifest = requireRecord(readManifest(templateDir), 'manifest')
   if (![TEMPLATE_SCHEMA_VERSION, 4].includes(manifest.schemaVersion)) {

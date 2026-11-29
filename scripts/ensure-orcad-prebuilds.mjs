@@ -20,6 +20,7 @@ import process from 'node:process'
 import { promisify } from 'node:util'
 import {
   COMPAT_SERVER_TARGETS,
+  COMPAT_SERVER_TARGET_BASES,
   NODE_RUNTIME_PIN,
   ORCAD_TEMPLATE_TARGETS
 } from '../src/shared/node-runtime/node-runtime-pin.ts'
@@ -80,17 +81,41 @@ async function resolveLatestReleaseVersion() {
   return match[1]
 }
 
-function expectedInventoryHash() {
+function requestedTargets() {
+  const raw = argValue('--targets') || process.env.ORCA_ORCAD_TEMPLATE_TARGETS
+  if (!raw) {
+    return ORCAD_TEMPLATE_TARGETS
+  }
+  const targets = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+  const unknown = targets.filter((target) => !ORCAD_TEMPLATE_TARGETS.includes(target))
+  if (targets.length === 0 || unknown.length > 0) {
+    throw new Error(
+      `--targets needs a comma-separated subset of ${ORCAD_TEMPLATE_TARGETS.join(',')}; got ${raw}`
+    )
+  }
+  return [...new Set(targets)]
+}
+
+function includesWindowsTargets(targets) {
+  return targets.some((target) => target.startsWith('win32-'))
+}
+
+function expectedInventoryHash(targets) {
   const providerExecSource = join(ROOT, 'native', 'provider-exec', 'provider-exec.c')
   const signature = [
     ...(existsSync(providerExecSource) ? [`provider-exec.c:${sha256Of(providerExecSource)}`] : []),
-    ...ORCAD_TEMPLATE_TARGETS.map(
+    ...targets.map(
       (slot) =>
         `${slot}:${slotFileMappings(slot)
           .map((m) => m.slotRel)
           .join(',')}`
     ),
-    ...windowsAddonMappings().map((addon) => addon.cacheRel)
+    ...(includesWindowsTargets(targets)
+      ? windowsAddonMappings().map((addon) => addon.cacheRel)
+      : [])
   ].join('\n')
   return sha256Buffer(Buffer.from(signature)).slice(0, 12)
 }
@@ -176,11 +201,14 @@ function verifyWindowsAddons(baseDir, manifestPath, useBuildPaths = false) {
   return true
 }
 
-function isCacheValid(cacheDir) {
+function isCacheValid(cacheDir, targets) {
   const prebuildsDir = join(cacheDir, 'prebuilds')
   const manifest = readManifest(prebuildsDir)
-  if (findSlotProblems(manifest, prebuildsDir, ORCAD_TEMPLATE_TARGETS).length > 0) {
+  if (findSlotProblems(manifest, prebuildsDir, targets).length > 0) {
     return false
+  }
+  if (!includesWindowsTargets(targets)) {
+    return true
   }
   return verifyWindowsAddons(
     join(cacheDir, 'windows-addons'),
@@ -188,7 +216,7 @@ function isCacheValid(cacheDir) {
   )
 }
 
-function isWorkspaceStaged(cacheDir) {
+function isWorkspaceStaged(cacheDir, targets) {
   const workspaceManifestPath = join(PREBUILDS_DIR, 'manifest.json')
   const cacheManifestPath = join(cacheDir, 'prebuilds', 'manifest.json')
   if (
@@ -199,15 +227,21 @@ function isWorkspaceStaged(cacheDir) {
     return false
   }
   const manifest = readManifest(PREBUILDS_DIR)
-  if (findSlotProblems(manifest, PREBUILDS_DIR, ORCAD_TEMPLATE_TARGETS).length > 0) {
+  if (findSlotProblems(manifest, PREBUILDS_DIR, targets).length > 0) {
     return false
+  }
+  if (!includesWindowsTargets(targets)) {
+    return true
   }
   return verifyWindowsAddons(ROOT, join(cacheDir, WINDOWS_ADDONS_MANIFEST), true)
 }
 
-function syncCacheToWorkspace(cacheDir) {
+function syncCacheToWorkspace(cacheDir, targets) {
   rmSync(PREBUILDS_DIR, { recursive: true, force: true })
   cpSync(join(cacheDir, 'prebuilds'), PREBUILDS_DIR, { recursive: true })
+  if (!includesWindowsTargets(targets)) {
+    return
+  }
   for (const addon of windowsAddonMappings()) {
     mkdirSync(dirname(addon.buildPath), { recursive: true })
     cpSync(join(cacheDir, 'windows-addons', ...addon.cacheRel.split('/')), addon.buildPath)
@@ -237,7 +271,7 @@ function resolveLocalTemplateDir(fromPath) {
   throw new Error(`No orcad-template found under ${resolved}`)
 }
 
-async function populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersion }) {
+async function populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersion, targets }) {
   let readTemplateFile
   let reportBytes = null
   if (fromPath) {
@@ -258,8 +292,12 @@ async function populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersio
     (await readTemplateFile(ORCAD_TEMPLATE_MANIFEST_FILENAME)).toString('utf8')
   )
   const slots = [
-    ...ORCAD_TEMPLATE_TARGETS,
-    ...COMPAT_SERVER_TARGETS.filter((slot) => Object.hasOwn(templateManifest.targets ?? {}, slot))
+    ...targets,
+    ...COMPAT_SERVER_TARGETS.filter(
+      (slot) =>
+        targets.includes(COMPAT_SERVER_TARGET_BASES[slot]) &&
+        Object.hasOwn(templateManifest.targets ?? {}, slot)
+    )
   ]
 
   const stagingDir = `${cacheDir}.staging-${process.pid}`
@@ -292,22 +330,25 @@ async function populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersio
     }
   }
 
+  const withWindows = includesWindowsTargets(targets)
   const windowsHashes = {}
-  for (const addon of windowsAddonMappings()) {
-    const expectedSha = templateManifest.targets?.[addon.target]?.files?.[addon.templatePath]
-    if (!expectedSha) {
-      throw new Error(
-        `Official orcad-template manifest omits ${addon.target}/${addon.templatePath}`
-      )
+  if (withWindows) {
+    for (const addon of windowsAddonMappings()) {
+      const expectedSha = templateManifest.targets?.[addon.target]?.files?.[addon.templatePath]
+      if (!expectedSha) {
+        throw new Error(
+          `Official orcad-template manifest omits ${addon.target}/${addon.templatePath}`
+        )
+      }
+      windowsHashes[addon.cacheRel] = expectedSha
+      tasks.push({
+        label: addon.cacheRel,
+        templatePath: `${ORCAD_TEMPLATE_TARGETS_DIR}/${addon.target}/${addon.templatePath}`,
+        expectedSha,
+        destination: join(stagingWindows, ...addon.cacheRel.split('/')),
+        executable: false
+      })
     }
-    windowsHashes[addon.cacheRel] = expectedSha
-    tasks.push({
-      label: addon.cacheRel,
-      templatePath: `${ORCAD_TEMPLATE_TARGETS_DIR}/${addon.target}/${addon.templatePath}`,
-      expectedSha,
-      destination: join(stagingWindows, ...addon.cacheRel.split('/')),
-      executable: false
-    })
   }
 
   try {
@@ -345,10 +386,12 @@ async function populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersio
       )
     }
     writeFileSync(join(stagingPrebuilds, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
-    writeFileSync(
-      join(stagingDir, WINDOWS_ADDONS_MANIFEST),
-      `${JSON.stringify(windowsHashes, null, 2)}\n`
-    )
+    if (withWindows) {
+      writeFileSync(
+        join(stagingDir, WINDOWS_ADDONS_MANIFEST),
+        `${JSON.stringify(windowsHashes, null, 2)}\n`
+      )
+    }
 
     const problems = findSlotProblems(manifest, stagingPrebuilds, slots)
     if (problems.length > 0) {
@@ -367,6 +410,7 @@ async function populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersio
 }
 
 async function main() {
+  const targets = requestedTargets()
   const explicitVersion = argValue('--version') || process.env.ORCA_PREBUILDS_VERSION || null
   const fromPath = argValue('--from')
   const nodePtyVersion = require('node-pty/package.json').version
@@ -374,36 +418,31 @@ async function main() {
     process.env.ORCA_PREBUILDS_CACHE_DIR ||
     join(homedir(), '.cache', 'orca-custom', 'orcad-prebuilds')
   const cacheKey = explicitVersion
-    ? `v${explicitVersion}-node${NODE_RUNTIME_PIN.version}-pty${nodePtyVersion}-${expectedInventoryHash()}`
-    : `node${NODE_RUNTIME_PIN.version}-pty${nodePtyVersion}-${expectedInventoryHash()}`
+    ? `v${explicitVersion}-node${NODE_RUNTIME_PIN.version}-pty${nodePtyVersion}-${expectedInventoryHash(targets)}`
+    : `node${NODE_RUNTIME_PIN.version}-pty${nodePtyVersion}-${expectedInventoryHash(targets)}`
   const cacheDir = join(cacheRoot, cacheKey)
 
-  if (!fromPath && isCacheValid(cacheDir) && isWorkspaceStaged(cacheDir)) {
+  if (!fromPath && isCacheValid(cacheDir, targets) && isWorkspaceStaged(cacheDir, targets)) {
     console.log(`[ensure-orcad-prebuilds] OK (already staged: ${cacheKey})`)
     return
   }
 
-  if (fromPath || !isCacheValid(cacheDir)) {
+  if (fromPath || !isCacheValid(cacheDir, targets)) {
     const releaseVersion =
       fromPath || process.env.ORCA_PREBUILDS_ZIP_URL
         ? (explicitVersion ?? 'local')
         : (explicitVersion ?? (await resolveLatestReleaseVersion()))
-    await populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersion })
+    await populateCache({ cacheDir, releaseVersion, fromPath, nodePtyVersion, targets })
   } else {
     console.log(`[ensure-orcad-prebuilds] restoring from cache ${cacheDir}`)
   }
-  syncCacheToWorkspace(cacheDir)
-  const finalProblems = findSlotProblems(
-    readManifest(PREBUILDS_DIR),
-    PREBUILDS_DIR,
-    ORCAD_TEMPLATE_TARGETS
-  )
+  syncCacheToWorkspace(cacheDir, targets)
+  const finalProblems = findSlotProblems(readManifest(PREBUILDS_DIR), PREBUILDS_DIR, targets)
   if (finalProblems.length > 0) {
     throw new Error(`Workspace orcad prebuilds invalid: ${finalProblems.join('; ')}`)
   }
-  console.log(
-    `[ensure-orcad-prebuilds] staged ${ORCAD_TEMPLATE_TARGETS.length} required slots + Windows addons`
-  )
+  const suffix = includesWindowsTargets(targets) ? ' + Windows addons' : ''
+  console.log(`[ensure-orcad-prebuilds] staged ${targets.length} required slot(s)${suffix}`)
 }
 
 await main()

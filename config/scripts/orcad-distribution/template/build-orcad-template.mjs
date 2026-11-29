@@ -107,17 +107,21 @@ function stageTarget(target, packageDir) {
   return { files, browserName, browserSha256: sha256(browserDestination) }
 }
 
-// Allow partial CI --targets only; shipped templates require every target.
-export function requestedTemplateTargets(argv = process.argv) {
+// Allow partial --targets or ORCA_ORCAD_TEMPLATE_TARGETS; unset keeps the full target matrix.
+export function requestedTemplateTargets(argv = process.argv, env = process.env) {
   const index = argv.indexOf('--targets')
-  if (index === -1) {
+  const raw = index !== -1 ? (argv[index + 1] ?? '') : env.ORCA_ORCAD_TEMPLATE_TARGETS
+  if (index === -1 && !raw) {
     return ORCAD_TEMPLATE_TARGETS
   }
-  const targets = (argv[index + 1] ?? '').split(',').filter(Boolean)
+  const targets = (raw ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
   const unknown = targets.filter((target) => !ORCAD_TEMPLATE_TARGETS.includes(target))
   if (targets.length === 0 || unknown.length > 0) {
     throw new Error(
-      `--targets needs a comma-separated subset of ${ORCAD_TEMPLATE_TARGETS.join(',')}; got ${argv[index + 1] ?? 'nothing'}`
+      `--targets needs a comma-separated subset of ${ORCAD_TEMPLATE_TARGETS.join(',')}; got ${raw ?? 'nothing'}`
     )
   }
   return [...new Set(targets)]

@@ -24,7 +24,7 @@ Usage: ./scripts/build-local-mac.sh [options]
 Build a local macOS Orca.app (default: ad-hoc signed, includes custom orcad-template for Managed SSH, no DMG, no network notarization).
 
 Options:
-  --fast                 Incremental rebuild (reuse existing wsl-guest, mobile-web, and Swift helpers; still refreshes orcad-template)
+  --fast                 Incremental rebuild (reuse existing mobile-web and Swift helpers; still refreshes orcad-template)
   --no-orcad             Skip packaging orcad-template (omits Managed SSH remote server auto-deploy)
   --orcad-from <path>    Seed orcad native prebuilds from a local official Orca.app or orcad-template directory
   --deps                 Force pnpm install for root and mobile/ before building
@@ -137,6 +137,8 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d "/Applications/Xcode.app/Contents/Developer"
 fi
 
 export ORCA_CLI_BUILD_COMPILER="${ORCA_CLI_BUILD_COMPILER:-tsrs}"
+export ORCA_ORCAD_TEMPLATE_TARGETS="${ORCA_ORCAD_TEMPLATE_TARGETS:-linux-x64-glibc}"
+export ORCA_RIPGREP_PLATFORMS="${ORCA_RIPGREP_PLATFORMS:-darwin-${ARCH_FLAG},linux-x64}"
 
 run() {
   echo "+ $*"
@@ -149,7 +151,8 @@ echo "==> Orca local macOS build"
 echo "    repo:      $ROOT_DIR"
 echo "    arch:      $ARCH_FLAG"
 echo "    mode:      $([[ "$FAST" -eq 1 ]] && echo "fast" || echo "full")"
-echo "    orcad:     $([[ "$WITH_ORCAD" -eq 1 ]] && echo "included" || echo "skipped (--no-orcad)")"
+echo "    orcad:     $([[ "$WITH_ORCAD" -eq 1 ]] && echo "included ($ORCA_ORCAD_TEMPLATE_TARGETS)" || echo "skipped (--no-orcad)")"
+echo "    ripgrep:   $ORCA_RIPGREP_PLATFORMS"
 echo "    sign:      $SIGN_IDENTITY"
 echo "    install:   $([[ "$INSTALL_APP" -eq 1 ]] && echo "/Applications/Orca.app" || echo "no")"
 echo "    compiler:  ORCA_CLI_BUILD_COMPILER=$ORCA_CLI_BUILD_COMPILER"
@@ -168,11 +171,7 @@ if [[ "$RUN_TYPECHECK" -eq 1 ]]; then
   run pnpm run tc
 fi
 
-# 3. Build assets
-if [[ "$FAST" -eq 0 || ! -f "$ROOT_DIR/out/relay/wsl/wsl-agent-hook-relay.js" ]]; then
-  run pnpm run build:wsl-guest
-fi
-
+# 3. Build assets (macOS never runs Windows WSL guests, so skip build:wsl-guest)
 run pnpm run build:cli
 run pnpm run build:electron-vite
 run pnpm run verify:built-skills-cli
@@ -185,9 +184,9 @@ fi
 # 3b. Managed SSH remote server template (bundles custom main JS + mobile-web with cached native slots)
 if [[ "$WITH_ORCAD" -eq 1 ]]; then
   if [[ -n "$ORCAD_FROM" ]]; then
-    run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ensure-orcad-prebuilds.mjs --from "$ORCAD_FROM"
+    run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ensure-orcad-prebuilds.mjs --targets "$ORCA_ORCAD_TEMPLATE_TARGETS" --from "$ORCAD_FROM"
   else
-    run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ensure-orcad-prebuilds.mjs
+    run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ensure-orcad-prebuilds.mjs --targets "$ORCA_ORCAD_TEMPLATE_TARGETS"
   fi
   run pnpm run build:orcad-template
 else

@@ -37,7 +37,9 @@ export function useFloatingWorkspacePanel() {
     (s) => s.settings?.floatingTerminalTriggerLocation ?? 'floating-button'
   )
   const statusBarVisible = useAppStore((s) => s.statusBarVisible)
-  const visibleTabCount = useAppStore(selectFloatingVisibleTabCount)
+  const visibleTabCount = useAppStore((s) =>
+    CUSTOM_ENABLE_FLOATING_WORKSPACE ? selectFloatingVisibleTabCount(s) : 0
+  )
 
   // Return focus to the prior surface when hotkey-minimizing the overlay.
   const returnFocusRef = useRef<HTMLElement | null>(null)
@@ -110,6 +112,9 @@ export function useFloatingWorkspacePanel() {
 
   // Why layout: enable-then-toggle callers dispatch a frame later, which a passive rebind can miss.
   useLayoutEffect(() => {
+    if (!CUSTOM_ENABLE_FLOATING_WORKSPACE) {
+      return
+    }
     const toggleFloatingTerminal = (): void => {
       if (enabled) {
         setOpenWithFocus((current) => !current)
@@ -121,10 +126,10 @@ export function useFloatingWorkspacePanel() {
 
   useEffect(() => {
     // Only hydrated flag-off means disable; closing during settings load would discard restored open state.
-    if (settingsHydrated && !enabled) {
+    if (settingsHydrated && !enabled && open) {
       setOpenWithFocus(false)
     }
-  }, [settingsHydrated, enabled, setOpenWithFocus])
+  }, [settingsHydrated, enabled, open, setOpenWithFocus])
 
   const shouldMountPanel = enabled && (open || visibleTabCount > 0)
   const showToggleButton = enabled && (triggerLocation === 'floating-button' || !statusBarVisible)

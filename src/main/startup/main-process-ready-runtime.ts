@@ -23,6 +23,7 @@ import { mainProcessState as state } from './main-process-state'
 import { isNativeUpdateInstallUnderWay } from '../updater/updater-service'
 import { initializeMainProcessObservers, startUsageBackend } from './main-process-observers'
 import { runAfterFirstWindowShown } from './main-window/first-window-deferral'
+import { isCustomEnabledTuiAgent } from '../../shared/custom-build/custom-feature-profile'
 import { startSpeechModelWarmup } from '../speech/speech-model-warmup'
 import { startClaudeCodeThemeSync } from '../claude/theme-sync/claude-code-theme-sync-schedule'
 import {
@@ -77,16 +78,18 @@ function startThemeAndSpeech(store: Store, fallbackMs: number): void {
   runAfterFirstWindowShown(() => {
     app.on('browser-window-focus', startSpeechModelWarmup(store))
   }, fallbackMs)
-  runAfterFirstWindowShown(() => {
-    startClaudeCodeThemeSync({
-      getSettings: () => store.getSettings(),
-      onSettingsChanged: (listener) => store.onSettingsChanged(listener),
-      systemPrefersDark: () => nativeTheme.shouldUseDarkColors,
-      onSystemThemeChanged: (listener) => nativeTheme.on('updated', listener),
-      onAppFocused: (listener) => app.on('browser-window-focus', listener),
-      userDataPath: app.getPath('userData')
-    })
-  }, fallbackMs)
+  if (isCustomEnabledTuiAgent('claude')) {
+    runAfterFirstWindowShown(() => {
+      startClaudeCodeThemeSync({
+        getSettings: () => store.getSettings(),
+        onSettingsChanged: (listener) => store.onSettingsChanged(listener),
+        systemPrefersDark: () => nativeTheme.shouldUseDarkColors,
+        onSystemThemeChanged: (listener) => nativeTheme.on('updated', listener),
+        onAppFocused: (listener) => app.on('browser-window-focus', listener),
+        userDataPath: app.getPath('userData')
+      })
+    }, fallbackMs)
+  }
   nativeTheme.themeSource = store.getSettings().theme ?? 'system'
 }
 

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import type { DesktopCore } from './desktop-core'
 import type { Store } from '../persistence/loading-store/store'
@@ -9,14 +8,7 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
 import type { BrowserClientPageAutomationRpc } from '../browser/client-pages/execution/browser-client-page-automation-runtime'
 import { StarNagService } from '../star-nag/service'
-import { EmulatorBridge } from '../emulator/emulator-bridge'
-import { RpcDispatcher } from '../runtime/rpc/dispatcher'
-import {
-  DESKTOP_RPC_CALLER,
-  LOCAL_CLI_RPC_CALLER
-} from '../runtime/rpc/callers/rpc-caller-identity'
-import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
-import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
+import { startBrowserAutomation } from './desktop-browser-automation-startup'
 import { startCodexHooks } from '../codex/hooks/reconciliation/codex-hook-reconcile'
 import { startCodexStateDbBackfillRecoveryInBackground } from '../codex/history/index/codex-state-db-backfill-recovery'
 import { getOrcaManagedCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
@@ -35,7 +27,12 @@ import {
 } from '../startup/runtime-startup/main-process-runtime-service'
 import { createRuntimeAutomationService } from '../automations/runtime-automation-service'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
-import { CUSTOM_ENABLE_PLUGINS } from '../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_ENABLE_PLUGINS,
+  CUSTOM_ENABLE_POSTHOG,
+  CUSTOM_ENABLE_WORKSPACE_CLEANUP,
+  isCustomEnabledTuiAgent
+} from '../../shared/custom-build/custom-feature-profile'
 import { initializeDisabledMainProcessPlugins } from '../startup/plugin-startup/disabled-plugin-startup'
 import { initializeMainProcessPlugins } from '../startup/plugin-startup/main-process-plugins'
 import { scheduleStalePluginGitTempSweep } from '../plugins/installation/plugin-git-temp-sweep'
@@ -53,7 +50,6 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-
 import { reapLeftoverMacOSPermissionStatusHelpers } from '../computer/macos-permissions/macos-permission-status-leftover-reap'
 import { repairDuplicatePtyPanesOnStart } from '../runtime/terminal/identity/moved-pane-owner-rekey'
 import { WslUsageReporter } from '../telemetry/wsl-usage-reporter'
-import { ALL_RPC_METHODS } from '../runtime/rpc/methods/rpc-method-registry'
 import { startWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-startup'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { installHookStatusSessionTabsRepublish } from '../agent-hooks/runtime/hook-status-session-tabs-republish'
@@ -155,38 +151,6 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
   core.codexUsage = usage.codexUsage
 }
 
-function startBrowserAutomation(
-  core: DesktopCore,
-  runtime: OrcaRuntimeService,
-  native: DesktopCoreNative
-): void {
-  const agentBrowserBridge = native.createAgentBrowserBridge((worktreeId) =>
-    runtime.notifyMobileSessionTabsChanged(worktreeId)
-  )
-  runtime.setAgentBrowserBridge(agentBrowserBridge)
-  // Reclaim browser daemons orphaned by prior crashes/SIGKILL.
-  void agentBrowserBridge.sweepOrphanedSessions()
-  const dispatcher = new RpcDispatcher({ runtime, methods: ALL_RPC_METHODS })
-  native.configureBrowserAutomation(async (method, params, agent, signal) => {
-    const response = await dispatcher.dispatch(
-      { id: randomUUID(), authToken: 'local-browser-client-automation', method, params },
-      // Why: the cursor, glow and tab badge key off an agent caller; relayed people are not one.
-      { signal, caller: agent ? LOCAL_CLI_RPC_CALLER : DESKTOP_RPC_CALLER }
-    )
-    if (!response.ok) {
-      const mismatch = BrowserExpectedUrlMismatch.safeParse(response.error.data)
-      throw new BrowserClientPageCommandError(response.error.code, {
-        expectedUrlMismatch: mismatch.success ? mismatch.data : undefined,
-        detail: response.error.message
-      })
-    }
-    return response.result
-  })
-  // Only Orca-managed emulator helpers belong to workspaces; external serve-sim stays independent. macOS capability gates live in CLI/runtime.
-  core.emulatorBridge = new EmulatorBridge()
-  runtime.setEmulatorBridge(core.emulatorBridge)
-}
-
 function scheduleDeferredMaintenance(
   runtime: OrcaRuntimeService,
   store: Store,
@@ -206,12 +170,16 @@ function scheduleDeferredMaintenance(
     worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
   })
   // Defer noncritical plugin-file refresh past first paint.
-  afterFirstWindow(() => {
-    refreshInstalledOpenCodeStatusPlugins(store.getSettings())
-  })
-  afterFirstWindow(() => {
-    new WslUsageReporter(store, paths.userData).start()
-  })
+  if (isCustomEnabledTuiAgent('opencode') || isCustomEnabledTuiAgent('opencode2')) {
+    afterFirstWindow(() => {
+      refreshInstalledOpenCodeStatusPlugins(store.getSettings())
+    })
+  }
+  if (CUSTOM_ENABLE_POSTHOG) {
+    afterFirstWindow(() => {
+      new WslUsageReporter(store, paths.userData).start()
+    })
+  }
   // Suspended permission probes left by older builds hold LaunchServices slots until every app launch hangs.
   afterFirstWindow(() => {
     void reapLeftoverMacOSPermissionStatusHelpers()
@@ -271,7 +239,9 @@ export async function composeDesktopCore(
     // A macOS update closes windows long before will-quit.
     isHostQuitting: () => native.isQuitting() || native.isNativeUpdateInstallUnderWay()
   })
-  startWorkspaceCleanupRunner(runtime, store)
+  if (CUSTOM_ENABLE_WORKSPACE_CLEANUP) {
+    startWorkspaceCleanupRunner(runtime, store)
+  }
   configureRuntimeServices(core, runtime, {
     store,
     userDataPath: paths.userData,

@@ -4,8 +4,11 @@ import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
 import { BROWSER_USER_AGENT_SETTINGS_TARGET_ID } from '@/components/settings/navigation/settings-navigation-types'
 
-export function useBrowserIdentityMigrationNotice(): void {
+export function useBrowserIdentityMigrationNotice(enabled = true): void {
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     void window.api.browser
       .identityGet()
       .then((status) => {
@@ -42,5 +45,5 @@ export function useBrowserIdentityMigrationNotice(): void {
         )
       })
       .catch(() => {})
-  }, [])
+  }, [enabled])
 }

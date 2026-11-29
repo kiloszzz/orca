@@ -65,14 +65,14 @@ function showClaudeThemeSyncOffer(): void {
 }
 
 /** Offers theme sync once, when Claude Code first runs in an Orca terminal. */
-export function useClaudeThemeSyncOffer(): void {
-  const due = useAppStore(isOfferDue)
+export function useClaudeThemeSyncOffer(enabled = true): void {
+  const due = useAppStore((state) => enabled && isOfferDue(state))
 
   useEffect(() => {
     // Why: a paired web client's Claude runs on the host, whose settings this window does not own.
-    if (!due || isPairedWebClientWindow()) {
+    if (!enabled || !due || isPairedWebClientWindow()) {
       return
     }
     return whenAgentTerminalAppears('claude', showClaudeThemeSyncOffer)
-  }, [due])
+  }, [due, enabled])
 }

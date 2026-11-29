@@ -1,3 +1,12 @@
+import {
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_MOBILE_EMULATOR,
+  CUSTOM_ENABLE_PLUGINS,
+  CUSTOM_ENABLE_WORKSPACE_CLEANUP,
+  isCustomEnabledTaskProvider,
+  isCustomEnabledTuiAgent
+} from '../../../../shared/custom-build/custom-feature-profile'
 import { installBrowserInitializationPresentationLifetime } from '@/runtime/web-session-tabs-sync/tab-projection/browser-initialization-presentation'
 import { applySleepingMailWorktrees } from '@/attention/sleeping-mail-worktrees'
 import { observeJiraImageHostStatus } from '@/runtime/jira/runtime-jira-image-cache'
@@ -72,7 +81,9 @@ function remountTerminalTabsAwaitingHostHydration(): void {
 }
 
 export function installAppLifetimeIpcEvents(): () => void {
-  const unsubs: (() => void)[] = [installBrowserInitializationPresentationLifetime()]
+  const unsubs: (() => void)[] = CUSTOM_ENABLE_MANAGED_BROWSER
+    ? [installBrowserInitializationPresentationLifetime()]
+    : []
   if (window.api.ui.onSleepingMailChanged) {
     unsubs.push(window.api.ui.onSleepingMailChanged(applySleepingMailWorktrees))
     // Changes sent while no listener was attached were lost; start from the whole set.
@@ -83,13 +94,15 @@ export function installAppLifetimeIpcEvents(): () => void {
   unsubs.push(
     window.api.automations.onChanged((payload) => emitAutomationsChangedWindowEvent(payload))
   )
-  // This app's own runtime's bots; a paired server's arrive on its client-event stream.
-  unsubs.push(
-    window.api.botChanges.onChanged((scope) =>
-      emitBotsChangedWindowEvent(LOCAL_EXECUTION_HOST_ID, scope)
+  if (CUSTOM_ENABLE_BOTS) {
+    // This app's own runtime's bots; a paired server's arrive on its client-event stream.
+    unsubs.push(
+      window.api.botChanges.onChanged((scope) =>
+        emitBotsChangedWindowEvent(LOCAL_EXECUTION_HOST_ID, scope)
+      )
     )
-  )
-  unsubs.push(installBotHostListing(useAppStore, isPairedWebClientWindow()))
+    unsubs.push(installBotHostListing(useAppStore, isPairedWebClientWindow()))
+  }
   const stopSessionWorkerNotices = window.api.runtime.onOrchestrationSessionWorkersChanged?.(
     ({ sessionId }) => noteOrchestrationSessionWorkersChanged(null, sessionId)
   )
@@ -108,11 +121,13 @@ export function installAppLifetimeIpcEvents(): () => void {
   if (stopMcpServerChanges) {
     unsubs.push(stopMcpServerChanges)
   }
-  unsubs.push(
-    window.api.workspaceCleanup.onRunFinished((run) =>
-      emitWorkspaceCleanupRunFinishedWindowEvent({ environmentId: null, run })
+  if (CUSTOM_ENABLE_WORKSPACE_CLEANUP) {
+    unsubs.push(
+      window.api.workspaceCleanup.onRunFinished((run) =>
+        emitWorkspaceCleanupRunFinishedWindowEvent({ environmentId: null, run })
+      )
     )
-  )
+  }
 
   const worktreeRuntime = createWorktreeEventRuntime(unsubs, isRuntimeEnvironmentActive)
   const statusApi = window.api.runtimeEnvironments
@@ -130,7 +145,9 @@ export function installAppLifetimeIpcEvents(): () => void {
       useAppStore.getState().applyRuntimeHostStatusSnapshot(snapshot)
       observeRuntimeHostStatusForPendingRemovals(snapshot)
       remoteRuntimeTerminalColorPush.observeStatusSnapshot(snapshot)
-      observeJiraImageHostStatus(snapshot)
+      if (isCustomEnabledTaskProvider('jira')) {
+        observeJiraImageHostStatus(snapshot)
+      }
     }
     let stopped = false
     unsubs.push(statusApi.onStatusChanged(apply), () => {
@@ -163,7 +180,9 @@ export function installAppLifetimeIpcEvents(): () => void {
   registerPreflightWslRetryIpcBridge(unsubs)
   registerWorkspaceShortcutIpcBridge(unsubs)
   registerOsMarkdownFileOpenBridge(unsubs)
-  registerBotDeepLinkIpcBridge(unsubs)
+  if (CUSTOM_ENABLE_BOTS) {
+    registerBotDeepLinkIpcBridge(unsubs)
+  }
   registerWslAccountNoticeIpcBridge(unsubs)
   unsubs.push(
     window.api.ui.onActivateWorktree(
@@ -197,15 +216,25 @@ export function installAppLifetimeIpcEvents(): () => void {
   registerSessionTabIpcBridge(unsubs)
   registerMobileAndTerminalCloseIpcBridge(unsubs, backgroundWakeDispatcher.request)
   registerUpdaterStatusIpcBridge(unsubs)
-  registerBrowserStateIpcBridge(unsubs, isRuntimeEnvironmentActive)
-  registerContentCreationIpcBridge(unsubs, isRuntimeEnvironmentActive)
-  registerBrowserRequestIpcBridge(unsubs)
-  signalBrowserTabRequestsReadyAfterRestore(unsubs)
-  registerBrowserTabActivateIpcBridge(unsubs)
+  if (CUSTOM_ENABLE_MANAGED_BROWSER) {
+    registerBrowserStateIpcBridge(unsubs, isRuntimeEnvironmentActive)
+  }
+  if (CUSTOM_ENABLE_MOBILE_EMULATOR) {
+    registerContentCreationIpcBridge(unsubs, isRuntimeEnvironmentActive)
+  }
+  if (CUSTOM_ENABLE_MANAGED_BROWSER) {
+    registerBrowserRequestIpcBridge(unsubs)
+    signalBrowserTabRequestsReadyAfterRestore(unsubs)
+    registerBrowserTabActivateIpcBridge(unsubs)
+  }
   registerTabLifecycleIpcBridge(unsubs)
   registerRateLimitIpcBridge(unsubs)
-  registerPluginViewIpcBridge(unsubs)
-  registerClaudeAccountSwitchIpcBridge(unsubs)
+  if (CUSTOM_ENABLE_PLUGINS) {
+    registerPluginViewIpcBridge(unsubs)
+  }
+  if (isCustomEnabledTuiAgent('claude')) {
+    registerClaudeAccountSwitchIpcBridge(unsubs)
+  }
   const stopDirectSshStateBridge = registerDirectSshStateIpcBridge(unsubs)
   registerZoomIpcBridge(unsubs)
   const agentStatusBridge = registerAgentStatusIpcBridge(unsubs)

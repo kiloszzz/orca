@@ -271,6 +271,6 @@ export function installUnsavedEditorHostReport(): () => void {
   }
 }
 
-export function useUnsavedEditorHostReport(): void {
-  useEffect(() => installUnsavedEditorHostReport(), [])
+export function useUnsavedEditorHostReport(enabled = true): void {
+  useEffect(() => (enabled ? installUnsavedEditorHostReport() : undefined), [enabled])
 }

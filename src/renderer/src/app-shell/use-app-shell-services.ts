@@ -1,4 +1,12 @@
 import { useAppStore } from '../store'
+import {
+  CUSTOM_ENABLED_REVIEW_PROVIDERS,
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_ENABLE_HOSTED_REVIEW,
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_WORKSPACE_CLEANUP,
+  isCustomEnabledTuiAgent
+} from '../../../shared/custom-build/custom-feature-profile'
 import { useClosedEditorTabCleanup } from '../components/editor/model-lifetime/retention/useClosedEditorTabCleanup'
 import { useIpcEvents } from '../hooks/useIpcEvents'
 import { useReadOnScreenAttention } from '../attention/useReadOnScreenAttention'
@@ -39,15 +47,19 @@ export function useAppShellServices(): void {
   useClosedEditorTabCleanup()
   useRadixBodyPointerEventsRecovery()
   useLocalStructuredSessionTabsSync()
-  useBotHomeTabPlacement()
+  useBotHomeTabPlacement(CUSTOM_ENABLE_BOTS)
   useHostStructuredAgentsSync()
   useLegacyChatRenameMigration()
   useHostModelCatalogSnapshotsSync()
   useIpcEvents()
   useProfileStateSaveDelayNotice()
   useRemoteRuntimeRecoveryTriggers()
-  useUnsavedEditorHostReport()
-  useVisibleHostedReviewRefresh({ enabled: workspaceSessionReady })
+  useUnsavedEditorHostReport(CUSTOM_ENABLE_WORKSPACE_CLEANUP)
+  useVisibleHostedReviewRefresh({
+    enabled:
+      workspaceSessionReady &&
+      (CUSTOM_ENABLE_HOSTED_REVIEW || CUSTOM_ENABLED_REVIEW_PROVIDERS.length > 0)
+  })
   useTerminalViewerColorPublication()
   useReadOnScreenAttention()
   useAppMenuPaste()
@@ -56,9 +68,9 @@ export function useAppShellServices(): void {
   usePrimarySelectionPaste(primarySelectionMiddleClickPaste)
   useOsc52ClipboardDefaultOnNotice(persistedUIReady)
   useWindowsTerminalFontWeightNotice(persistedUIReady)
-  useBrowserIdentityMigrationNotice()
-  useBrowserClientHostedDownloadNotices()
+  useBrowserIdentityMigrationNotice(CUSTOM_ENABLE_MANAGED_BROWSER)
+  useBrowserClientHostedDownloadNotices(CUSTOM_ENABLE_MANAGED_BROWSER)
   useCodexTerminalServerIsolationNotice()
-  useClaudeThemeSyncOffer()
+  useClaudeThemeSyncOffer(isCustomEnabledTuiAgent('claude'))
   usePerfNotices()
 }

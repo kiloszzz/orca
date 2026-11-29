@@ -32,8 +32,11 @@ function downloadInProgressToast(downloadId: string) {
 }
 
 /** Observe at app scope: downloads land remotely and outlive their panes, so missing completion would leave an unclosable loading toast. */
-export function useBrowserClientHostedDownloadNotices(): void {
+export function useBrowserClientHostedDownloadNotices(enabled = true): void {
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     // Claimed at request time: the finish can arrive after the page's handle is gone.
     const filenames = new Map<string, string>()
     const releaseRequested = window.api.browser.onDownloadRequested(
@@ -78,7 +81,7 @@ export function useBrowserClientHostedDownloadNotices(): void {
       releaseProgress()
       releaseFinished()
     }
-  }, [])
+  }, [enabled])
 }
 
 /** "Downloading report.pdf… 2.1 MB / 8 MB", falling back to the plain line when size is unknown. */

@@ -161,6 +161,6 @@ export function installBotHomeTabPlacement(store: StoreApi<AppState> = useAppSto
   }
 }
 
-export function useBotHomeTabPlacement(): void {
-  useEffect(() => installBotHomeTabPlacement(), [])
+export function useBotHomeTabPlacement(enabled = true): void {
+  useEffect(() => (enabled ? installBotHomeTabPlacement() : undefined), [enabled])
 }

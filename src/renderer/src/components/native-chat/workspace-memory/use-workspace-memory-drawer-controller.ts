@@ -37,6 +37,67 @@ function resolveTargetSessionAndHost(
   return { sessionId, hostId }
 }
 
+async function runWorkspaceMemoryRefresh(args: {
+  hostId: ExecutionHostId | null | undefined
+  workspaceId: string
+  sessionId: string | undefined
+  silent: boolean
+  isDirty: () => boolean
+  loadFailedMessage: string
+  setLoading: (loading: boolean) => void
+  setSnapshot: (snapshot: WorkspaceMemoryReadResult) => void
+  setDraft: (draft: string) => void
+}): Promise<void> {
+  if (!args.silent) {
+    args.setLoading(true)
+  }
+  try {
+    const next = await readWorkspaceMemoryRpc(args.hostId, args.workspaceId, args.sessionId)
+    syncServerWorkspaceMemoryDistilling(args.workspaceId, next.distilling)
+    args.setSnapshot(next)
+    if (!args.silent || !args.isDirty()) {
+      args.setDraft(next.content)
+    }
+  } catch (error) {
+    if (!args.silent) {
+      toast.error(error instanceof Error ? error.message : args.loadFailedMessage)
+    }
+  } finally {
+    if (!args.silent) {
+      args.setLoading(false)
+    }
+  }
+}
+
+async function runWorkspaceMemoryWrite(args: {
+  hostId: ExecutionHostId | null | undefined
+  workspaceId: string
+  sessionId: string | undefined
+  content: string
+  successToast: string
+  saveFailedMessage: string
+  setSaving: (saving: boolean) => void
+  setSnapshot: (snapshot: WorkspaceMemoryReadResult) => void
+  setDraft: (draft: string) => void
+}): Promise<void> {
+  args.setSaving(true)
+  try {
+    const next = await writeWorkspaceMemoryRpc(
+      args.hostId,
+      args.workspaceId,
+      args.content,
+      args.sessionId
+    )
+    args.setSnapshot(next)
+    args.setDraft(next.content)
+    toast.success(args.successToast)
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : args.saveFailedMessage)
+  } finally {
+    args.setSaving(false)
+  }
+}
+
 export function useWorkspaceMemoryDrawerController(request: WorkspaceMemoryDrawerRequest | null) {
   const t = useTranslate()
   const [snapshot, setSnapshot] = useState<WorkspaceMemoryReadResult | null>(null)
@@ -57,43 +118,30 @@ export function useWorkspaceMemoryDrawerController(request: WorkspaceMemoryDrawe
   const snapshotSignal = useWorkspaceMemorySnapshotSignal(request?.workspaceId)
 
   const dirty = snapshot !== null && draft.trim() !== snapshot.content.trim()
-  isDirtyRef.current = dirty
+
+  useEffect(() => {
+    isDirtyRef.current = dirty
+  }, [dirty])
 
   const refresh = useCallback(
     async (options: { silent?: boolean } = {}) => {
       if (!request || !resolved) {
         return
       }
-      if (!options.silent) {
-        setLoading(true)
-      }
-      try {
-        const next = await readWorkspaceMemoryRpc(
-          resolved.hostId,
-          request.workspaceId,
-          resolved.sessionId
-        )
-        syncServerWorkspaceMemoryDistilling(request.workspaceId, next.distilling)
-        setSnapshot(next)
-        if (!options.silent || !isDirtyRef.current) {
-          setDraft(next.content)
-        }
-      } catch (error) {
-        if (!options.silent) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : t(
-                  'components.native-chat.workspaceMemory.loadFailed',
-                  'Failed to load workspace memory.'
-                )
-          )
-        }
-      } finally {
-        if (!options.silent) {
-          setLoading(false)
-        }
-      }
+      await runWorkspaceMemoryRefresh({
+        hostId: resolved.hostId,
+        workspaceId: request.workspaceId,
+        sessionId: resolved.sessionId,
+        silent: options.silent === true,
+        isDirty: () => isDirtyRef.current,
+        loadFailedMessage: t(
+          'components.native-chat.workspaceMemory.loadFailed',
+          'Failed to load workspace memory.'
+        ),
+        setLoading,
+        setSnapshot,
+        setDraft
+      })
     },
     [request, resolved, t]
   )
@@ -133,29 +181,20 @@ export function useWorkspaceMemoryDrawerController(request: WorkspaceMemoryDrawe
     if (!request || !resolved) {
       return
     }
-    setSaving(true)
-    try {
-      const next = await writeWorkspaceMemoryRpc(
-        resolved.hostId,
-        request.workspaceId,
-        content,
-        resolved.sessionId
-      )
-      setSnapshot(next)
-      setDraft(next.content)
-      toast.success(successToast)
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t(
-              'components.native-chat.workspaceMemory.saveFailed',
-              'Failed to save workspace memory.'
-            )
-      )
-    } finally {
-      setSaving(false)
-    }
+    await runWorkspaceMemoryWrite({
+      hostId: resolved.hostId,
+      workspaceId: request.workspaceId,
+      sessionId: resolved.sessionId,
+      content,
+      successToast,
+      saveFailedMessage: t(
+        'components.native-chat.workspaceMemory.saveFailed',
+        'Failed to save workspace memory.'
+      ),
+      setSaving,
+      setSnapshot,
+      setDraft
+    })
   }
 
   const handleSave = (): Promise<void> =>

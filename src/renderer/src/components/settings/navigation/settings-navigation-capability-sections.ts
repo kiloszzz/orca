@@ -28,6 +28,7 @@ import {
   Smartphone,
   UserCog
 } from 'lucide-react'
+import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildCapabilitySettingsSections(
@@ -100,7 +101,7 @@ export function buildCapabilitySettingsSections(
       group: 'capabilities'
     },
     // Expose only with connected Linear; its skill needs linked provider capability.
-    ...(isLinearConnected
+    ...(isCustomEnabledTaskProvider('linear') && isLinearConnected
       ? [
           {
             id: 'linear',

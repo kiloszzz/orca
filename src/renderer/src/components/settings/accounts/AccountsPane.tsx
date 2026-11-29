@@ -65,6 +65,7 @@ import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencod
 import { MiniMaxAccountsSection } from './usage/MiniMaxAccountsSection'
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
+import { isCustomEnabledRateLimitProvider } from '../../../../../shared/custom-build/custom-feature-profile'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 
 export function AccountsPane({
@@ -356,8 +357,9 @@ export function AccountsPane({
   }
   // A desktop reads Grok/Cursor from its own files; the web client gets its server's meter.
   const readsOwnerGrokCursor = !isRemoteAccountScope || isWebClientLocation()
+  const show = isCustomEnabledRateLimitProvider
   const visibleSections = [
-    !searchQuery || /opencode|devin|account/i.test(searchQuery) ? (
+    show('opencode-go') && (!searchQuery || /opencode|devin|account/i.test(searchQuery)) ? (
       <div key={accountOwnerKey} className="space-y-8">
         <ManagedDataAccountsSection provider="opencode" target={accountOwner} />
         <ManagedDataAccountsSection provider="devin" target={accountOwner} />
@@ -369,8 +371,9 @@ export function AccountsPane({
     matchesSettingsSearch(searchQuery, getAccountsLocationSearchEntries())
       ? renderAccountsLocationSection(model, t)
       : null,
-    claudeSectionShown ? renderClaudeAccountsSection(model, t, intlLocale) : null,
-    codexSectionShown ? renderCodexAccountsSection(model, t, intlLocale) : null,
+    show('claude') && claudeSectionShown ? renderClaudeAccountsSection(model, t, intlLocale) : null,
+    show('codex') && codexSectionShown ? renderCodexAccountsSection(model, t, intlLocale) : null,
+    show('antigravity') &&
     matchesSettingsSearch(searchQuery, getAccountsAntigravitySearchEntries()) ? (
       <AntigravityAccountsSection
         key={`antigravity:${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
@@ -380,10 +383,10 @@ export function AccountsPane({
         ownerPlatform={accountOwnerPlatform}
       />
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsOpencodeSearchEntries())
+    show('opencode-go') && matchesSettingsSearch(searchQuery, getAccountsOpencodeSearchEntries())
       ? renderOpenCodeAccountsSection(model, t)
       : null,
-    matchesSettingsSearch(searchQuery, getAccountsMiniMaxSearchEntries()) ? (
+    show('minimax') && matchesSettingsSearch(searchQuery, getAccountsMiniMaxSearchEntries()) ? (
       <MiniMaxAccountsSection
         key={`minimax:${accountOwnerKey}`}
         host={usageCredentialHost}
@@ -392,13 +395,17 @@ export function AccountsPane({
         recordFeatureInteraction={recordFeatureInteraction}
       />
     ) : null,
-    readsOwnerGrokCursor && matchesSettingsSearch(searchQuery, getAccountsGrokSearchEntries()) ? (
+    show('grok') &&
+    readsOwnerGrokCursor &&
+    matchesSettingsSearch(searchQuery, getAccountsGrokSearchEntries()) ? (
       <GrokAccountsSection key="grok" />
     ) : null,
-    readsOwnerGrokCursor && matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
+    show('cursor') &&
+    readsOwnerGrokCursor &&
+    matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
       <CursorAccountsSection key="cursor" />
     ) : null,
-    matchesSettingsSearch(searchQuery, getAccountsZcodePlanSearchEntries()) ? (
+    show('zcode') && matchesSettingsSearch(searchQuery, getAccountsZcodePlanSearchEntries()) ? (
       <ZcodePlanAccountsSection
         key={`zcode:${accountOwnerKey}`}
         host={usageCredentialHost}

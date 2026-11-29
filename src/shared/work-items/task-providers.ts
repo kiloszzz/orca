@@ -1,6 +1,12 @@
+import {
+  CUSTOM_ENABLED_TASK_PROVIDERS,
+  isCustomEnabledTaskProvider
+} from '../custom-build/custom-feature-profile'
+
 export type TaskProvider = 'github' | 'gitlab' | 'linear' | 'jira'
 
 export const TASK_PROVIDERS: readonly TaskProvider[] = ['github', 'gitlab', 'linear', 'jira']
+export const ENABLED_TASK_PROVIDERS: readonly TaskProvider[] = CUSTOM_ENABLED_TASK_PROVIDERS
 
 const TASK_PROVIDER_SET = new Set<TaskProvider>(TASK_PROVIDERS)
 
@@ -13,9 +19,10 @@ export function normalizeTaskProviderSettings(value: {
   defaultTaskSource: unknown
 }): { visibleTaskProviders: TaskProvider[]; defaultTaskSource: TaskProvider } {
   const visibleTaskProviders = normalizeVisibleTaskProviders(value.visibleTaskProviders)
-  const defaultTaskSource = isTaskProvider(value.defaultTaskSource)
-    ? value.defaultTaskSource
-    : resolveVisibleTaskProvider('github', visibleTaskProviders)
+  const defaultTaskSource =
+    isTaskProvider(value.defaultTaskSource) && isCustomEnabledTaskProvider(value.defaultTaskSource)
+      ? value.defaultTaskSource
+      : resolveVisibleTaskProvider('github', visibleTaskProviders)
 
   if (visibleTaskProviders.includes(defaultTaskSource)) {
     return { visibleTaskProviders, defaultTaskSource }
@@ -24,7 +31,7 @@ export function normalizeTaskProviderSettings(value: {
   // Repair older/drifted profiles whose saved default disappeared from the visible list.
   return {
     defaultTaskSource,
-    visibleTaskProviders: TASK_PROVIDERS.filter(
+    visibleTaskProviders: ENABLED_TASK_PROVIDERS.filter(
       (provider) => provider === defaultTaskSource || visibleTaskProviders.includes(provider)
     )
   }
@@ -32,12 +39,15 @@ export function normalizeTaskProviderSettings(value: {
 
 export function normalizeVisibleTaskProviders(value: unknown): TaskProvider[] {
   if (!Array.isArray(value)) {
-    return [...TASK_PROVIDERS]
+    return [...ENABLED_TASK_PROVIDERS]
   }
 
   const normalized: TaskProvider[] = []
   for (const provider of value) {
-    if (!TASK_PROVIDER_SET.has(provider as TaskProvider)) {
+    if (
+      !TASK_PROVIDER_SET.has(provider as TaskProvider) ||
+      !isCustomEnabledTaskProvider(provider as TaskProvider)
+    ) {
       continue
     }
     if (!normalized.includes(provider as TaskProvider)) {
@@ -46,7 +56,7 @@ export function normalizeVisibleTaskProviders(value: unknown): TaskProvider[] {
   }
 
   // Keep a selectable source after hydration or manual settings edits.
-  return normalized.length > 0 ? normalized : [...TASK_PROVIDERS]
+  return normalized.length > 0 ? normalized : [...ENABLED_TASK_PROVIDERS]
 }
 
 export type TaskProviderAvailability = {
@@ -90,6 +100,9 @@ function isTaskProviderAvailable(
   provider: TaskProvider,
   availability: TaskProviderAvailability
 ): boolean {
+  if (!isCustomEnabledTaskProvider(provider)) {
+    return false
+  }
   if (provider === 'github') {
     return true
   }

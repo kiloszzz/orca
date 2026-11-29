@@ -4,7 +4,7 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 
 import {
   type TaskProvider,
-  TASK_PROVIDERS,
+  ENABLED_TASK_PROVIDERS,
   normalizeVisibleTaskProviders,
   resolveVisibleTaskProvider
 } from '../../../../../shared/work-items/task-providers'
@@ -106,11 +106,11 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
   useIntegrationProviderStatusRefresh()
 
   // Warn only about started-then-stalled setup; untouched providers are the default.
-  const stalledVisible = getStalledVisibleTaskProviders(TASK_PROVIDERS, readinessByProvider)
+  const stalledVisible = getStalledVisibleTaskProviders(ENABLED_TASK_PROVIDERS, readinessByProvider)
   // Claim sticky expansion through render state before passive effects; rechecks must preserve open install terminals without impure ref writes.
   const [previousAutoExpanded, setPreviousAutoExpanded] = useState<TaskProvider | null>(null)
   const autoExpandedProvider = resolveStickyAutoExpandedTaskProvider({
-    providers: TASK_PROVIDERS,
+    providers: ENABLED_TASK_PROVIDERS,
     readinessByProvider,
     previousAutoExpanded
   })
@@ -126,7 +126,9 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
 
     const nextProviders = isVisible
       ? visibleProviders.filter((entry) => entry !== provider)
-      : TASK_PROVIDERS.filter((entry) => entry === provider || visibleProviders.includes(entry))
+      : ENABLED_TASK_PROVIDERS.filter(
+          (entry) => entry === provider || visibleProviders.includes(entry)
+        )
 
     updateSettings({
       visibleTaskProviders: nextProviders,
@@ -182,7 +184,7 @@ export function TasksPane({ settings, updateSettings }: TasksPaneProps): React.J
         keywords={getTasksPaneSearchKeywords()}
         className="divide-y divide-border"
       >
-        {TASK_PROVIDERS.map((provider) => {
+        {ENABLED_TASK_PROVIDERS.map((provider) => {
           const meta = PROVIDER_META[provider]
           const readiness = readinessByProvider[provider]
           const Icon = meta.Icon

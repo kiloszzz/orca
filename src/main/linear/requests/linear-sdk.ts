@@ -1,5 +1,5 @@
 import type { LinearClient, LinearClientOptions, LinearError } from '@linear/sdk'
-import { createRequire } from 'node:module'
+import { CUSTOM_ENABLE_LINEAR_SDK } from '../../../shared/custom-build/custom-feature-profile'
 import { recoverLinearQuery } from './linear-request-recovery'
 
 // Keep a structural loader type without import-type expressions or eager SDK initialization.
@@ -10,14 +10,11 @@ export type LinearSdkModule = {
   LinearError: new (...args: never[]) => LinearError
 }
 
-// Lazy synchronous loading keeps SDK parsing off startup; a separate module lets tests mock createRequire access.
-const requireFromMain = createRequire(__filename)
-let cached: LinearSdkModule | null = null
-
 export function loadLinearSdk(): LinearSdkModule {
-  // SAFETY: the pinned SDK exports the constructors described by its own declarations.
-  cached ??= requireFromMain('@linear/sdk') as LinearSdkModule
-  return cached
+  if (!CUSTOM_ENABLE_LINEAR_SDK) {
+    throw new Error('Linear integration is disabled in this custom build.')
+  }
+  throw new Error('Linear SDK loader is not bundled in this custom build.')
 }
 
 // reauthorize: a login whose token Linear refused gets one new Authorization value, or null.

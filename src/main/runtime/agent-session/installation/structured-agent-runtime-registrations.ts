@@ -2,32 +2,19 @@ import { AcpAtRestCommandCatalog } from '../../../acp/discovery/acp-at-rest-comm
 import { resolveNativeChatVisualsSkillLocation } from '../../../native-chat/conversation-files/native-chat-visuals-skill-location'
 import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cli-installation-error'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
-import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
-import { claudeNamingInvocation } from '../../../claude/conversation-naming/claude-naming-invocation'
-import { createClaudeCommandCatalogProbe } from '../../../claude/command-catalog/claude-command-catalog-probe'
 import { CodexStructuredSessionAdapter } from '../../../codex/structured/session-lifecycle/codex-structured-session-adapter'
 import { createCodexAtRestSkillCatalog } from '../../../codex/structured/catalog/codex-at-rest-skills-probe'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
-import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
 import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog/agent-model-catalog-store'
-import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
-import { createStructuredClaudeRuntimeAdapter } from './structured-claude-runtime-adapter'
-import { nameChatFromClaudeRename } from '../naming/claude-user-rename'
-import { claudeAtRestDiscovery, codexAtRestSkillRoots } from './structured-agent-at-rest-discovery'
+import { codexAtRestSkillRoots } from './structured-agent-at-rest-discovery'
 import { acpListingNeedsChatFolder } from '../../../acp/discovery/acp-model-discovery-policy'
 import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
 import { acpStructuredAgentDefinition } from '../../../acp/session/acp-structured-agent-definitions'
 import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
 import { createAcpAgentConnection } from '../../../acp/process/acp-agent-connection'
-import { createOpenCodeAcpConnection } from '../../../opencode/acp/opencode-acp-connection'
 import { acpStructuredLaunchPart } from '../../../acp/launch/acp-structured-launch-resolution'
 import { AcpStructuredSessionAdapter } from '../../../acp/session/acp-structured-session-adapter'
-import { PI_RPC_RUNTIME_REGISTRATION } from '../../../pi/rpc-runtime-registration'
-import {
-  claudeLaunchEnvOverlay,
-  claudeListingDeps
-} from '../model-catalog/structured-agent-model-catalog-discovery'
 import {
   composeStructuredLaunch,
   composeStructuredLaunchRead,
@@ -116,55 +103,6 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
   })
 }
 
-function createClaudeAdapter(
-  context: StructuredAgentAdapterContext
-): StructuredAgentRuntimeAdapter {
-  const { deps, store, followUps, host } = context
-  const overlay = claudeLaunchEnvOverlay(deps).resolveEnv
-  const resolveAccountHome = deps.resolveAgentAccountHome
-  return createStructuredClaudeRuntimeAdapter({
-    store,
-    namingInputs: claudeNamingInvocation(
-      structuredAgentLaunchSources(context),
-      () => deps.resolveLaunchArgs('claude'),
-      deps.resolveClaudeCommand
-    ),
-    resolveWorkspacePath: deps.resolveWorkspacePath,
-    ...(resolveAccountHome ? { resolveAccountHome: () => resolveAccountHome('claude') } : {}),
-    resolveLaunch: composeStructuredLaunch(
-      CLAUDE_STRUCTURED_AGENT,
-      structuredAgentLaunchSources(context),
-      claudeStructuredLaunchPart({
-        resolveLaunchArgs: () => deps.resolveLaunchArgs('claude'),
-        ...(deps.resolveClaudeCommand ? { resolveCommand: deps.resolveClaudeCommand } : {}),
-        resolveAuthPolicy: deps.resolveClaudeAuthPolicy,
-        attachmentDirectory: agentSessionAttachmentStoreRoot(deps.stateDirectory),
-        ...(deps.claudeCliFlags ? { cliFlags: deps.claudeCliFlags } : {}),
-        ...(deps.nativeChatPromptSuggestions
-          ? { promptSuggestions: deps.nativeChatPromptSuggestions }
-          : {})
-      })
-    ),
-    ...(deps.resolveClaudeCommand ? { resolveClaudeCommand: deps.resolveClaudeCommand } : {}),
-    ...(deps.claudeCliFlags ? { claudeCliFlags: deps.claudeCliFlags } : {}),
-    ...(overlay ? { resolveClaudeLaunchEnv: overlay } : {}),
-    resolveClaudeInheritedEnv: context.environment.resolveBaseEnvironment,
-    atRestCommandProbe: createClaudeCommandCatalogProbe(claudeListingDeps(context)),
-    atRestDiscovery: claudeAtRestDiscovery(deps),
-    onLifecycleEvent: context.deliverLifecycle,
-    logger: deps.logger,
-    onChildWorkEvidence: (sessionId, evidence, producer) =>
-      host()?.publishChildWorkEvidence(sessionId, evidence, producer),
-    onDispatchSettledLate: followUps.onDispatchSettledLate,
-    onUserRenamed: nameChatFromClaudeRename({
-      naming: deps.conversationNaming,
-      logger: deps.logger
-    }),
-    ...(deps.openClaudeConnection ? { openClaudeConnection: deps.openClaudeConnection } : {}),
-    ...(deps.readProcessStartTime ? { readProcessStartTime: deps.readProcessStartTime } : {})
-  })
-}
-
 function createAcpAdapter(
   spec: AcpLaunchSpec
 ): StructuredAgentRuntimeRegistration['createAdapter'] {
@@ -212,11 +150,7 @@ function createAcpAdapter(
       readLaunch: composeStructuredLaunchRead(definition, sources, part),
       dataDirectory: deps.stateDirectory,
       resolveLaunchArgs: () => deps.resolveLaunchArgs(spec.agent),
-      connect:
-        deps.openAcpConnection ??
-        (spec.agent === 'opencode' || spec.agent === 'opencode2'
-          ? createOpenCodeAcpConnection
-          : createAcpAgentConnection),
+      connect: deps.openAcpConnection ?? createAcpAgentConnection,
       onChildWorkEvidence: (sessionId, evidence, producer) =>
         context.host()?.publishChildWorkEvidence(sessionId, evidence, producer),
       ...(deps.readProcessStartTime ? { readProcessStartTime: deps.readProcessStartTime } : {}),
@@ -232,12 +166,8 @@ function registrationWithAdapter(
 ): StructuredAgentRuntimeRegistration {
   // Keep overrides visible through both the metadata and full-registration views.
   switch (entry.kind) {
-    case 'pi':
-      return PI_RPC_RUNTIME_REGISTRATION
     case 'codex':
       return Object.assign(entry.metadata, { createAdapter: createCodexAdapter })
-    case 'claude':
-      return Object.assign(entry.metadata, { createAdapter: createClaudeAdapter })
     case 'acp':
       return Object.assign(entry.metadata, { createAdapter: createAcpAdapter(entry.spec) })
   }

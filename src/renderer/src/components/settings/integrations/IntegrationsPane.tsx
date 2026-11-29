@@ -13,6 +13,10 @@ import { IntegrationCardPresentationProvider } from '../../integrations/presenta
 import { useIntegrationProviderStatusRefresh } from '../../../runtime/hosts/observations/use-integration-provider-status-refresh'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { INTEGRATION_SETTING_TARGET_IDS } from './integrations-search'
+import {
+  isCustomEnabledReviewProvider,
+  isCustomEnabledTaskProvider
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import { useTranslate } from '@/i18n/use-translate'
 
 // Flat presentation turns each provider into one row: -mx-4 cancels its inset, and inner rules are dropped so only rows divide.
@@ -45,37 +49,53 @@ export function IntegrationsPane(): React.JSX.Element {
             'Connect the source hosts Orca can use for pull requests, merge requests, checks, and review status.'
           )}
         >
-          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.github}>
-            <GitHubIntegrationCard />
-          </ProviderRow>
-          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitlab}>
-            <GitLabIntegrationCard />
-          </ProviderRow>
-          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.bitbucket}>
-            <BitbucketIntegrationCard />
-          </ProviderRow>
-          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.azuredevops}>
-            <AzureDevOpsIntegrationCard />
-          </ProviderRow>
-          <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitea}>
-            <GiteaIntegrationCard />
-          </ProviderRow>
+          {isCustomEnabledReviewProvider('github') ? (
+            <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.github}>
+              <GitHubIntegrationCard />
+            </ProviderRow>
+          ) : null}
+          {isCustomEnabledReviewProvider('gitlab') ? (
+            <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitlab}>
+              <GitLabIntegrationCard />
+            </ProviderRow>
+          ) : null}
+          {isCustomEnabledReviewProvider('bitbucket') ? (
+            <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.bitbucket}>
+              <BitbucketIntegrationCard />
+            </ProviderRow>
+          ) : null}
+          {isCustomEnabledReviewProvider('azuredevops') ? (
+            <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.azuredevops}>
+              <AzureDevOpsIntegrationCard />
+            </ProviderRow>
+          ) : null}
+          {isCustomEnabledReviewProvider('gitea') ? (
+            <ProviderRow id={INTEGRATION_SETTING_TARGET_IDS.gitea}>
+              <GiteaIntegrationCard />
+            </ProviderRow>
+          ) : null}
         </SettingsGroup>
 
-        <SettingsGroup
-          title={t('auto.components.settings.IntegrationsPane.70e885705b', 'Task providers')}
-          description={t(
-            'auto.components.settings.IntegrationsPane.3ba07f933b',
-            'Connect issue trackers Orca can use to browse tasks and start workspaces with linked context.'
-          )}
-        >
-          <ProviderRow>
-            <LinearIntegrationCard />
-          </ProviderRow>
-          <ProviderRow>
-            <JiraIntegrationCard />
-          </ProviderRow>
-        </SettingsGroup>
+        {isCustomEnabledTaskProvider('linear') || isCustomEnabledTaskProvider('jira') ? (
+          <SettingsGroup
+            title={t('auto.components.settings.IntegrationsPane.70e885705b', 'Task providers')}
+            description={t(
+              'auto.components.settings.IntegrationsPane.3ba07f933b',
+              'Connect issue trackers Orca can use to browse tasks and start workspaces with linked context.'
+            )}
+          >
+            {isCustomEnabledTaskProvider('linear') ? (
+              <ProviderRow>
+                <LinearIntegrationCard />
+              </ProviderRow>
+            ) : null}
+            {isCustomEnabledTaskProvider('jira') ? (
+              <ProviderRow>
+                <JiraIntegrationCard />
+              </ProviderRow>
+            ) : null}
+          </SettingsGroup>
+        ) : null}
       </div>
     </IntegrationCardPresentationProvider>
   )

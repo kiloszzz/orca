@@ -19,6 +19,7 @@ import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
 import type { TuiAgentDetectionRuntime } from '../../shared/agent-launch/catalog/tui-agent-config-types'
 import { extractExecutableToken } from '../../shared/agent-launch/installation/managed-agent-command-token'
 import { isTuiAgent } from '../../shared/agent-launch/catalog/tui-agent-config'
+import { isCustomEnabledTuiAgent } from '../../shared/custom-build/custom-feature-profile'
 import { readInstalledManagedAgents } from './managed-agent-detection'
 
 export type InstalledAgentDetectionOptions = {
@@ -32,11 +33,10 @@ function activeDetectionCommands(
   options?: InstalledAgentDetectionOptions
 ): TuiAgentDetectionCommand[] {
   const disabled = new Set(normalizeDisabledTuiAgents(options?.disabledTuiAgents))
-  if (disabled.size === 0) {
-    return KNOWN_TUI_AGENT_DETECTION_COMMANDS
-  }
-  // A disabled agent is not a detection result even when another agent probes the same command.
-  return KNOWN_TUI_AGENT_DETECTION_COMMANDS.filter((command) => !disabled.has(command.id))
+  // Probe only agents enabled in this custom build (and not disabled in settings).
+  return KNOWN_TUI_AGENT_DETECTION_COMMANDS.filter(
+    (command) => isCustomEnabledTuiAgent(command.id) && !disabled.has(command.id)
+  )
 }
 
 /** Options carrying only configured overrides, so hosts without any keep the plain PATH probe. */

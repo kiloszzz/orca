@@ -21,6 +21,7 @@ import {
 } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { translate } from '@/i18n/i18n'
+import { isCustomEnabledBotConnector } from '../../../../../shared/custom-build/custom-feature-profile'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHostBots } from '@/lib/bot-catalog'
 import { useBotHostOrcaAccount } from '@/lib/bot-host-orca-account'
@@ -102,13 +103,19 @@ export function BotAccountGroup({ account }: { account: BotSettingsAccount }): R
             : computers
       }
     >
-      <SlackWorkspacesSettings
-        hostId={account.hostId}
-        botHostIds={account.hostIds}
-        account={account.email}
-      />
-      <LinearAccountSettings hostId={account.hostId} hostName={account.hostName} />
-      <GitHubAccountSettings hostId={account.hostId} hostName={account.hostName} />
+      {isCustomEnabledBotConnector('slack') ? (
+        <SlackWorkspacesSettings
+          hostId={account.hostId}
+          botHostIds={account.hostIds}
+          account={account.email}
+        />
+      ) : null}
+      {isCustomEnabledBotConnector('linear') ? (
+        <LinearAccountSettings hostId={account.hostId} hostName={account.hostName} />
+      ) : null}
+      {isCustomEnabledBotConnector('github') ? (
+        <GitHubAccountSettings hostId={account.hostId} hostName={account.hostName} />
+      ) : null}
     </SettingsGroup>
   )
 }
@@ -161,21 +168,23 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
         <BotHostSignInNotice hostId={computer.hostId} host={computer.name} />
       )}
       <ul className="divide-y divide-border rounded-md border border-border">
-        {ACCOUNT_CONNECTORS.map((connector) => (
-          <li
-            key={connector.id}
-            aria-disabled={!available(connector)}
-            className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
-          >
-            <connector.Icon className="size-4 shrink-0" />
-            <span className="min-w-0 flex-1">{connector.label}</span>
-            <span className="text-xs text-muted-foreground">
-              {available(connector)
-                ? connectorSummary(connector.id, bots, googleConnected)
-                : t('settings.bots.comingSoon', 'Coming soon')}
-            </span>
-          </li>
-        ))}
+        {ACCOUNT_CONNECTORS.filter((connector) => isCustomEnabledBotConnector(connector.id)).map(
+          (connector) => (
+            <li
+              key={connector.id}
+              aria-disabled={!available(connector)}
+              className="flex items-center gap-3 px-3 py-2.5 text-sm aria-disabled:text-muted-foreground"
+            >
+              <connector.Icon className="size-4 shrink-0" />
+              <span className="min-w-0 flex-1">{connector.label}</span>
+              <span className="text-xs text-muted-foreground">
+                {available(connector)
+                  ? connectorSummary(connector.id, bots, googleConnected)
+                  : t('settings.bots.comingSoon', 'Coming soon')}
+              </span>
+            </li>
+          )
+        )}
       </ul>
     </section>
   )

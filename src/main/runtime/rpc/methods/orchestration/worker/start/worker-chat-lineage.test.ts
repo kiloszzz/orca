@@ -17,8 +17,8 @@ const TERMINAL_SETTINGS = { agentDefaultSurface: 'terminal' as const, nativeChat
 describe('a chat-lineage worker start', () => {
   it('never picks a terminal for an agent whose chat can run here, whatever the settings say', () => {
     const agents = STRUCTURED_AGENT_RUNTIME_METADATA.map(({ definition }) => definition.agent)
-    expect(agents.length).toBeGreaterThan(20)
-    for (const agent of agents.filter((name) => name !== 'hermes')) {
+    expect(agents).toEqual(['codex', 'antigravity', 'dsh-acp'])
+    for (const agent of agents) {
       const settings = { ...TERMINAL_SETTINGS, nativeChatProviders: { [agent]: false } }
       expect(decideWorkerStartMode({ params: { agent }, settings, chatLineage: true }).mode).toBe(
         'structured'
@@ -30,7 +30,7 @@ describe('a chat-lineage worker start', () => {
   it('falls back to a terminal with its reason instead of refusing where no chat can run', () => {
     const lead = "Workers started from a persistent agent's home"
     const reused = decideWorkerStartMode({
-      params: { agent: 'claude', terminal: 'term_x' },
+      params: { agent: 'codex', terminal: 'term_x' },
       settings: TERMINAL_SETTINGS,
       chatLineage: true
     })
@@ -41,7 +41,7 @@ describe('a chat-lineage worker start', () => {
       settings: TERMINAL_SETTINGS,
       chatLineage: true
     })
-    expect(hermes).toMatchObject({ mode: 'terminal', reason: 'chat_cannot_run_orca_commands' })
+    expect(hermes).toMatchObject({ mode: 'terminal', reason: 'agent_without_structured_session' })
     const chosen = decideWorkerStartMode({
       params: { agent: 'codex' },
       settings: TERMINAL_SETTINGS,

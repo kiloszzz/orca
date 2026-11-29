@@ -1121,7 +1121,7 @@
 2 src/main/runtime/agent-session/environment/structured-session-child-env.ts
 2 src/main/runtime/agent-session/installation/runtime-structured-agent-host.ts
 3 src/main/runtime/agent-session/installation/structured-agent-runtime-metadata.ts
-3 src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts # claudeStructuredLaunchPart now names claudeOwnServerNames (one config lookup per launch with host servers)
+1 src/main/runtime/agent-session/installation/structured-agent-runtime-registrations.ts # pruned to codex/antigravity/dsh-acp
 1 src/main/runtime/agent-session/installation/structured-agent-session-host-assembly.ts
 1 src/main/runtime/agent-session/installation/structured-agent-session-runtime-teardown.ts
 2 src/main/runtime/agent-session/installation/structured-agent-session-runtime.ts
@@ -1458,6 +1458,7 @@
 5 src/main/workspace-hooks/hooks.ts
 5 src/main/workspace-hooks/issue-command-file.ts
 5 src/main/workspace-hooks/worktree-runner-script.ts
+1 src/main/workspace-memory/workspace-memory-distiller.ts # per background distillation: shares prepareLocalCommitMessageAgentEnv; sync shell rc read only runs for opencode/pi/omp/grok
 8 src/main/workspaces/catalog/folder-repo-git-conversion.ts
 1 src/main/workspaces/catalog/folder-upgrade-worktree-path.ts
 2 src/main/workspaces/catalog/provisioned-root-ssh-adoption.ts

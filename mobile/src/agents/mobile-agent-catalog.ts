@@ -1,3 +1,4 @@
+import { isCustomEnabledTuiAgent } from '../../../src/shared/custom-build/custom-feature-profile'
 import type { TuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent'
 import { TUI_AGENT_AUTO_PICK_ORDER as MOBILE_TUI_AGENT_AUTO_PICK_ORDER } from '../../../src/shared/agent-launch/catalog/tui-agent-selection'
 import { MOBILE_TUI_AGENT_FAVICON_DOMAINS } from './mobile-tui-agents'
@@ -9,12 +10,11 @@ export type MobileAgentCatalogEntry = {
   faviconDomain?: string
 }
 
-export const MOBILE_AGENT_CATALOG: MobileAgentCatalogEntry[] = MOBILE_TUI_AGENT_AUTO_PICK_ORDER.map(
-  (id) => ({
+export const MOBILE_AGENT_CATALOG: MobileAgentCatalogEntry[] =
+  MOBILE_TUI_AGENT_AUTO_PICK_ORDER.filter(isCustomEnabledTuiAgent).map((id) => ({
     id,
     label: MOBILE_TUI_AGENT_LABELS[id],
     ...(MOBILE_TUI_AGENT_FAVICON_DOMAINS[id]
       ? { faviconDomain: MOBILE_TUI_AGENT_FAVICON_DOMAINS[id] }
       : {})
-  })
-)
+  }))

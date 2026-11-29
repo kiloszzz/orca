@@ -17,6 +17,7 @@ import { useRepoMap } from '@/store/repos/use-repository-catalog'
 import { useTranslate } from '@/i18n/use-translate'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
 import { getTaskPresetQuery } from '../../../../../shared/work-items/task-preset-query'
+import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
 import {
   normalizeVisibleTaskProviders,
   restoreAvailableDefaultTaskProvider,
@@ -112,7 +113,7 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
     if (!preflightStatusChecked || !preflightStatusCurrent) {
       void refreshPreflightStatus()
     }
-    if (!linearStatusChecked) {
+    if (isCustomEnabledTaskProvider('linear') && !linearStatusChecked) {
       void checkLinearConnection()
     }
   }, [

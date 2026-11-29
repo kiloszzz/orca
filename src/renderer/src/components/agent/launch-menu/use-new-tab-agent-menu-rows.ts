@@ -18,6 +18,7 @@ import { readRuntimeStatusesForView } from '@/store/slices/runtime-status/views/
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { STRUCTURED_AGENT_SESSION_AVAILABILITY_RUNTIME_CAPABILITY as AVAILABILITY } from '../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import * as ExecutionHost from '../../../../../shared/execution-host/execution-host'
+import { isCustomEnabledTuiAgent } from '../../../../../shared/custom-build/custom-feature-profile'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
 import { useAgentPickerRefusedWake } from './use-agent-picker-refused-wake'
 import { workspaceKindForWorktreeId } from '../../../../../shared/agent-launch/contracts/workspace-launch-kind'
@@ -114,7 +115,7 @@ export function useAgentMenuObservation(
     [worktreeId, repoId, repoHostId]
   )
   const terminalPending = useAppStateValueWithHostStatuses(terminalPendingSelector)
-  const input = buildRouteInputForStatuses(state, hostStatuses, { agent: 'claude', workspace })
+  const input = buildRouteInputForStatuses(state, hostStatuses, { agent: 'codex', workspace })
   const hostPreferences = useHostAgentMenuSettings(
     unresolvedTarget ? null : facts,
     desktopSettings,
@@ -167,15 +168,14 @@ export function useAgentMenuObservation(
     readHostStructuredAgents(facts.executionHostId, hostStatuses)?.map(({ agent }) => agent)
   const chatAgents = [
     ...new Set([
-      'claude',
       'codex',
       ...(localCatalog ?? []),
       ...(hostCatalog ?? []),
-      ...Object.keys(settings?.nativeChatProviders ?? {})
-        .filter(isTuiAgent)
-        .filter((agent) => nativeChatPreferenceFor(settings, agent))
+      ...Object.keys(settings?.nativeChatProviders ?? {}).filter(
+        (agent): agent is TuiAgent => isTuiAgent(agent) && nativeChatPreferenceFor(settings, agent)
+      )
     ])
-  ].filter(isTuiAgent)
+  ].filter((agent): agent is TuiAgent => isTuiAgent(agent) && isCustomEnabledTuiAgent(agent))
   const inventoryFailed =
     detection.detectedIds === null && (detection.detectionFailed || detection.needsServerUpdate)
   const localAcquiring = ['unlearned', 'pending'].includes(localCapabilities.state)
@@ -233,7 +233,7 @@ export function useAgentMenuObservation(
   const executionHostId = unresolvedTarget
     ? undefined
     : ExecutionHost.parseExecutionHostId(facts.executionHostId)?.id
-  const { detectedIds } = detection
+  const detectedIds = detection.detectedIds?.filter(isCustomEnabledTuiAgent) ?? null
   const rows = buildNewTabAgentMenuRows({
     settings,
     detectedOnHost: detectedIds,

@@ -10,21 +10,12 @@ import {
   selectAcpHostAccountHomeForCatalog
 } from '../../../acp/launch/acp-launch-command'
 import { CODEX_STRUCTURED_AGENT } from '../../../codex/structured/launch/codex-structured-agent-definition'
-import { CLAUDE_STRUCTURED_AGENT } from '../../../claude/structured/claude-structured-agent-definition'
-import { CLAUDE_CLI_CONVERSATIONS } from '../../../claude/claude-cli-conversations'
 import { CODEX_CLI_CONVERSATIONS } from '../../../codex/history/journal-views/codex-cli-conversations'
 import { isNativeLocalLocation as supportsCodexStructuredLocation } from '../../../../shared/execution-host/execution-host'
-import { supportsClaudeStructuredLocation } from '../../../claude/structured/launch/claude-structured-location-support'
 import { supportsAcpStructuredLocation } from '../../../acp/session/acp-structured-location-support'
-import { PI_RPC_RUNTIME_METADATA } from '../../../pi/rpc-runtime-metadata'
-import { getClaudeProfileRouter } from '../../../claude-accounts/profiles/routing/claude-profile-installed-router'
-import {
-  resolveStructuredClaudeAccountHomePath,
-  resolveStructuredCodexAccountHomePath
-} from '../environment/structured-agent-account-home'
+import { resolveStructuredCodexAccountHomePath } from '../environment/structured-agent-account-home'
 import {
   acpModelCatalogDiscovery,
-  claudeModelCatalogDiscovery,
   codexModelCatalogDiscovery
 } from '../model-catalog/structured-agent-model-catalog-discovery'
 import { resolveStructuredAgentCommand } from '../../../native-chat/agent-launch/structured-agent-command-resolution'
@@ -41,7 +32,7 @@ import type {
 } from './structured-agent-runtime-registration-types'
 
 export type StructuredAgentRuntimeCatalogEntry =
-  | { kind: 'pi' | 'codex' | 'claude'; metadata: StructuredAgentRuntimeMetadata }
+  | { kind: 'codex'; metadata: StructuredAgentRuntimeMetadata }
   | { kind: 'acp'; metadata: StructuredAgentRuntimeMetadata; spec: AcpLaunchSpec }
 
 // Why the host's data folder: a start runs Orca's installed release before PATH.
@@ -66,7 +57,7 @@ function acpChatProgram(spec: AcpLaunchSpec): StructuredAgentChatProgram {
   }
 }
 
-function cliChatProgram(agent: 'claude' | 'codex'): StructuredAgentChatProgram {
+function cliChatProgram(agent: 'codex'): StructuredAgentChatProgram {
   return {
     resolve: (env, commandSettings) => {
       const homePath = env.HOME ?? env.USERPROFILE
@@ -158,9 +149,8 @@ async function resolveCodexAccountHomePath(
   return codexHome
 }
 
-// One roster supplies both metadata readers and the host's synchronous adapter factories.
+// Custom build registers only Codex + enabled ACP specs so unused chat runtimes tree-shake out.
 export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCatalogEntry[] = [
-  { kind: 'pi', metadata: PI_RPC_RUNTIME_METADATA },
   {
     kind: 'codex',
     metadata: {
@@ -174,28 +164,6 @@ export const STRUCTURED_AGENT_RUNTIME_CATALOG: readonly StructuredAgentRuntimeCa
         agentSessionAccountHome(
           CODEX_STRUCTURED_AGENT,
           await resolveCodexAccountHomePath(request, services)
-        )
-    }
-  },
-  {
-    kind: 'claude',
-    metadata: {
-      definition: CLAUDE_STRUCTURED_AGENT,
-      chatProgram: cliChatProgram('claude'),
-      modelCatalog: claudeModelCatalogDiscovery,
-      ...CLAUDE_CLI_CONVERSATIONS,
-      supportsLocation: supportsClaudeStructuredLocation,
-      // Without a router a launch keeps the record's home (resolveClaudeStructuredLaunchHome).
-      launchFollowsSelection: () => getClaudeProfileRouter() !== undefined,
-      resolveAccountHome: async ({ launchEnv, location, purpose }, services) =>
-        agentSessionAccountHome(
-          CLAUDE_STRUCTURED_AGENT,
-          await resolveStructuredClaudeAccountHomePath({
-            launchEnv,
-            wslDistro: location?.wslDistro ?? null,
-            ...(purpose === 'launch' || purpose === 'identity' ? { purpose: 'identity' } : {}),
-            getClaudeConfigDirectory: services.getClaudeConfigDirectory
-          })
         )
     }
   },

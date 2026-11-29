@@ -22,26 +22,8 @@ describe('standing instructions on every start', () => {
       claude: false,
       codex: false,
       pi: true,
-      grok: false,
-      opencode: true,
-      opencode2: true,
-      omp: true,
       antigravity: true,
-      copilot: true,
-      kimi: false,
-      // cursor-agent reads its rules once per process and keeps none with the session (#48693).
-      cursor: true,
-      hermes: false,
-      kiro: false,
-      goose: true,
-      aug: true,
-      kilo: true,
-      'mimo-code': true,
-      droid: true,
-      'qwen-code': true,
-      cline: true,
-      devin: false,
-      codebuddy: true
+      'dsh-acp': false
     })
   })
 

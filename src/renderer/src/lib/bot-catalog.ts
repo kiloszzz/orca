@@ -1,5 +1,7 @@
 // Every listed host's bots, read from its runtime; the catalog-change bridge refreshes the host that changed.
 import { useContext, useMemo, useSyncExternalStore } from 'react'
+import { isBotsEnabled } from '../../../shared/bots-switch'
+import { CUSTOM_ENABLE_BOTS } from '../../../shared/custom-build/custom-feature-profile'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotMemoryHistoryView } from '../../../shared/bots/bot-memory-history'
 import type { BotListWait } from '../../../shared/bots/bot-list-waits'
@@ -85,8 +87,9 @@ const readNoBots = (): readonly Bot[] => NO_BOTS
 
 /** Every listed host's bots; `enabled: false` reads nothing, for shared surfaces that only need bots on a bot's page. */
 export function useBots(enabled = true): readonly Bot[] {
-  const read = enabled ? readBots : readNoBots
-  return useSyncExternalStore(enabled ? subscribe : subscribeToNothing, read, read)
+  const active = CUSTOM_ENABLE_BOTS && enabled
+  const read = active ? readBots : readNoBots
+  return useSyncExternalStore(active ? subscribe : subscribeToNothing, read, read)
 }
 
 /** The bots' and groups' homes: the store's, and each away server's kept homes. Other folder
@@ -199,7 +202,7 @@ export function readBotsEnabled(): boolean {
 
 function botsEnabled(state: AppState): boolean {
   return (
-    state.settings?.botsEnabled !== false &&
+    isBotsEnabled(state.settings) &&
     !isOrcaCloudTeamFeatureBlocked(state.orcaProfileAuthStatus, ORCA_CLOUD_TEAM_POLICY_FLAGS.bots)
   )
 }

@@ -138,11 +138,6 @@ const skillFreshnessResources = {
   from: 'resources/skills',
   to: 'skills'
 }
-// The bundled agent-browser binary finds its version-matched catalog via the nearest skills/ above it (Resources/).
-const agentBrowserSkillResources = [
-  { from: 'node_modules/agent-browser/skills/agent-browser', to: 'skills/agent-browser' },
-  { from: 'node_modules/agent-browser/skill-data', to: 'skill-data' }
-]
 // Native agents load plugins by path and cannot read inside app.asar.
 const nativeChatVisualsResource = {
   from: 'resources/native-chat-visuals',
@@ -184,7 +179,6 @@ const commonExtraResources = [
   bundledPluginResources,
   pluginAuthorTypingsResources,
   skillFreshnessResources,
-  ...agentBrowserSkillResources,
   nativeChatVisualsResource,
   emojiShortcodeDatasetResource
 ]
@@ -561,12 +555,6 @@ module.exports = {
     const agentBrowserDrivers = readdirSync(resourcesDir).filter((filename) =>
       filename.startsWith('agent-browser-')
     )
-    // Each driver now comes from its own optional package, which a host-only install skips.
-    if (agentBrowserDrivers.length === 0) {
-      throw new Error(
-        `No agent-browser driver in ${resourcesDir}; install with --cpu/--os for the target`
-      )
-    }
     for (const filename of agentBrowserDrivers) {
       // Upstream executable bits vary (notably darwin-x64); restore them so packaged execFile works.
       chmodSync(join(resourcesDir, filename), 0o755)
@@ -717,10 +705,6 @@ module.exports = {
       {
         from: 'resources/darwin/bin/orca',
         to: 'bin/orca'
-      },
-      {
-        from: 'node_modules/@agent-browser/cli-darwin-${arch}/bin/agent-browser',
-        to: 'agent-browser-darwin-${arch}'
       },
       {
         from: 'native/computer-use-macos/.build/release/Orca Computer Use.app',

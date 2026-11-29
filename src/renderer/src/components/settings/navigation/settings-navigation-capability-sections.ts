@@ -28,7 +28,13 @@ import {
   Smartphone,
   UserCog
 } from 'lucide-react'
-import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_ENABLED_REVIEW_PROVIDERS,
+  CUSTOM_ENABLED_TASK_PROVIDERS,
+  CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS,
+  CUSTOM_SHOW_SETUP_GUIDE,
+  isCustomEnabledTaskProvider
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildCapabilitySettingsSections(
@@ -75,18 +81,22 @@ export function buildCapabilitySettingsSections(
           }
         ]
       : []),
-    {
-      id: 'accounts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
-      description: t(
-        'settings.navigation.accounts.description',
-        'Optional account switching and usage setup for Claude, Codex, Antigravity, OpenCode Go, MiniMax, and Grok.'
-      ),
-      icon: UserCog,
-      searchEntries: getAccountsPaneSearchEntries(),
-      group: 'capabilities',
-      badge: t('auto.hooks.useSettingsNavigationMetadata.7c79d3b7bf', 'Optional')
-    },
+    ...(CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS
+      ? [
+          {
+            id: 'accounts',
+            title: t('auto.hooks.useSettingsNavigationMetadata.f70ac54d38', 'AI Provider Accounts'),
+            description: t(
+              'settings.navigation.accounts.description',
+              'Optional account switching and usage setup for Claude, Codex, Antigravity, OpenCode Go, MiniMax, and Grok.'
+            ),
+            icon: UserCog,
+            searchEntries: getAccountsPaneSearchEntries(),
+            group: 'capabilities' as const,
+            badge: t('auto.hooks.useSettingsNavigationMetadata.7c79d3b7bf', 'Optional')
+          }
+        ]
+      : []),
     {
       id: 'orchestration',
       title: t('auto.hooks.useSettingsNavigationMetadata.58a868e8e4', 'Orchestration'),
@@ -166,30 +176,37 @@ export function buildSetupSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'setup-guide',
-      title: t('auto.hooks.useSettingsNavigationMetadata.ded9e9032f', 'Onboarding checklist'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.5f32ac08f3',
-        'Finish the onboarding checklist for core Orca workflows.'
-      ),
-      icon: OrcaLogoSettingsIcon,
-      searchEntries: [
-        {
-          title: t('auto.hooks.useSettingsNavigationMetadata.ded9e9032f', 'Onboarding checklist'),
-          description: t(
-            'auto.hooks.useSettingsNavigationMetadata.17005c73d4',
-            'Open the onboarding checklist for setup and milestone steps.'
-          ),
-          keywords: [
-            t('auto.hooks.useSettingsNavigationMetadata.ea0b1bc7b8', 'setup guide'),
-            t('auto.hooks.useSettingsNavigationMetadata.0505d0df29', 'get started with Orca'),
-            t('auto.hooks.useSettingsNavigationMetadata.724c440e72', 'getting started')
-          ]
-        }
-      ],
-      group: 'setup'
-    },
+    ...(CUSTOM_SHOW_SETUP_GUIDE
+      ? [
+          {
+            id: 'setup-guide',
+            title: t('auto.hooks.useSettingsNavigationMetadata.ded9e9032f', 'Onboarding checklist'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.5f32ac08f3',
+              'Finish the onboarding checklist for core Orca workflows.'
+            ),
+            icon: OrcaLogoSettingsIcon,
+            searchEntries: [
+              {
+                title: t(
+                  'auto.hooks.useSettingsNavigationMetadata.ded9e9032f',
+                  'Onboarding checklist'
+                ),
+                description: t(
+                  'auto.hooks.useSettingsNavigationMetadata.17005c73d4',
+                  'Open the onboarding checklist for setup and milestone steps.'
+                ),
+                keywords: [
+                  t('auto.hooks.useSettingsNavigationMetadata.ea0b1bc7b8', 'setup guide'),
+                  t('auto.hooks.useSettingsNavigationMetadata.0505d0df29', 'get started with Orca'),
+                  t('auto.hooks.useSettingsNavigationMetadata.724c440e72', 'getting started')
+                ]
+              }
+            ],
+            group: 'setup' as const
+          }
+        ]
+      : []),
     {
       id: 'general',
       title: t('auto.hooks.useSettingsNavigationMetadata.13241992bd', 'General'),
@@ -216,17 +233,21 @@ export function buildSetupSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'integrations',
-      title: t('auto.hooks.useSettingsNavigationMetadata.2b043783ef', 'Integrations'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.33a5e1d597',
-        'Connect GitHub, GitLab, Linear, and source-hosting services.'
-      ),
-      icon: Blocks,
-      searchEntries: getIntegrationsPaneSearchEntries(),
-      group: 'setup'
-    },
+    ...(CUSTOM_ENABLED_REVIEW_PROVIDERS.length > 0 || CUSTOM_ENABLED_TASK_PROVIDERS.length > 0
+      ? [
+          {
+            id: 'integrations',
+            title: t('auto.hooks.useSettingsNavigationMetadata.2b043783ef', 'Integrations'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.33a5e1d597',
+              'Connect GitHub, GitLab, Linear, and source-hosting services.'
+            ),
+            icon: Blocks,
+            searchEntries: getIntegrationsPaneSearchEntries(),
+            group: 'setup' as const
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings
       ? [
           {

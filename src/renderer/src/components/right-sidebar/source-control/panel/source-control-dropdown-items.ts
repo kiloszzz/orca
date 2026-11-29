@@ -1,6 +1,7 @@
 // Primary and dropdown actions have independent priority ladders.
 
 import { translate } from '@/i18n/i18n'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../../shared/custom-build/custom-feature-profile'
 import type { Translate } from '@/i18n/use-translate'
 import {
   COMMIT_MESSAGE_REQUIRED_REASON,
@@ -277,8 +278,7 @@ export function resolveDropdownItems(
     sync,
     fastForward,
     publish,
-    createPR,
-    pushCreatePR
+    ...(CUSTOM_ENABLE_HOSTED_REVIEW ? [createPR, pushCreatePR] : [])
   ]
     .filter(isRunnable)
     .map(withoutReasonHint)

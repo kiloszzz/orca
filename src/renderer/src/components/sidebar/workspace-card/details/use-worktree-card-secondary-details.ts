@@ -1,4 +1,5 @@
 import React, { useCallback } from 'react'
+import { isBotsEnabled } from '../../../../../../shared/bots-switch'
 import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
 import { getWorkspaceAttachmentKey } from '../../../../../../shared/workspace-attachments/workspace-attachment-normalization'
 import { buildWorkspaceAttachmentEdits } from '../metadata/worktree-attachment-editing'
@@ -61,7 +62,7 @@ export function useWorktreeCardSecondaryDetails({
   const metaReview = showPR ? hoverReview : null
   const metaAutomationProvenance = showAutomation ? worktree.automationProvenance : null
   const metaCliProvenance = showCli ? worktree.cliProvenance : null
-  const metaBot = useWorktreeBot(worktree, showBot && settings?.botsEnabled !== false)
+  const metaBot = useWorktreeBot(worktree, showBot && isBotsEnabled(settings))
   const metaComment = showComment ? hoverComment : null
   const showInlineAgentList = cardDetails.inlineAgents
   const inlineAgentRows = useWorktreeAgentRows(

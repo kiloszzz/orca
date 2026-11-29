@@ -27,6 +27,7 @@ import {
   SlidersHorizontal,
   Wrench
 } from 'lucide-react'
+import { CUSTOM_ENABLE_PLUGINS } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildRemoteSettingsSections(
@@ -134,7 +135,7 @@ export function buildRemoteSettingsSections(
       searchEntries: getExperimentalPaneSearchEntries(),
       group: 'experimental'
     },
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && CUSTOM_ENABLE_PLUGINS
       ? [
           {
             id: 'plugins',

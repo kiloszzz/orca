@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react'
+import { CUSTOM_SHOW_COMMITTED_BRANCH_DIFF } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { useStickyFilterScroll } from './filter-results-scroll'
 import { useGitCommitActionsSupport } from '@/runtime/source-control/git/git-commit-actions-capability'
 import { shouldShowSourceControlCompareUnavailableCard } from './header-toolbar'
@@ -261,7 +262,8 @@ export function SourceControlPanelContent({
         </div>
       ) : null}
 
-      {scopeKind === 'all' &&
+      {CUSTOM_SHOW_COMMITTED_BRANCH_DIFF &&
+      scopeKind === 'all' &&
       shouldShowSourceControlCompareUnavailableCard(
         branchSummary,
         hasUncommittedEntries,
@@ -276,34 +278,40 @@ export function SourceControlPanelContent({
         />
       ) : null}
 
-      {scopeKind === 'all' && branchSummary?.status === 'ready' && hasFilteredBranchEntries && (
-        <SourceControlBranchSection
-          label={t('auto.components.right.sidebar.SourceControl.d7ae61269b', 'Committed on Branch')}
-          countTitle={branchSectionCountTitle(
-            t,
-            branchSummary,
-            filteredBranchEntries.length,
-            branchEntries.length
-          )}
-          sectionKey="branch"
-          onViewAll={() => openBranchAllDiffs(currentWorktreeId, worktreePath, branchSummary)}
-          activeOpenRowKeys={activeOpenRowKeys}
-          filteredBranchEntries={filteredBranchEntries}
-          collapsedSections={collapsedSections}
-          toggleSection={toggleSection}
-          sourceControlViewMode={sourceControlViewMode}
-          visibleBranchTreeRows={visibleBranchTreeRows}
-          fileListScrollElement={fileListScrollElement}
-          collapsedTreeDirs={collapsedTreeDirs}
-          toggleTreeDir={toggleTreeDir}
-          currentWorktreeId={currentWorktreeId}
-          worktreePath={worktreePath}
-          revealInExplorer={revealInExplorer}
-          activeConnectionId={activeConnectionId}
-          openEntry={openCommittedDiff}
-          diffCommentCountByPath={diffCommentCountByPath}
-        />
-      )}
+      {CUSTOM_SHOW_COMMITTED_BRANCH_DIFF &&
+        scopeKind === 'all' &&
+        branchSummary?.status === 'ready' &&
+        hasFilteredBranchEntries && (
+          <SourceControlBranchSection
+            label={t(
+              'auto.components.right.sidebar.SourceControl.d7ae61269b',
+              'Committed on Branch'
+            )}
+            countTitle={branchSectionCountTitle(
+              t,
+              branchSummary,
+              filteredBranchEntries.length,
+              branchEntries.length
+            )}
+            sectionKey="branch"
+            onViewAll={() => openBranchAllDiffs(currentWorktreeId, worktreePath, branchSummary)}
+            activeOpenRowKeys={activeOpenRowKeys}
+            filteredBranchEntries={filteredBranchEntries}
+            collapsedSections={collapsedSections}
+            toggleSection={toggleSection}
+            sourceControlViewMode={sourceControlViewMode}
+            visibleBranchTreeRows={visibleBranchTreeRows}
+            fileListScrollElement={fileListScrollElement}
+            collapsedTreeDirs={collapsedTreeDirs}
+            toggleTreeDir={toggleTreeDir}
+            currentWorktreeId={currentWorktreeId}
+            worktreePath={worktreePath}
+            revealInExplorer={revealInExplorer}
+            activeConnectionId={activeConnectionId}
+            openEntry={openCommittedDiff}
+            diffCommentCountByPath={diffCommentCountByPath}
+          />
+        )}
 
       {changeScope.kind === 'commit' ? (
         <SourceControlBranchSection

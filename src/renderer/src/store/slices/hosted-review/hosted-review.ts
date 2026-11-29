@@ -1,4 +1,5 @@
 import { createHostedReviewCreation } from './hosted-review-creation'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { StateCreator } from 'zustand'
 import type {
   CreateHostedReviewResult,
@@ -71,6 +72,16 @@ export const createHostedReviewSlice: StateCreator<AppState, [], [], HostedRevie
   hostedReviewCache: {},
 
   getHostedReviewCreationEligibility: async (args) => {
+    if (!CUSTOM_ENABLE_HOSTED_REVIEW) {
+      return {
+        provider: 'unsupported',
+        review: null,
+        canCreate: false,
+        blockedReason: 'unsupported_provider',
+        nextAction: null,
+        reviewLookupOutcome: 'unavailable'
+      }
+    }
     const repo = findHostedReviewRepoForFetch(get().repos, args.repoPath, args)
     const target = hostedReviewRepoOwnerTarget(repo)
     if (target.kind === 'environment') {
@@ -104,6 +115,9 @@ export const createHostedReviewSlice: StateCreator<AppState, [], [], HostedRevie
     branch,
     options
   ): Promise<HostedReviewInfo | null> => {
+    if (!CUSTOM_ENABLE_HOSTED_REVIEW) {
+      return null
+    }
     const repo = findHostedReviewRepoForFetch(get().repos, repoPath, options)
     if (repo === null) {
       return null

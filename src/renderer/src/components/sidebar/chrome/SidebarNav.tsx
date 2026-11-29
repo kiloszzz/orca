@@ -10,6 +10,7 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
+import { CUSTOM_ENABLE_ARTIFACTS_AND_SHARING } from '../../../../../shared/custom-build/custom-feature-profile'
 import { SidebarTaskNavButton } from './SidebarTaskNavButton'
 import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
 import { useTranslate } from '@/i18n/use-translate'
@@ -33,13 +34,13 @@ export function shouldShowAutomationsButton(
 export function shouldShowArtifactsButton(
   settings: Partial<Pick<GlobalSettings, 'showArtifactsButton'>> | null | undefined
 ): boolean {
-  return settings?.showArtifactsButton === true
+  return CUSTOM_ENABLE_ARTIFACTS_AND_SHARING && settings?.showArtifactsButton === true
 }
 
 export function shouldShowSkillsButton(
   settings: Partial<Pick<GlobalSettings, 'showSkillsButton'>> | null | undefined
 ): boolean {
-  return settings?.showSkillsButton === true
+  return CUSTOM_ENABLE_ARTIFACTS_AND_SHARING && settings?.showSkillsButton === true
 }
 
 export function shouldShowAgentDashboardButton(

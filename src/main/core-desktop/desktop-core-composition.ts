@@ -35,6 +35,8 @@ import {
 } from '../startup/runtime-startup/main-process-runtime-service'
 import { createRuntimeAutomationService } from '../automations/runtime-automation-service'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
+import { CUSTOM_ENABLE_PLUGINS } from '../../shared/custom-build/custom-feature-profile'
+import { initializeDisabledMainProcessPlugins } from '../startup/plugin-startup/disabled-plugin-startup'
 import { initializeMainProcessPlugins } from '../startup/plugin-startup/main-process-plugins'
 import { scheduleStalePluginGitTempSweep } from '../plugins/installation/plugin-git-temp-sweep'
 import {
@@ -277,8 +279,12 @@ export async function composeDesktopCore(
   })
   installFirstWorkRenameHookSubscription(firstWorkRenameDeps(store, runtime))
   installAgentTurnWorktreeActivity()
-  await initializeMainProcessPlugins(core, store)
-  scheduleStalePluginGitTempSweep()
+  if (CUSTOM_ENABLE_PLUGINS) {
+    await initializeMainProcessPlugins(core, store)
+    scheduleStalePluginGitTempSweep()
+  } else {
+    initializeDisabledMainProcessPlugins(core, store)
+  }
   core.starNag = new StarNagService(store, core.stats!)
   core.starNag.start()
   core.starNag.registerIpcHandlers()

@@ -28,6 +28,7 @@ import { withKeptBotHomes } from '@/lib/bot-host-kept-homes'
 import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
 import { getKnownSidebarWorktreeById } from '@/components/sidebar/worktree-list/navigation/folder-reveal'
 import type { Bot } from '../../../../shared/bot-types'
+import { isBotsEnabled } from '../../../../shared/bots-switch'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
@@ -124,7 +125,7 @@ function ownerInputs(
   groups: readonly BotGroup[]
 ): SidebarWorkspaceOwnerInputs {
   const entries = ownerEntries(bots, groups, selectFolderWorkspaces(state) ?? [], readBotHostIds())
-  const botsEnabled = state.settings?.botsEnabled !== false
+  const botsEnabled = isBotsEnabled(state.settings)
   const hideBotCreatedWorkspaces = state.hideBotCreatedWorkspaces !== false
   const hidePausedBots = state.botSidebarView?.hidePausedBots === true
   const owners: SidebarRevealOwner[] = entries.map((entry) => ({

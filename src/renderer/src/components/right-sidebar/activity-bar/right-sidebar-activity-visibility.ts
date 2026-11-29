@@ -1,3 +1,4 @@
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { ActivityBarItem } from './activity-bar-buttons'
 
 type RightSidebarActivityVisibilityState = {
@@ -38,6 +39,7 @@ export function getVisibleRightSidebarActivityItems(
   return items.filter(
     (item) =>
       !item.botPageOnly &&
+      (CUSTOM_ENABLE_HOSTED_REVIEW || (item.id !== 'checks' && item.id !== 'pr-checks')) &&
       (item.botOnly
         ? hasChatWorkers
         : (!item.gitOnly ||

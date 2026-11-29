@@ -19,6 +19,7 @@ import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
 import { getTaskPresetQuery } from '../../../../../shared/work-items/task-preset-query'
 import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
 import {
+  ENABLED_TASK_PROVIDERS,
   normalizeVisibleTaskProviders,
   restoreAvailableDefaultTaskProvider,
   resolveVisibleTaskProvider
@@ -59,6 +60,13 @@ function TaskProviderShortcut({
 }
 
 export function SidebarTaskNavButton(): React.JSX.Element | null {
+  if (ENABLED_TASK_PROVIDERS.length === 0) {
+    return null
+  }
+  return <SidebarTaskNavButtonContent />
+}
+
+function SidebarTaskNavButtonContent(): React.JSX.Element | null {
   const t = useTranslate()
   const openTaskPage = useAppStore((s) => s.openTaskPage)
   const updateSettings = useAppStore((s) => s.updateSettings)

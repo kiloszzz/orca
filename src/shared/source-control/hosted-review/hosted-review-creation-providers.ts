@@ -1,3 +1,4 @@
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../custom-build/custom-feature-profile'
 import type { HostedReviewProvider } from './hosted-review-contracts'
 
 export type HostedReviewCreationProvider =
@@ -11,6 +12,9 @@ export type HostedReviewCreationProvider =
 export function supportsHostedReviewCreation(
   provider: string | null | undefined
 ): provider is HostedReviewCreationProvider {
+  if (!CUSTOM_ENABLE_HOSTED_REVIEW) {
+    return false
+  }
   return (
     provider === 'github' ||
     provider === 'gitlab' ||

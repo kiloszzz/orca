@@ -19,8 +19,8 @@ const MAIN_ENABLED: Record<string, DropdownActionKind[]> = {
   diverged: ['push', 'force_push', 'pull', 'fast_forward', 'sync', 'rebase_base', 'fetch'],
   justRebased: ['push', 'force_push', 'rebase_base', 'fetch'],
   unpublished: ['push', 'force_push', 'rebase_base', 'fetch', 'publish'],
-  pushedNoPr: ['force_push', 'rebase_base', 'fetch', 'create_pr'],
-  aheadNoPr: ['push', 'force_push', 'sync', 'rebase_base', 'fetch', 'create_pr', 'push_create_pr'],
+  pushedNoPr: ['force_push', 'rebase_base', 'fetch'],
+  aheadNoPr: ['push', 'force_push', 'sync', 'rebase_base', 'fetch'],
   mergeConflict: ['force_push', 'rebase_base', 'fetch'],
   rebaseConflict: ['fetch'],
   busy: []

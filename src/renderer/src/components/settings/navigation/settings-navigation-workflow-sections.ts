@@ -26,6 +26,12 @@ import {
   SquareTerminal,
   TabletSmartphone
 } from 'lucide-react'
+import {
+  CUSTOM_ENABLED_TASK_PROVIDERS,
+  CUSTOM_ENABLE_ARTIFACTS_AND_SHARING,
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_MOBILE_EMULATOR
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildWorkflowSettingsSections(
@@ -46,33 +52,37 @@ export function buildWorkflowSettingsSections(
       searchEntries: getAutomationsSettingsSearchEntries(),
       group: 'workflows'
     },
-    {
-      id: 'artifacts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
-        'Share HTML and Markdown files with your team and manage their public links.'
-      ),
-      icon: Files,
-      searchEntries: getArtifactsSettingsSearchEntries(),
-      group: 'workflows',
-      badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
-    },
-    {
-      id: 'share-skills',
-      title: t('auto.hooks.useSettingsNavigationMetadata.shareSkillsTitle', 'Share Skills'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.shareSkillsDescription',
-        'Share your skills with an unlisted link. Anyone who has it can install them.'
-      ),
-      // Match the skills sidebar/page icon in its settings entry.
-      icon: BookOpen,
-      searchEntries: getShareSkillsSettingsSearchEntries(),
-      group: 'workflows',
-      badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
-    },
+    ...(CUSTOM_ENABLE_ARTIFACTS_AND_SHARING
+      ? [
+          {
+            id: 'artifacts',
+            title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
+              'Share HTML and Markdown files with your team and manage their public links.'
+            ),
+            icon: Files,
+            searchEntries: getArtifactsSettingsSearchEntries(),
+            group: 'workflows' as const,
+            badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
+          },
+          {
+            id: 'share-skills',
+            title: t('auto.hooks.useSettingsNavigationMetadata.shareSkillsTitle', 'Share Skills'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.shareSkillsDescription',
+              'Share your skills with an unlisted link. Anyone who has it can install them.'
+            ),
+            // Match the skills sidebar/page icon in its settings entry.
+            icon: BookOpen,
+            searchEntries: getShareSkillsSettingsSearchEntries(),
+            group: 'workflows' as const,
+            badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
+          }
+        ]
+      : []),
     // Bots run on this computer, so their links are managed here, beside skill links.
-    ...(botsEnabled && !isWebClient
+    ...(CUSTOM_ENABLE_ARTIFACTS_AND_SHARING && botsEnabled && !isWebClient
       ? [
           {
             id: 'shared-links',
@@ -128,17 +138,21 @@ export function buildWorkflowSettingsSections(
       ],
       group: 'workflows'
     },
-    {
-      id: 'tasks',
-      title: t('auto.hooks.useSettingsNavigationMetadata.85f4fd7710', 'Task Sources'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.tasksDescription',
-        'Connect providers, install the Linear skill, and choose what appears in Tasks.'
-      ),
-      icon: ListChecks,
-      searchEntries: getTasksPaneSearchEntries(),
-      group: 'workflows'
-    },
+    ...(CUSTOM_ENABLED_TASK_PROVIDERS.length > 0
+      ? [
+          {
+            id: 'tasks',
+            title: t('auto.hooks.useSettingsNavigationMetadata.85f4fd7710', 'Task Sources'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.tasksDescription',
+              'Connect providers, install the Linear skill, and choose what appears in Tasks.'
+            ),
+            icon: ListChecks,
+            searchEntries: getTasksPaneSearchEntries(),
+            group: 'workflows' as const
+          }
+        ]
+      : []),
     {
       id: 'terminal',
       title: t('auto.hooks.useSettingsNavigationMetadata.a9fb10afca', 'Terminal'),
@@ -161,7 +175,7 @@ export function buildWorkflowSettingsSections(
       searchEntries: getQuickCommandsPaneSearchEntries(),
       group: 'workflows'
     },
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && CUSTOM_ENABLE_MANAGED_BROWSER
       ? [
           {
             id: 'browser',
@@ -172,11 +186,11 @@ export function buildWorkflowSettingsSections(
             ),
             icon: Globe,
             searchEntries: getBrowserPaneCombinedSearchEntries(),
-            group: 'workflows'
+            group: 'workflows' as const
           }
         ]
       : []),
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && CUSTOM_ENABLE_MOBILE_EMULATOR
       ? [
           {
             id: 'mobile-emulator',
@@ -187,7 +201,7 @@ export function buildWorkflowSettingsSections(
             ),
             icon: TabletSmartphone,
             searchEntries: getMobileEmulatorSearchEntries(),
-            group: 'workflows'
+            group: 'workflows' as const
           }
         ]
       : []),

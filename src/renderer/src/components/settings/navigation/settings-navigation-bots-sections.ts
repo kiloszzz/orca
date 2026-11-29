@@ -7,6 +7,7 @@ import {
   BOTS_SETTINGS_SECTION_ID,
   botSettingsSectionId
 } from '@/components/settings/bots/bot-settings-section-ids'
+import { CUSTOM_ENABLE_BOTS } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 // Bots live on this computer; a web client has none of its own.
@@ -16,7 +17,7 @@ export function buildBotsPageSettingsSections({
   isWebClient
 }: SettingsNavigationBuildOptions): SettingsNavSection[] {
   // Shown with bots off too: it holds the switch that turns them back on.
-  if (isWebClient) {
+  if (isWebClient || !CUSTOM_ENABLE_BOTS) {
     return []
   }
   return [

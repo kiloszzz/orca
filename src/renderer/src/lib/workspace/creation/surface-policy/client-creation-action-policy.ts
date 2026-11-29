@@ -1,4 +1,8 @@
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import {
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_MOBILE_EMULATOR
+} from '../../../../../../shared/custom-build/custom-feature-profile'
 import '../../../../../../shared/remote-runtime/protocol/protocol-version'
 import { BROWSER_SCREENCAST_RUNTIME_CAPABILITY } from '../../../../../../shared/browser/runtime/browser-runtime-capabilities'
 import { isPairedWebClientWindow } from '../../../../app-shell/chrome/desktop-window-chrome'
@@ -49,14 +53,18 @@ export function resolveClientCreationActionPolicy(args: {
 
   if (args.surface === 'electron') {
     return {
-      'managed-browser': {
-        state: 'enabled',
-        provider:
-          browserStreamingAvailable || args.runtimeHostsPagesOnThisDesktop
-            ? 'paired-runtime'
-            : 'local-client'
-      },
-      'mobile-emulator': { state: 'enabled', provider: 'local-client' }
+      'managed-browser': CUSTOM_ENABLE_MANAGED_BROWSER
+        ? {
+            state: 'enabled',
+            provider:
+              browserStreamingAvailable || args.runtimeHostsPagesOnThisDesktop
+                ? 'paired-runtime'
+                : 'local-client'
+          }
+        : { state: 'hidden', reason: MANAGED_BROWSER_UNAVAILABLE_MESSAGE },
+      'mobile-emulator': CUSTOM_ENABLE_MOBILE_EMULATOR
+        ? { state: 'enabled', provider: 'local-client' }
+        : { state: 'hidden', reason: MOBILE_EMULATOR_UNAVAILABLE_MESSAGE }
     }
   }
 

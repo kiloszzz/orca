@@ -16,19 +16,13 @@ export const CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS = [
 ] as const satisfies readonly CustomRateLimitProvider[]
 
 export type CustomReviewProvider = 'github' | 'gitlab' | 'bitbucket' | 'azuredevops' | 'gitea'
-export const CUSTOM_ENABLED_REVIEW_PROVIDERS = [
-  'github'
-] as const satisfies readonly CustomReviewProvider[]
+export const CUSTOM_ENABLED_REVIEW_PROVIDERS = [] as const satisfies readonly CustomReviewProvider[]
 
 export type CustomTaskProvider = 'github' | 'gitlab' | 'linear' | 'jira'
-export const CUSTOM_ENABLED_TASK_PROVIDERS = [
-  'github'
-] as const satisfies readonly CustomTaskProvider[]
+export const CUSTOM_ENABLED_TASK_PROVIDERS = [] as const satisfies readonly CustomTaskProvider[]
 
 export type CustomBotConnectorId = 'slack' | 'linear' | 'github' | 'google' | 'discord' | 'webhooks'
-export const CUSTOM_ENABLED_BOT_CONNECTORS = [
-  'github'
-] as const satisfies readonly CustomBotConnectorId[]
+export const CUSTOM_ENABLED_BOT_CONNECTORS = [] as const satisfies readonly CustomBotConnectorId[]
 
 export const CUSTOM_ENABLE_LINEAR_SDK = false
 export const CUSTOM_ENABLE_CLAUDE_SDK = false
@@ -36,6 +30,16 @@ export const CUSTOM_ENABLE_POSTHOG = false
 export const CUSTOM_ENABLE_STAR_NAG = false
 export const CUSTOM_ENABLE_CONNECTOR_CLOUD = false
 export const CUSTOM_ALLOW_SELF_UPDATE_INSTALL = false
+export const CUSTOM_ENABLE_BOTS = false
+export const CUSTOM_ENABLE_HOSTED_REVIEW = false
+export const CUSTOM_SHOW_COMMITTED_BRANCH_DIFF = false
+export const CUSTOM_ENABLE_MOBILE_EMULATOR = false
+export const CUSTOM_ENABLE_MANAGED_BROWSER = false
+export const CUSTOM_ENABLE_PLUGINS = false
+export const CUSTOM_ENABLE_ARTIFACTS_AND_SHARING = false
+export const CUSTOM_SHOW_SETUP_GUIDE = false
+export const CUSTOM_SHOW_STATS_SETTINGS = false
+export const CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS = false
 
 const ENABLED_TUI_AGENT_SET = new Set<string>(CUSTOM_ENABLED_TUI_AGENTS)
 const ENABLED_RATE_LIMIT_PROVIDER_SET = new Set<string>(CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS)

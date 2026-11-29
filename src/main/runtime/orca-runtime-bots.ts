@@ -1,4 +1,5 @@
 import type { BotSessionHooks } from '../bots/bot-turn-ended'
+import { CUSTOM_ENABLE_BOTS } from '../../shared/custom-build/custom-feature-profile'
 import { UNSET_BOT_SESSION_HOOKS } from '../bots/bot-session-hooks-unset'
 import { sessionRepliesInSlack } from '../external-conversations/external-conversation-links'
 import { join } from 'node:path'
@@ -169,6 +170,9 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
   /** With the real hooks in, item mail a restart left owed goes out, scheduler or not. */
   set botSessions(hooks: BotSessionHooks) {
     this.botSessionHooks = hooks
+    if (!CUSTOM_ENABLE_BOTS) {
+      return
+    }
     this.botItems.startRecovery()
     this.botJournal.catchUp()
   }
@@ -291,6 +295,9 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
 
   /** Gives installed bots' older background chats their rows once the chat host is up. */
   protected backfillBotBackgroundChats(): Promise<void> {
+    if (!CUSTOM_ENABLE_BOTS) {
+      return Promise.resolve()
+    }
     return backfillInstalledBotBackgroundChats(() => this.wiredBots())
   }
 
@@ -319,9 +326,9 @@ export abstract class OrcaRuntimeWithBots extends OrcaRuntimeWithLinearCommands 
   readonly botChatTreeWorkers = new BotChatTreeWorkerCache()
 
   // Every window's and phone's settings rows re-read on what changes them from outside their settings.
-  protected readonly stopSettingsChangeSources = watchBotSettingsChangeSources(() =>
-    this.botChangeNotices.changed({ kinds: ['settings'] })
-  )
+  protected readonly stopSettingsChangeSources = CUSTOM_ENABLE_BOTS
+    ? watchBotSettingsChangeSources(() => this.botChangeNotices.changed({ kinds: ['settings'] }))
+    : () => {}
 
   /** Something a bot's settings or cards show changed on this host; windows and phones re-read.
    *  Unscoped, every reader re-reads. */

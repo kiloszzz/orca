@@ -111,9 +111,9 @@ describe('SourceControlPanelContent commit scope', () => {
     expect(mocks.statusProps.at(-1)?.hasFilteredBranchEntries).toBe(true)
   })
 
-  it('keeps the branch list and commit surface under All changes', () => {
+  it('hides the committed branch list while keeping the commit surface under All changes', () => {
     renderContent({ kind: 'all' }, null)
-    expect(screen.getByTestId('section-branch')).toBeTruthy()
+    expect(screen.queryByTestId('section-branch')).toBeNull()
     expect(screen.getByTestId('commit-surface')).toBeTruthy()
     expect(screen.queryByTestId('section-commit')).toBeNull()
   })

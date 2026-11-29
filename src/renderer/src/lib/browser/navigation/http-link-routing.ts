@@ -1,3 +1,4 @@
+import { CUSTOM_ENABLE_MANAGED_BROWSER } from '../../../../../shared/custom-build/custom-feature-profile'
 import {
   isRemoteLoopbackHttpLink,
   openOwnedSystemHttpLink,
@@ -201,6 +202,7 @@ function executeHttpLink(
     state?.settings?.openLinksInAppModifierInverts === true
   )
   const wantsOrca =
+    CUSTOM_ENABLE_MANAGED_BROWSER &&
     !forceSystemBrowser &&
     !modifier.wantsSystemBrowser &&
     Boolean(worktreeId) &&

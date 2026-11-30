@@ -3,8 +3,10 @@ import { getAgentRowConversationName } from '../../../../../shared/agent-status/
 import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import { structuredChatDisplayName } from '../../../../../shared/agent-session/view/structured-chat-row-name'
 import { resolveAgentRowPaneLiveTitle } from './agent-row-pane-live-title'
+import { findSidebarBackgroundSessionTabForState } from '@/components/native-chat/session/status/sidebar-background-session-tabs'
 import { structuredChatTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
 import { useStructuredChatTabNaming } from '@/runtime/native-chat/naming/structured-conversation-name'
+import { chatPaneKeySessionId } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { AppState } from '@/store/types'
 import type { DashboardAgentRow } from './dashboard-agent-row'
 
@@ -55,7 +57,12 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
       ? undefined
       : structuredChatTabById(s.unifiedTabsByWorktree, agent.tab.worktreeId, agent.tab.id)
   )
-  const chatNaming = useStructuredChatTabNaming(structuredTab)
+  const parkedSessionId =
+    !cannotOwnTabName && !structuredTab ? chatPaneKeySessionId(agent.paneKey) : null
+  const parkedTab = useAppStateValue((s) =>
+    parkedSessionId ? findSidebarBackgroundSessionTabForState(s, agent.paneKey) : undefined
+  )
+  const chatNaming = useStructuredChatTabNaming(structuredTab ?? parkedTab)
   const conversationName = chatNaming.name
   // Parse once per render; selectors run on every store write and must stay allocation-free.
   const ownLeafId = cannotOwnTabName ? null : parsePaneKey(agent.paneKey)?.leafId
@@ -74,9 +81,11 @@ export function useAgentRowConversationNaming(agent: DashboardAgentRow): {
   if (cannotOwnTabName) {
     return { name: null, forked: false }
   }
-  const structuredName =
-    structuredTab &&
-    structuredChatDisplayName(structuredTab.customLabel, conversationName, structuredTab.label)
+  const structuredName = structuredTab
+    ? structuredChatDisplayName(structuredTab.customLabel, conversationName, structuredTab.label)
+    : parkedSessionId
+      ? structuredChatDisplayName(null, conversationName, agent.tab.title)
+      : null
   if (structuredName) {
     return { name: structuredName, forked: chatNaming.forkSourceId !== null }
   }

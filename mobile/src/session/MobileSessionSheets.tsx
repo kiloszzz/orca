@@ -7,6 +7,7 @@ import { QuickCommandsSheet } from '../terminal/quick-commands/QuickCommandsShee
 import { triggerSuccess, triggerError } from '../platform/haptics/haptics'
 import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { MobileTerminalRenameModal } from '../terminal/session/tab-actions/MobileTerminalRenameModal'
+import { MobileAgentSessionRenameModal } from './tabs/MobileAgentSessionRenameModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { CustomKeyModal } from '../terminal/shortcuts/settings/CustomKeyModal'
 import { MobileDictationSetupSheet } from '../dictation/setup/MobileDictationSetupSheet'
@@ -283,6 +284,7 @@ export function MobileSessionSheets({ controller }: { controller: MobileSessionC
       />
       <ConfirmModal {...bulkCloseConfirm} />
       <MobileTerminalRenameModal controller={controller} />
+      <MobileAgentSessionRenameModal controller={controller} />
       <CustomKeyModal
         visible={showCustomKeyModal}
         onClose={() => setShowCustomKeyModal(false)}

@@ -83,6 +83,10 @@ export function useMobileSessionScreenState(scope: MobileSessionFoundationModel)
   > | null>(null)
   const [leaveDrafts, setLeaveDrafts] = useState<DirtyMarkdownDraft[] | null>(null)
   const [renameTarget, setRenameTarget] = useState<Terminal | null>(null)
+  const [agentSessionRenameTarget, setAgentSessionRenameTarget] = useState<Extract<
+    MobileSessionTab,
+    { type: 'agent-session' }
+  > | null>(null)
   const [customKeys, setCustomKeys] = useState<CustomKey[]>([])
   const [directionPadEnabled, setDirectionPadEnabled] = useState(true)
   const [smartRailEnabled, setSmartRailEnabled] = useState(false)
@@ -181,6 +185,8 @@ export function useMobileSessionScreenState(scope: MobileSessionFoundationModel)
     setLeaveDrafts,
     renameTarget,
     setRenameTarget,
+    agentSessionRenameTarget,
+    setAgentSessionRenameTarget,
     customKeys,
     setCustomKeys,
     directionPadEnabled,

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConfirmationDialogProvider } from './components/dismiss/confirmation/confirmation-dialog'
+import { OrcaChatRenameDialogHost } from './components/native-chat/naming/RenameStructuredChatDialog'
 import DeleteWorktreeDialog from './components/sidebar/workspace-actions/deletion/DeleteWorktreeDialog'
 import PreservedBranchBatchReviewModal from './components/sidebar/workspace-actions/deletion/PreservedBranchBatchReviewModal'
 import WorkspaceSpacePage from './components/workspace-space/WorkspaceSpacePage'
@@ -89,6 +90,7 @@ function SpaceWindowRoot(): React.JSX.Element {
     >
       <TooltipProvider>
         <ConfirmationDialogProvider>
+          <OrcaChatRenameDialogHost />
           <div className="app-layout">
             <WorkspaceSpacePage />
           </div>

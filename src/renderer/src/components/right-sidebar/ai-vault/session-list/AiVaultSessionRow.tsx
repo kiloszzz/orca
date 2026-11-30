@@ -2,6 +2,7 @@ import {
   orcaChatGroupDeleteReason,
   useOrcaChatDeleteHostReason
 } from '@/lib/agent-session/chat-deletion/orca-chat-delete'
+import { requestOrcaChatRename } from '@/lib/agent-session/chat-renaming/orca-chat-rename-dialog-store'
 import { isBotGroupMemberSession } from '../../../../../../shared/bots/bot-group'
 import { isAntigravityReferenceSession } from '../../../../../../shared/agent-session/lifecycle/provider-handles/antigravity-session-origin'
 import type { AiVaultSubagentResumeActions } from './AiVaultSessionSubagents'
@@ -140,6 +141,22 @@ export function VaultSessionRow({
           'The transcript source is unavailable.'
         )
   const requestDelete = (): void => onRequestDelete?.(session)
+  const requestRename =
+    session.structuredSession && !isBotGroupMemberSession(session.structuredSession.sessionId)
+      ? (): void => {
+          const chat = session.structuredSession
+          if (!chat) {
+            return
+          }
+          requestOrcaChatRename({
+            kind: 'chat',
+            hostId: session.executionHostId,
+            sessionId: chat.sessionId,
+            currentName: title,
+            pairingRevision: session.hostPairingRevision
+          })
+        }
+      : undefined
   const draggable = !resumeDisabled && !onPick
   const detailsTooltip = detailsExpanded
     ? t('auto.components.right.sidebar.AiVaultSessionRow.hideDetails', 'Hide Details')
@@ -239,6 +256,7 @@ export function VaultSessionRow({
           onRevealLog={onRevealLog}
           onOpenCwd={onOpenCwd}
           onRevealArtifacts={onRevealArtifacts}
+          onRename={requestRename}
           deleteBlockedReason={deleteBlockedReason}
           onRequestDelete={requestDelete}
           actionsHidden={Boolean(onPick)}
@@ -319,6 +337,7 @@ export function VaultSessionRow({
           onRevealLog={onRevealLog}
           onOpenCwd={onOpenCwd}
           onRevealArtifacts={onRevealArtifacts}
+          onRename={requestRename}
           deleteBlockedReason={deleteBlockedReason}
           onDelete={requestDelete}
         />

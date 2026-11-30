@@ -3715,7 +3715,11 @@
       "terminalName": "终端名称",
       "allowAutoClose": "允许自动关闭",
       "agents": "Agents",
-      "renameTerminalFailed": "无法重命名终端。{{reason}}"
+      "renameTerminalFailed": "无法重命名终端。{{reason}}",
+      "renameChat": "重命名对话",
+      "renameChatFailed": "无法重命名对话。{{reason}}",
+      "chatName": "对话名称",
+      "chatNameEmpty": "对话名称不能为空"
     },
     "sourceControlLaunchAgent": {
       "savedAgentUnavailable": "为此操作保存的 Agent 在此工作区主机上不可用",

@@ -31259,6 +31259,14 @@
       "groupRoom": "无法删除群聊对话",
       "workerOwed": "当前仍有编排任务在等待此对话",
       "home": "无法删除托管 Agent 的主对话"
+    },
+    "rename": {
+      "action": "重命名",
+      "title": "重命名对话",
+      "nameLabel": "对话名称",
+      "placeholder": "输入新的对话名称",
+      "save": "保存",
+      "updateHost": "更新 {{host}} 后即可重命名对话"
     }
   },
   "activityBar": {

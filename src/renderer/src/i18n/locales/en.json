@@ -31671,6 +31671,14 @@
       "groupRoom": "A group room's chat can't be deleted",
       "workerOwed": "An orchestration still waits on this chat",
       "home": "A managed agent's Home Chat can't be deleted"
+    },
+    "rename": {
+      "action": "Rename",
+      "title": "Rename chat",
+      "nameLabel": "Chat name",
+      "placeholder": "Enter a name for this chat",
+      "save": "Save",
+      "updateHost": "Update {{host}} to rename chats"
     }
   },
   "activityBar": {

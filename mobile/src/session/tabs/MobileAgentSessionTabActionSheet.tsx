@@ -1,3 +1,5 @@
+import { Pencil } from 'lucide-react-native'
+import { STRUCTURED_AGENT_SESSION_RENAME_RUNTIME_CAPABILITY } from '../../../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import { ActionSheetModal } from '../../components/sheets/ActionSheetModal'
 import { MobileForkMarkedName } from '../fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../fork/mobile-fork-marked-name'
@@ -19,12 +21,18 @@ export function MobileAgentSessionTabActionSheet({
   const {
     agentSessionActionTarget: tab,
     setAgentSessionActionTarget,
+    setAgentSessionRenameTarget,
     closeWithBulkActions
   } = controller
   const dismiss = () => setAgentSessionActionTarget(null)
   const title = tab?.title || t('session.sheets.chat', 'Chat')
   // A fork's sheet names it with its mark, so its actions are not mistaken for the original's.
   const forked = tab?.forked === true
+  const canRename =
+    tab != null &&
+    controller.client != null &&
+    controller.hostCapabilities?.includes(STRUCTURED_AGENT_SESSION_RENAME_RUNTIME_CAPABILITY) ===
+      true
   const workerActions = useMobileAllowAutoCloseActions(
     controller.client,
     workerSubjectOf(tab ?? undefined)
@@ -44,6 +52,20 @@ export function MobileAgentSessionTabActionSheet({
           onDismiss: dismiss,
           t
         }),
+        ...(canRename
+          ? [
+              {
+                id: 'rename',
+                label: t('session.terminalActionSheetActions.rename', 'Rename'),
+                icon: Pencil,
+                // Wait for this sheet's native Modal to unmount before presenting the rename drawer (#10331).
+                closeBeforePress: true,
+                onPress: () => {
+                  setAgentSessionRenameTarget(tab)
+                }
+              }
+            ]
+          : []),
         ...workerActions,
         ...closeWithBulkActions(tab, dismiss)
       ]}

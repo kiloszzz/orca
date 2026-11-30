@@ -5,6 +5,7 @@ import {
   LocateFixed,
   MessageSquarePlus,
   PanelTopOpen,
+  Pencil,
   Play,
   Trash2
 } from 'lucide-react'
@@ -35,6 +36,7 @@ export function SessionActionMenuItems({
   onRevealLog,
   onOpenCwd,
   onRevealArtifacts,
+  onRename,
   deleteBlockedReason,
   onDelete
 }: {
@@ -59,6 +61,7 @@ export function SessionActionMenuItems({
   onRevealLog?: () => void
   onOpenCwd?: () => void
   onRevealArtifacts?: () => void
+  onRename?: () => void
   // Null when Delete is offered; otherwise the tooltip explaining why it isn't.
   deleteBlockedReason: string | null
   onDelete?: () => void
@@ -74,7 +77,8 @@ export function SessionActionMenuItems({
     !resumeHidden ||
     onResumeInNewChat ||
     onResumeInNewCli ||
-    onCopyResume
+    onCopyResume ||
+    onRename
   )
   const deleteLabel = t('auto.components.right.sidebar.AiVaultSessionRow.delete', 'Delete')
   return (
@@ -122,6 +126,12 @@ export function SessionActionMenuItems({
             'auto.components.right.sidebar.AiVaultSessionRow.copyResumeCommand',
             'Copy Resume Command'
           )}
+        </Item>
+      ) : null}
+      {onRename ? (
+        <Item onSelect={onRename}>
+          <Pencil className="size-3.5" />
+          {t('chats.rename.action', 'Rename')}
         </Item>
       ) : null}
       {onContinueInNewSession ? (

@@ -88,6 +88,7 @@ function WorktreeCardAgentsBody({
   const context = useMemo(
     () => ({
       worktreeId,
+      executionHostId,
       agentActivityDisplayMode: display.agentActivityDisplayMode,
       showAgentModels: display.showAgentModels,
       expansion,
@@ -102,6 +103,7 @@ function WorktreeCardAgentsBody({
     }),
     [
       worktreeId,
+      executionHostId,
       display.agentActivityDisplayMode,
       display.showAgentModels,
       expansion,
@@ -287,6 +289,7 @@ const AgentBranch = React.memo(function AgentBranch({
       <WorktreeAgentRowContextMenu
         paneKey={paneKey}
         row={row}
+        executionHostId={context.executionHostId}
         acknowledgedAt={acknowledgedAt}
         disabled={Boolean(context.targets)}
       >

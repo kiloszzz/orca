@@ -88,7 +88,7 @@ async function submitRename(
     }
     return
   }
-  await dropLegacyAlias(
+  await dropLegacyStructuredChatAlias(
     get,
     tab,
     tab.customLabel ?? null,
@@ -123,7 +123,7 @@ export async function uploadLegacyStructuredChatRename(
     console.warn('[structured-chat-rename] legacy rename upload failed', error)
     return false
   }
-  return dropLegacyAlias(
+  return dropLegacyStructuredChatAlias(
     get,
     tab,
     alias,
@@ -133,7 +133,7 @@ export async function uploadLegacyStructuredChatRename(
 }
 
 /** Clears the tab's own name only if it is still the one the host just answered for. */
-async function dropLegacyAlias(
+export async function dropLegacyStructuredChatAlias(
   get: () => AppState,
   tab: Tab,
   alias: string | null,

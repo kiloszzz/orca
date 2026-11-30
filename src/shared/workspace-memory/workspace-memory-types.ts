@@ -151,7 +151,11 @@ export function normalizeWorkspaceMemoryModelChoice(
 export type WorkspaceMemorySettingsInput = Partial<
   Pick<
     GlobalSettings,
-    'workspaceMemory' | 'sourceControlAi' | 'commitMessageAi' | 'disabledTuiAgents'
+    | 'workspaceMemory'
+    | 'sourceControlAi'
+    | 'commitMessageAi'
+    | 'disabledTuiAgents'
+    | 'antigravityChatAuth'
   >
 >
 

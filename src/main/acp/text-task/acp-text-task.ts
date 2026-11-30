@@ -9,6 +9,7 @@ import { ProviderAcquisitionStarts } from '../../provider-process/provider-acqui
 import { SOURCE_CONTROL_GENERATION_TIMEOUT_MS } from '../../text-generation/execution/source-control-generation-limits'
 import { acpPrivateTempConnect } from '../launch/acp-private-temp'
 import { acpTextTaskLaunch } from './acp-text-task-launch'
+import { applyAcpTextTaskModelOptions } from './acp-text-task-options'
 import { acpClientInfo } from '../launch/acp-client-info'
 import {
   acpTextTaskCompletion,
@@ -18,10 +19,10 @@ import {
   cleanupGrokTextTaskSession,
   denyAcpTextTaskPermission,
   rejectAcpTextTaskWork,
+  subscribeAcpTextTaskOutput,
   TASK_ENV_TO_DELETE
 } from './acp-text-task-policy'
 import type { AcpStructuredConnection } from '../process/acp-structured-connection'
-import { isAcpToolWork } from '../session/acp-tool-free-run'
 import type { AcpStructuredSessionAdapterDeps } from '../session/acp-structured-session-adapter-deps'
 import { grokTextTaskPreservesAccount, runGrokTextTask } from '../../grok/grok-text-task'
 
@@ -70,14 +71,19 @@ export class AcpTextTasks {
     observeRoot: (connection: AcpStructuredConnection) => void
   ): Promise<string | null> {
     const { spec } = this.deps
-    const namingPrompt = conversationNameTaskPrompt(input.prompt)
-    const deadlineAt = Date.now() + SOURCE_CONTROL_GENERATION_TIMEOUT_MS
+    const raw = input.taskKind === 'raw'
+    const namingPrompt = raw ? input.prompt : conversationNameTaskPrompt(input.prompt)
+    const timeoutMs = input.timeoutMs ?? SOURCE_CONTROL_GENERATION_TIMEOUT_MS
+    const deadlineAt = Date.now() + timeoutMs
     const deadline = new AbortController()
     const timer = setTimeout(
-      () => deadline.abort(new Error('Chat naming timed out')),
-      SOURCE_CONTROL_GENERATION_TIMEOUT_MS
+      () =>
+        deadline.abort(new Error(raw ? 'Background text task timed out' : 'Chat naming timed out')),
+      timeoutMs
     )
-    const signal = AbortSignal.any([parent, deadline.signal])
+    const signal = AbortSignal.any(
+      input.signal ? [parent, deadline.signal, input.signal] : [parent, deadline.signal]
+    )
     const stale = Symbol('stale naming task')
     const checkCurrent = (): void => {
       signal.throwIfAborted()
@@ -183,31 +189,8 @@ export class AcpTextTasks {
             }),
         signal
       )
-      let output = ''
-      unsubscribe = server.subscribe((event) => {
-        const params = event.kind === 'known' ? event.notification : event.raw
-        notification('session/update', params)
-        if (params.sessionId !== sessionId) {
-          return
-        }
-        const update = params.update
-        if (isAcpToolWork(update)) {
-          failed.abort(new Error('The naming agent attempted tool work'))
-        }
-        if (
-          event.kind === 'known' &&
-          event.notification.update.sessionUpdate === 'agent_message_chunk'
-        ) {
-          const content = event.notification.update.content
-          if (content.type === 'text') {
-            if (output.length + content.text.length > 128_000) {
-              failed.abort(new Error('Chat name output exceeded its limit'))
-            } else {
-              output += content.text
-            }
-          }
-        }
-      })
+      const collector = subscribeAcpTextTaskOutput(server, () => sessionId, notification, failed)
+      unsubscribe = collector.unsubscribe
       const initialized = await waitForPromiseWithSignal(server.initialize(), taskSignal)
       const authMethodId = spec.authMethod?.({
         advertised: initialized.authMethods?.map((method) => method.id) ?? [],
@@ -236,7 +219,7 @@ export class AcpTextTasks {
         })
       }
       starting = true
-      await waitForPromiseWithSignal(
+      const startedResponse = await waitForPromiseWithSignal(
         server
           .start({
             cwd,
@@ -251,6 +234,7 @@ export class AcpTextTasks {
               started.response.configOptions?.find(
                 (option) => option.category === 'mode' && option.type === 'select'
               )?.id ?? 'mode'
+            return started.response
           })
           .finally(() => {
             starting = false
@@ -264,6 +248,15 @@ export class AcpTextTasks {
           taskSignal
         )
       }
+      await applyAcpTextTaskModelOptions({
+        spec,
+        server,
+        initialized,
+        sessionResponse: startedResponse,
+        model: input.model,
+        effort: input.effort,
+        signal: taskSignal
+      })
       checkCurrent()
       const response = await waitForPromiseWithSignal(
         Promise.race([
@@ -277,7 +270,7 @@ export class AcpTextTasks {
         throw new Error('The naming agent did not complete its reply')
       }
       completed = true
-      return output
+      return collector.output()
     } catch (error) {
       if (error === stale) {
         return null

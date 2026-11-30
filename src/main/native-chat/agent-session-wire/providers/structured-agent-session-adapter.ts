@@ -7,6 +7,7 @@ import type { PrepareStructuredRewind } from './structured-agent-session-rewind-
 import type { ProviderProcessCloseOptions } from '../../../provider-process/provider-process-close'
 import type { NativeCopyCoverage } from '../../agent-session-journal/context-epochs/journal-history-origin'
 import type { StructuredAgentSessionConversationCopyInput } from './structured-agent-session-conversation-copy-input'
+import type { StructuredAgentSessionTextTaskInput } from './structured-agent-session-text-task-input'
 import type { CodexAccountUsageRead } from '../../../rate-limits/providers/codex/codex-rpc-rate-limit-mapper'
 import type { ClaudeAccountRecipe } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-acquired-account'
 import type { StructuredAgentSessionAdmitFreshInput } from '../delivery/structured-agent-session-input-admission'
@@ -341,12 +342,7 @@ export type StructuredAgentSessionAdapter = AdapterControls & {
     fence: number
   }): Promise<StructuredAgentSessionLiveOptions>
   /** A fresh independent text task; never acquires or writes a turn in the chat. */
-  generateText?(input: {
-    agent: string
-    accountHome: AgentSessionAccountHome
-    prompt: string
-    shouldExecute?: () => boolean
-  }): Promise<string | null>
+  generateText?(input: StructuredAgentSessionTextTaskInput): Promise<string | null>
   /** Copy the provider conversation without changing the chat’s ID; omit for CLI-based forks. */
   copyConversation?(
     input: StructuredAgentSessionConversationCopyInput

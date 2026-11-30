@@ -169,4 +169,127 @@ describe('Antigravity chat naming', () => {
     expect(title).toBeNull()
     expect(children).toHaveLength(0)
   })
+
+  it('sends raw text tasks verbatim with ACP model and effort selection on a disposable home', async () => {
+    vi.mocked(agyCredentialPresence).mockResolvedValue('present')
+    const dataDirectory = await mkdtemp(join(tmpdir(), 'orca-agy-distill-data-'))
+    const user = await mkdtemp(join(tmpdir(), 'orca-agy-distill-user-'))
+    folders.push(dataDirectory, user)
+    const configWrites: { configId: string; value: string }[] = []
+    let receivedPrompt = ''
+    const tasks = new AcpTextTasks({
+      spec: ANTIGRAVITY_LAUNCH_SPEC,
+      dataDirectory,
+      textTaskLaunch: {
+        resolveEnvironment: async () => ({ HOME: user, USERPROFILE: user, PATH: '' }),
+        resolveCommand: () => join(user, 'bin', 'agy'),
+        resolveCommandSettings: () => ({ antigravityChatAuth: { method: 'oauth-personal' } }),
+        dataDirectory
+      },
+      connect: (launch, options) => {
+        const child = new FakeAcpChild(launch, options)
+        const { agent } = child
+        const configOptions = [
+          {
+            id: 'model',
+            name: 'Model',
+            category: 'model',
+            type: 'select',
+            currentValue: 'gemini-3.8-flash',
+            options: [
+              { value: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' },
+              { value: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' }
+            ]
+          },
+          {
+            id: 'thinking_level',
+            name: 'Thinking Level',
+            category: 'thought_level',
+            type: 'select',
+            currentValue: 'medium',
+            options: [
+              { value: 'low', name: 'Low' },
+              { value: 'medium', name: 'Medium' },
+              { value: 'high', name: 'High' }
+            ]
+          },
+          {
+            id: 'mode',
+            name: 'Mode',
+            category: 'mode',
+            type: 'select',
+            currentValue: 'default',
+            options: [{ value: 'default', name: 'Default' }]
+          }
+        ]
+        agent.on('initialize', (frame) =>
+          agent.reply(frame, { protocolVersion: ACP_PROTOCOL_VERSION, agentCapabilities: {} })
+        )
+        agent.on('session/new', (frame) =>
+          agent.reply(frame, { sessionId: SESSION, configOptions })
+        )
+        agent.on('session/set_config_option', (frame) => {
+          const params = frame.params
+          if (
+            typeof params === 'object' &&
+            params !== null &&
+            'configId' in params &&
+            'value' in params &&
+            typeof params.configId === 'string' &&
+            typeof params.value === 'string'
+          ) {
+            configWrites.push({ configId: params.configId, value: params.value })
+          }
+          agent.reply(frame, { configOptions })
+        })
+        agent.on('session/prompt', (frame) => {
+          const params = frame.params
+          if (
+            typeof params === 'object' &&
+            params !== null &&
+            'prompt' in params &&
+            Array.isArray(params.prompt)
+          ) {
+            receivedPrompt = params.prompt
+              .map((part) =>
+                typeof part === 'object' &&
+                part !== null &&
+                'text' in part &&
+                typeof part.text === 'string'
+                  ? part.text
+                  : ''
+              )
+              .join('')
+          }
+          agent.notify('session/update', {
+            sessionId: SESSION,
+            update: {
+              sessionUpdate: 'agent_message_chunk',
+              content: { type: 'text', text: '{"skip":true,"updates":[]}' }
+            }
+          })
+          agent.reply(frame, { stopReason: 'end_turn' })
+        })
+        return child
+      }
+    })
+    const output = await tasks.generate({
+      agent: 'antigravity',
+      accountHome: antigravityHostAccountHome(user),
+      prompt: 'RAW_DISTILL_PROMPT_PAYLOAD',
+      taskKind: 'raw',
+      model: 'gemini-4-hydrogen',
+      effort: 'high',
+      timeoutMs: 30_000
+    })
+    expect(output).toBe('{"skip":true,"updates":[]}')
+    expect(receivedPrompt).toBe('RAW_DISTILL_PROMPT_PAYLOAD')
+    expect(configWrites).toEqual([
+      { configId: 'mode', value: 'default' },
+      { configId: 'model', value: 'gemini-4-hydrogen' },
+      { configId: 'thinking_level', value: 'high' }
+    ])
+    const homes = join(dataDirectory, 'acp-text-task-homes', 'antigravity')
+    await vi.waitFor(async () => expect(await readdir(homes)).toEqual([]))
+  })
 })

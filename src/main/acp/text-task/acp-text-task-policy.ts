@@ -2,6 +2,7 @@ import { AcpRpcError } from '../transport/acp-errors'
 import type { AcpStructuredConnection } from '../process/acp-structured-connection'
 import { GROK_TEXT_TASK_ENV } from '../../grok/grok-text-task'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
+import { isAcpToolWork } from '../session/acp-tool-free-run'
 import type { AcpStructuredSessionAdapterDeps } from '../session/acp-structured-session-adapter-deps'
 import { STRUCTURED_CHILD_ENV_TO_DELETE } from '../../runtime/agent-session/environment/structured-session-child-env'
 import { z } from 'zod'
@@ -95,4 +96,36 @@ export function rejectAcpTextTaskWork(failed: AbortController): never {
   const error = new AcpRpcError(-32601, 'Tools and user input are unavailable during chat naming')
   failed.abort(error)
   throw error
+}
+
+export function subscribeAcpTextTaskOutput(
+  server: AcpStructuredConnection,
+  getSessionId: () => string,
+  onNotification: (method: string, params: unknown) => void,
+  failed: AbortController
+): { unsubscribe: () => void; output: () => string } {
+  let output = ''
+  const unsubscribe = server.subscribe((event) => {
+    const params = event.kind === 'known' ? event.notification : event.raw
+    onNotification('session/update', params)
+    if (params.sessionId !== getSessionId()) {
+      return
+    }
+    if (isAcpToolWork(params.update)) {
+      failed.abort(new Error('The background agent attempted tool work'))
+    }
+    if (
+      event.kind === 'known' &&
+      event.notification.update.sessionUpdate === 'agent_message_chunk' &&
+      event.notification.update.content.type === 'text'
+    ) {
+      const text = event.notification.update.content.text
+      if (output.length + text.length > 128_000) {
+        failed.abort(new Error('Text task output exceeded its limit'))
+      } else {
+        output += text
+      }
+    }
+  })
+  return { unsubscribe, output: () => output }
 }

@@ -14,6 +14,7 @@ import {
   resolveExplicitWorkspaceMemoryAgent,
   type WorkspaceMemorySettingsInput
 } from '../../shared/workspace-memory/workspace-memory-types'
+import type { StructuredAgentSessionAdapter } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { runGenerationRequest } from '../text-generation/agent-generation-request'
 import { resolveCommitMessageSettings as resolveTextGenerationParams } from '../text-generation/commit-message-text-generation'
 import {
@@ -22,6 +23,7 @@ import {
 } from '../text-generation/execution/commit-message-agent-environment'
 import { spawnSourceControlAgent } from '../text-generation/execution/source-control-agent-launch'
 import { cancelLocalGeneration } from '../text-generation/execution/source-control-generation-lanes'
+import { runAntigravityWorkspaceMemoryDistillation } from './workspace-memory-antigravity-distill'
 import { isSubstantiveDistillTranscript } from './workspace-memory-transcript'
 
 const DISTILL_TIMEOUT_MS = 180_000
@@ -46,6 +48,32 @@ export type WorkspaceMemoryDistillerDeps = {
   getSettings: () => Parameters<typeof resolveTextGenerationParams>[0] &
     WorkspaceMemorySettingsInput
   getAgentEnvResolvers: () => CommitMessageAgentEnvironmentResolvers | undefined
+  generateText?: StructuredAgentSessionAdapter['generateText']
+}
+
+function finalizeWorkspaceMemoryDistillOutput(
+  currentMemory: string,
+  rawOutput: string,
+  agentLabel: string
+): WorkspaceMemoryDistillExecutionOutcome {
+  const plan = parseWorkspaceMemoryDistillOutput(rawOutput)
+  if (!plan) {
+    return {
+      status: 'failed',
+      reason: `${agentLabel} returned an invalid workspace memory payload.`
+    }
+  }
+  if (plan.skip || plan.updates.length === 0) {
+    return { status: 'unchanged', agentLabel }
+  }
+  const nextMemory = applyWorkspaceMemoryUpdates(currentMemory, plan.updates)
+  const diff = computeWorkspaceMemoryDiff(currentMemory, nextMemory)
+  if (diff.kind === 'none') {
+    return { status: 'unchanged', agentLabel }
+  }
+  const addedCount = diff.kind === 'delta' ? diff.added.length : plan.updates.length
+  const removedCount = diff.kind === 'delta' ? diff.removed.length : 0
+  return { status: 'updated', nextMemory, addedCount, removedCount, agentLabel }
 }
 
 export async function runWorkspaceMemoryDistillation(
@@ -66,6 +94,17 @@ export async function runWorkspaceMemoryDistillation(
   const explicitAgent = resolveExplicitWorkspaceMemoryAgent(settings)
   if (!explicitAgent) {
     return { status: 'inactive' }
+  }
+  if (explicitAgent === 'antigravity') {
+    return runAntigravityWorkspaceMemoryDistillation({
+      currentMemory: input.currentMemory,
+      transcript: input.transcript,
+      signal: input.signal,
+      timeoutMs: DISTILL_TIMEOUT_MS,
+      settings,
+      generateText: deps.generateText,
+      finalize: finalizeWorkspaceMemoryDistillOutput
+    })
   }
 
   const resolved = resolveTextGenerationParams(settings, undefined, 'workspaceMemory')
@@ -125,24 +164,7 @@ export async function runWorkspaceMemoryDistillation(
         : { status: 'failed', reason: outcome.error }
     }
     const agentLabel = outcome.agentLabel ?? params.agentId
-    const plan = parseWorkspaceMemoryDistillOutput(outcome.rawOutput)
-    if (!plan) {
-      return {
-        status: 'failed',
-        reason: `${agentLabel} returned an invalid workspace memory payload.`
-      }
-    }
-    if (plan.skip || plan.updates.length === 0) {
-      return { status: 'unchanged', agentLabel }
-    }
-    const nextMemory = applyWorkspaceMemoryUpdates(input.currentMemory, plan.updates)
-    const diff = computeWorkspaceMemoryDiff(input.currentMemory, nextMemory)
-    if (diff.kind === 'none') {
-      return { status: 'unchanged', agentLabel }
-    }
-    const addedCount = diff.kind === 'delta' ? diff.added.length : plan.updates.length
-    const removedCount = diff.kind === 'delta' ? diff.removed.length : 0
-    return { status: 'updated', nextMemory, addedCount, removedCount, agentLabel }
+    return finalizeWorkspaceMemoryDistillOutput(input.currentMemory, outcome.rawOutput, agentLabel)
   } catch (error) {
     return {
       status: 'failed',

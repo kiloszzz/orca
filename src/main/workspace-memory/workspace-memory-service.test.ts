@@ -1,10 +1,10 @@
 import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
-import type { runWorkspaceMemoryDistillation } from './workspace-memory-distiller'
+import { runWorkspaceMemoryDistillation } from './workspace-memory-distiller'
 import {
   WorkspaceMemoryService,
   type WorkspaceMemoryServiceSettings
@@ -160,12 +160,11 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
     const retry1 = await service.turnContext.plan('session-a', dummyMessage)
     expect(retry1?.text).toContain('- Initial task')
 
-    // Confirm delivery and wait for async state write.
+    // Confirm delivery and verify Turn 2 with unchanged memory returns null (prefix cache untouched).
     turn1?.given({ instructionsRecorded: false })
-    await new Promise((resolve) => setTimeout(resolve, 20))
-
-    // Turn 2 with unchanged memory returns null (prefix cache untouched).
-    expect(await service.turnContext.plan('session-a', dummyMessage)).toBeNull()
+    await vi.waitFor(async () => {
+      expect(await service.turnContext.plan('session-a', dummyMessage)).toBeNull()
+    })
 
     // External update arrives at t = 20_000.
     clock = 20_000
@@ -188,10 +187,11 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
     expect(synced?.text).toContain('- Initial task')
     expect(synced?.text.endsWith('---\n')).toBe(true)
     synced?.given({ instructionsRecorded: false })
-    await new Promise((resolve) => setTimeout(resolve, 20))
 
-    // Subsequent turn goes quiet again.
-    expect(await service.turnContext.plan('session-a', dummyMessage)).toBeNull()
+    // Subsequent turn goes quiet again once delivery finishes persisting.
+    await vi.waitFor(async () => {
+      expect(await service.turnContext.plan('session-a', dummyMessage)).toBeNull()
+    })
 
     // Manual queueSync overrides the delay window immediately.
     clock += 1_000
@@ -203,7 +203,9 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
     const manualSync = await service.turnContext.plan('session-a', dummyMessage)
     expect(manualSync?.text).toContain('- Urgent change')
     manualSync?.given({ instructionsRecorded: false })
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await vi.waitFor(async () => {
+      expect((await service.read('workspace-1', 'session-a')).session?.hasPendingUpdate).toBe(false)
+    })
 
     // Context clear (/clear) starts a new epoch and re-injects full memory on next Turn 1.
     records.set(
@@ -288,14 +290,11 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
     // Two overlapping distillNow requests share one in-flight run across the workspace,
     // and live chat turn planning never blocks while distillation LLM work is in flight.
     const first = service.distillNow('workspace-1', 'session-new')
-    await new Promise((resolve) => setTimeout(resolve, 10))
-    const midRead = await service.read('workspace-1', 'session-old')
-    expect(midRead.distilling).toBe(true)
-    const nonBlockingPlan = await Promise.race([
-      service.turnContext.plan('session-old', dummyMessage),
-      new Promise<'timed-out'>((resolve) => setTimeout(() => resolve('timed-out'), 200))
-    ])
-    expect(nonBlockingPlan).not.toBe('timed-out')
+    await vi.waitFor(async () => {
+      expect((await service.read('workspace-1', 'session-old')).distilling).toBe(true)
+    })
+    // Resolves immediately while firstGate holds the in-flight LLM call open (proves no workspace lock held).
+    expect(await service.turnContext.plan('session-old', dummyMessage)).toBeNull()
     const second = service.distillNow('workspace-1', 'session-old')
     releaseFirst()
     const [res1, res2] = await Promise.all([first, second])
@@ -343,5 +342,83 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
     expect(chunks.length).toBe(3)
     expect(chunks[0]).toContain('Step 0')
     expect(chunks[2]).toContain('Step 11')
+  })
+
+  it('applies synced host config on remote hosts even when default sourceControlAi template exists, and distills Antigravity over native ACP', async () => {
+    const captured: {
+      agent: string
+      taskKind?: string
+      model?: string
+      effort?: string
+    }[] = []
+    const { service } = createHarness({
+      records: new Map([['session-a', makeRecord({ sessionId: 'session-a' })]]),
+      // Mimics a remote SSH orcad host whose loaded settings have default empty actions.workspaceMemory.
+      settings: () => ({
+        sourceControlAi: {
+          enabled: true,
+          agentId: null,
+          selectedModelByAgent: {},
+          selectedThinkingByModel: {},
+          customAgentCommand: '',
+          instructionsByOperation: {},
+          actions: { workspaceMemory: { commandInputTemplate: '{basePrompt}' } }
+        }
+      }),
+      readSessionChunks: async () => ({
+        chunks: [
+          'User: Use Antigravity Hydrogen for workspace memory\nAssistant: Wired native ACP distillation for workspace memory.'
+        ],
+        throughSequence: 10
+      }),
+      runDistillation: (input, deps) =>
+        runWorkspaceMemoryDistillation(input, {
+          ...deps,
+          generateText: async (req) => {
+            captured.push({
+              agent: req.agent,
+              taskKind: req.taskKind,
+              model: req.model,
+              effort: req.effort
+            })
+            return JSON.stringify({
+              skip: false,
+              updates: [
+                {
+                  section: 'Decisions & Changes',
+                  op: 'add',
+                  text: 'Workspace memory distills via Antigravity ACP.'
+                }
+              ]
+            })
+          }
+        })
+    })
+
+    await service.syncHostConfig({
+      settings: { enabled: true, idleDistillMinutes: 3, autoInjectDelayMinutes: 5 },
+      recipe: { agentId: 'antigravity', commandInputTemplate: '{basePrompt}' },
+      modelChoice: {
+        selectedModelByAgent: { antigravity: 'gemini-4-hydrogen' },
+        selectedThinkingByModel: { 'gemini-4-hydrogen': 'high' }
+      },
+      customAgentCommand: ''
+    })
+
+    const before = await service.read('workspace-1', 'session-a')
+    expect(before.active).toBe(true)
+    expect(before.extractorAgentId).toBe('antigravity')
+
+    const result = await service.distillNow('workspace-1', 'session-a')
+    expect(result.status).toBe('updated')
+    expect(captured).toEqual([
+      {
+        agent: 'antigravity',
+        taskKind: 'raw',
+        model: 'gemini-4-hydrogen',
+        effort: 'high'
+      }
+    ])
+    expect(result.snapshot.content).toContain('Workspace memory distills via Antigravity ACP.')
   })
 })

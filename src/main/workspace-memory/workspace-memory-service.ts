@@ -73,7 +73,10 @@ export class WorkspaceMemoryService {
 
   private async effectiveSettings(): Promise<WorkspaceMemoryServiceSettings> {
     const local = this.deps.getSettings()
-    if (local.workspaceMemory !== undefined || local.sourceControlAi?.actions?.workspaceMemory) {
+    if (
+      local.workspaceMemory !== undefined ||
+      local.sourceControlAi?.actions?.workspaceMemory?.agentId
+    ) {
       return local
     }
     if (this.hostConfigCache === undefined) {

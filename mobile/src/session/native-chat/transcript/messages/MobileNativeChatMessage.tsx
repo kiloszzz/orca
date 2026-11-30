@@ -41,16 +41,16 @@ import { withoutBackgroundTaskRows } from '../../../../../../src/shared/native-c
 import { ToolRun } from '../tool-results/MobileNativeChatToolRun'
 import type { AgentSessionTurnUsage } from '../../../../../../src/shared/agent-session/conversation-context/agent-session-turn-usage'
 import type { NativeChatTurnStatus } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
-import { styles } from './mobile-native-chat-message-styles'
+import { stylesSheet } from './mobile-native-chat-message-styles'
 import { MobileNativeChatAgentMessageCard } from '../agent-messages/MobileNativeChatAgentMessageCard'
 import { mobileAutomationRow } from '../MobileAutomationSavedRow'
 import { MobileNativeChatVisualContext } from '../../visual/mobile-native-chat-visual-context'
 import { useMobileNativeChatFullMessage } from '../message-content/MobileNativeChatFullContent'
-import { useMobileColorScheme } from '../../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatAnswerProse } from '../message-content/MobileNativeChatAnswerProse'
 import { Prose, userProseText } from '../message-content/MobileNativeChatProse'
 import * as Marks from './MobileNativeChatUserMessageMarks'
+import { useThemedStyles } from '../../../../theme/themed-styles'
 
 export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl({
   message: rowMessage,
@@ -124,7 +124,7 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
   /** A group room draws one time line per turn; otherwise the time line always shows, so the row never shifts when copy appears. */
   withoutMeta?: true
 }): React.JSX.Element {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const { shown: message, showFull, recovery } = useMobileNativeChatFullMessage(rowMessage)
   const agentFrom = message.role === 'user' || message.agentStart ? message.from : undefined
@@ -195,7 +195,7 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
       {turnStatusAbove ? null : statusRow}
     </>
   )
-  const botRow = mobileNativeChatBotCardRow(message, rowId, fontScale, foldedIntoRequest)
+  const botRow = mobileNativeChatBotCardRow(message, rowId, fontScale, foldedIntoRequest, styles)
   if (botRow) {
     return botRow
   }
@@ -402,7 +402,6 @@ export const MobileNativeChatMessage = memo(function MobileNativeChatMessageImpl
         {(message.role === 'user' || message.role === 'assistant') && !agentFrom && !withoutMeta ? (
           <MobileNativeChatMessageMeta
             {...{ message, fontScale, rewindable, interruptedEditable, turnUsage }}
-            rowKey={rowKey ?? message.id}
           />
         ) : null}
       </View>

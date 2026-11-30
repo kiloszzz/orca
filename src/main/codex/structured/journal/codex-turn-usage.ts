@@ -8,6 +8,8 @@ import type { StructuredAgentSessionEventSink } from '../../../native-chat/agent
 import { readRecord } from '../../app-server/codex-item-field-readers'
 import { readCodexTurnId } from '../../app-server/codex-structured-thread-facts'
 import type { CodexRowAttribution } from '../background-work/codex-subagent-linkage'
+import { recordCodexContextUsage } from './codex-context-usage'
+import type { CodexJournalTranslationAdmission } from './codex-structured-journal-contracts'
 import type { CodexJournalActiveTurns } from './codex-structured-journal-translation-turn-state'
 
 type CodexTokenBreakdown = {
@@ -190,5 +192,42 @@ export class CodexTurnUsageTracker {
     }
     this.publishedByKey.set(key, turnUsage)
     writeAgentJournalTurnRow(input.sink, { identity }, { turnUsage }, { publish: true })
+  }
+}
+
+export function createCodexTurnUsageBridge(
+  deps: { sink: StructuredAgentSessionEventSink; now?: () => number },
+  activeTurns: Pick<CodexJournalActiveTurns, 'current' | 'has'>,
+  attributionFor: CodexRowAttribution
+) {
+  const tracker = new CodexTurnUsageTracker()
+  return {
+    started(
+      admission: CodexJournalTranslationAdmission,
+      event: { threadId: string; params: unknown },
+      primaryThreadId: string | null
+    ): CodexJournalTranslationAdmission {
+      if (admission.accepted && event.threadId === primaryThreadId) {
+        tracker.observeTurnStarted(event.threadId, readCodexTurnId(event.params))
+      }
+      return admission
+    },
+    completed(threadId: string, turnId: string): void {
+      tracker.observeTurnCompleted(threadId, turnId)
+    },
+    recordTokenUsage(event: { threadId: string; params: unknown }): void {
+      const input = {
+        sink: deps.sink,
+        activeTurns,
+        attributionFor,
+        threadId: event.threadId,
+        params: event.params
+      }
+      recordCodexContextUsage({ ...input, capturedAt: deps.now?.() ?? Date.now() })
+      tracker.record(input)
+    },
+    clear(): void {
+      tracker.clear()
+    }
   }
 }

@@ -2,8 +2,6 @@ import { useMobileNativeChatGeneratedImageAnswers } from '../message-content/use
 import { useMobileNativeChatTurnDiffs } from './use-mobile-native-chat-turn-diffs'
 import type { MobileNativeChatTurnRow } from '../projection/use-mobile-native-chat-row-props'
 import { useCallback, useMemo } from 'react'
-import { nativeChatAutomationTurnKeys } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-automation-turns'
-import { nativeChatActingTurnKeys } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-acting-turns'
 import { useMobileNativeChatScopedOpenKeys } from './use-mobile-native-chat-scoped-open-keys'
 import { foldBotItemNotes } from '../../../../../../src/shared/bots/bot-item-note-runs'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
@@ -32,6 +30,7 @@ import {
 } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-grouping'
 import { useMobileNativeChatTurnStatus } from './use-mobile-native-chat-turn-status'
 import { mobileNativeChatQuietTurns } from './mobile-native-chat-quiet-turns'
+import { useMobileNativeChatQuietAnswers } from './use-mobile-native-chat-quiet-answers'
 import { structuredAgentTurnOpeningSendPending } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
 
 const NO_TURN_KEYS: readonly undefined[] = []
@@ -158,11 +157,6 @@ export function useMobileNativeChatTurnDisclosure({
   const [expandedReasoning, toggleReasoning] = useMobileNativeChatScopedOpenKeys(scopeKey)
   const [openUserMessages, toggleUserMessage] = useMobileNativeChatScopedOpenKeys(scopeKey)
   const bars = useMemo(() => nativeChatTurnBarRows(rows, turnKeys), [rows, turnKeys])
-  const automationTurns = useMemo(
-    () => nativeChatAutomationTurnKeys(rows, turnKeys),
-    [rows, turnKeys]
-  )
-  const actingTurns = useMemo(() => nativeChatActingTurnKeys(rows, turnKeys), [rows, turnKeys])
 
   const inLiveWorkingTurn = useCallback(
     (index: number) =>
@@ -174,6 +168,7 @@ export function useMobileNativeChatTurnDisclosure({
       ),
     [enabled, isWorking, liveTurnKey, turnKeys, unresolvedRowIds, rows]
   )
+  const answers = useMobileNativeChatQuietAnswers({ enabled, rows, turnKeys, inLiveWorkingTurn })
   const activeActivityText = enabled && isWorking ? (activityText ?? null) : null
   const line = useMemo(
     () =>
@@ -203,6 +198,7 @@ export function useMobileNativeChatTurnDisclosure({
     rows,
     turnKeys,
     receipts,
+    undrawnRows: answers.undrawnRows,
     completedByTurn,
     expandedTurnKeys: expandedTurnIds,
     liveReasoningId,
@@ -218,9 +214,10 @@ export function useMobileNativeChatTurnDisclosure({
     [waiting.listMessages]
   )
   const resolveRow = useCallback(
-    (listIndex: number, message: NativeChatMessage): MobileNativeChatTurnRow =>
-      buildMobileNativeChatTurnRow({
-        index: waiting.indexById?.get(message.id) ?? listIndex,
+    (listIndex: number, message: NativeChatMessage): MobileNativeChatTurnRow => {
+      const index = waiting.indexById?.get(message.id) ?? listIndex
+      const row = buildMobileNativeChatTurnRow({
+        index,
         message,
         rows,
         turnKeys,
@@ -232,8 +229,8 @@ export function useMobileNativeChatTurnDisclosure({
         active,
         completedByTurn,
         expandedTurnIds,
-        automationTurns,
-        actingTurns,
+        automationTurns: answers.automationTurns,
+        actingTurns: answers.actingTurns,
         summaries,
         inLiveWorkingTurn,
         transcript,
@@ -244,11 +241,13 @@ export function useMobileNativeChatTurnDisclosure({
         toggleReasoning,
         openUserMessages,
         toggleUserMessage
-      }),
+      })
+      // A bot's answer that drew only its marker keeps just its turn's bar, as a folded row does.
+      return answers.undrawnRows.has(index) && !row.foldedAway ? { ...row, foldedAway: true } : row
+    },
     [
       turnKeys,
-      automationTurns,
-      actingTurns,
+      answers,
       summaries,
       waiting,
       quiet,

@@ -6,6 +6,7 @@ import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createInheritedOrcaIdentityFirstGuardPlugin } from './config/build-plugins/inherited-orca-identity-banner'
+import { createMainCjsEntryShimPlugin } from './config/build-plugins/main-cjs-entry-shim'
 import { createMainEntryPostBanner } from './config/build-plugins/main-entry-post-banner'
 import {
   createSandboxedScriptBundlesPlugin,
@@ -17,6 +18,8 @@ import {
   createCustomDisabledRendererModulesPlugin
 } from './config/build-plugins/custom-disabled-modules-plugin'
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
+import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
+import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
 import { createProcessHostDevRebuildPlugin } from './config/build-plugins/process-host-dev-rebuild'
 import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
@@ -221,6 +224,7 @@ export const electronViteConfig: UserConfig = {
         plugins: [
           createPlainNodeEntryGuardPlugin(),
           createInheritedOrcaIdentityFirstGuardPlugin(),
+          createMainCjsEntryShimPlugin(),
           createProcessHostDevRebuildPlugin(),
           createDarkBuildMarkerPlugin(),
           createSandboxedScriptBundlesPlugin(),
@@ -273,6 +277,8 @@ export const electronViteConfig: UserConfig = {
       createCustomDisabledRendererModulesPlugin(),
       react(reactPluginOptions()),
       tailwindcss(),
+      createKatexWoff2OnlyPlugin(),
+      createMinifyLocaleJsonPlugin(),
       createPdfjsViewerAssetsPlugin(),
       createViteCacheRetentionPlugin()
     ],

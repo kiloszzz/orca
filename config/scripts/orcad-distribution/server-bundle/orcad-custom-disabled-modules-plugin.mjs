@@ -88,7 +88,8 @@ function buildDisabledOrcadStubs() {
   })
 
   addMethodStubs(stubs, CUSTOM_ENABLED_REVIEW_PROVIDERS.length > 0, {
-    'source-control/gitlab/gitlab.ts': 'GITLAB_METHODS'
+    'source-control/gitlab/gitlab.ts': 'GITLAB_METHODS',
+    'source-control/bitbucket/bitbucket.ts': 'BITBUCKET_METHODS'
   })
 
   // Keep PLUGIN_METHODS (plugins.list) intact for paired clients; prune disabled dev/view handlers only.

@@ -19,21 +19,12 @@ import {
   watchProviderAccounts
 } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
-import {
-  getAccountsCodexSearchEntries,
-  getAccountsCursorSearchEntries,
-  getAccountsGrokSearchEntries,
-  getAccountsAntigravitySearchEntries,
-  getAccountsLocationSearchEntries,
-  getAccountsMiniMaxSearchEntries,
-  getAccountsOpencodeSearchEntries,
-  getAccountsZcodePlanSearchEntries
-} from './accounts-search'
+import * as accountSearch from './accounts-search'
 import { getRemoteAccountsPaneScope } from '../../provider-accounts/provider-account-scope'
 import { ProviderHostScopeControl } from '../../provider-accounts/ProviderHostScopeControl'
 import { SettingsSectionStack } from '../section-layout/SettingsSectionStack'
 import { matchesSettingsSearch } from '../search/settings-search'
-import { getCodexAccountAuthWarning } from './codex/codex-account-auth-warning'
+import { getCodexAccountAuthWarning } from '../../../../../shared/agent-accounts/codex/codex-account-auth-warning'
 import { getCodexConfigSyncWarning } from './codex/codex-config-sync-warning'
 import {
   getProviderAccountActiveIdForView,
@@ -65,7 +56,10 @@ import { renderOpenCodeAccountsSection } from './providers/accounts-pane-opencod
 import { MiniMaxAccountsSection } from './usage/MiniMaxAccountsSection'
 import { useUsageHostSettings } from './usage/use-usage-host-settings'
 import { ManagedDataAccountsSection } from './providers/ManagedDataAccountsSection'
-import { isCustomEnabledRateLimitProvider } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  isCustomEnabledRateLimitProvider as show,
+  isCustomEnabledTuiAgent
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import { renderAccountsRemovalDialogs } from './accounts-pane-removal-dialogs'
 
 export function AccountsPane({
@@ -152,8 +146,10 @@ export function AccountsPane({
     environmentId: string
     rateLimits: RateLimitState | null
   } | null>(null)
-  const claudeSectionShown = matchesSettingsSearch(searchQuery, getAccountsClaudeSearchEntries())
-  const codexSectionShown = matchesSettingsSearch(searchQuery, getAccountsCodexSearchEntries())
+  const matches = (entries: Parameters<typeof matchesSettingsSearch>[1]): boolean =>
+    matchesSettingsSearch(searchQuery, entries)
+  const claudeSectionShown = matches(getAccountsClaudeSearchEntries())
+  const codexSectionShown = matches(accountSearch.getAccountsCodexSearchEntries())
   const { claudeAccountPlans, codexAccountPlans } = useObservedAccountPlans({
     isRemoteAccountScope,
     ownerUsage:
@@ -281,9 +277,7 @@ export function AccountsPane({
         )
       }
     })
-    return () => {
-      watcher.close()
-    }
+    return () => watcher.close()
   }, [scopeEnvironmentId])
 
   // One construction site: each runner reads the owner ref only when its action settles.
@@ -357,24 +351,18 @@ export function AccountsPane({
   }
   // A desktop reads Grok/Cursor from its own files; the web client gets its server's meter.
   const readsOwnerGrokCursor = !isRemoteAccountScope || isWebClientLocation()
-  const show = isCustomEnabledRateLimitProvider
+  const managedDataShown = !searchQuery || /opencode|devin|account/i.test(searchQuery)
   const visibleSections = [
-    show('opencode-go') && (!searchQuery || /opencode|devin|account/i.test(searchQuery)) ? (
-      <div key={accountOwnerKey} className="space-y-8">
-        <ManagedDataAccountsSection provider="opencode" target={accountOwner} />
-        <ManagedDataAccountsSection provider="devin" target={accountOwner} />
-      </div>
-    ) : null,
     wslSupportedPlatform &&
     !isRemoteAccountScope &&
     !wslHostDistro &&
-    matchesSettingsSearch(searchQuery, getAccountsLocationSearchEntries())
+    matches(accountSearch.getAccountsLocationSearchEntries())
       ? renderAccountsLocationSection(model, t)
       : null,
     show('claude') && claudeSectionShown ? renderClaudeAccountsSection(model, t, intlLocale) : null,
     show('codex') && codexSectionShown ? renderCodexAccountsSection(model, t, intlLocale) : null,
-    show('antigravity') &&
-    matchesSettingsSearch(searchQuery, getAccountsAntigravitySearchEntries()) ? (
+    isCustomEnabledTuiAgent('antigravity') &&
+    matches(accountSearch.getAccountsAntigravitySearchEntries()) ? (
       <AntigravityAccountsSection
         key={`antigravity:${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
         owner={accountOwner}
@@ -383,10 +371,25 @@ export function AccountsPane({
         ownerPlatform={accountOwnerPlatform}
       />
     ) : null,
-    show('opencode-go') && matchesSettingsSearch(searchQuery, getAccountsOpencodeSearchEntries())
+    show('grok') &&
+    readsOwnerGrokCursor &&
+    matches(accountSearch.getAccountsGrokSearchEntries()) ? (
+      <GrokAccountsSection key="grok" />
+    ) : null,
+    show('opencode-go') && managedDataShown ? (
+      <ManagedDataAccountsSection key={accountOwnerKey} provider="opencode" target={accountOwner} />
+    ) : null,
+    show('opencode-go') && matches(accountSearch.getAccountsOpencodeSearchEntries())
       ? renderOpenCodeAccountsSection(model, t)
       : null,
-    show('minimax') && matchesSettingsSearch(searchQuery, getAccountsMiniMaxSearchEntries()) ? (
+    isCustomEnabledTuiAgent('devin') && managedDataShown ? (
+      <ManagedDataAccountsSection
+        key={`devin:${accountOwnerKey}`}
+        provider="devin"
+        target={accountOwner}
+      />
+    ) : null,
+    show('minimax') && matches(accountSearch.getAccountsMiniMaxSearchEntries()) ? (
       <MiniMaxAccountsSection
         key={`minimax:${accountOwnerKey}`}
         host={usageCredentialHost}
@@ -395,17 +398,12 @@ export function AccountsPane({
         recordFeatureInteraction={recordFeatureInteraction}
       />
     ) : null,
-    show('grok') &&
-    readsOwnerGrokCursor &&
-    matchesSettingsSearch(searchQuery, getAccountsGrokSearchEntries()) ? (
-      <GrokAccountsSection key="grok" />
-    ) : null,
     show('cursor') &&
     readsOwnerGrokCursor &&
-    matchesSettingsSearch(searchQuery, getAccountsCursorSearchEntries()) ? (
+    matches(accountSearch.getAccountsCursorSearchEntries()) ? (
       <CursorAccountsSection key="cursor" />
     ) : null,
-    show('zcode') && matchesSettingsSearch(searchQuery, getAccountsZcodePlanSearchEntries()) ? (
+    show('zcode') && matches(accountSearch.getAccountsZcodePlanSearchEntries()) ? (
       <ZcodePlanAccountsSection
         key={`zcode:${accountOwnerKey}`}
         host={usageCredentialHost}

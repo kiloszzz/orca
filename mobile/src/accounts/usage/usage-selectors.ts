@@ -92,7 +92,8 @@ const ENABLED_RATE_LIMIT_PROVIDERS = new Set<string>(CUSTOM_ENABLED_RATE_LIMIT_P
 export function getOtherUsageProviders(snapshot: AccountsSnapshot): ProviderRateLimits[] {
   const providers: ProviderRateLimits[] = []
   for (const [slot, value] of Object.entries(snapshot.rateLimits)) {
-    if (slot === 'claude' || slot === 'codex') {
+    // Older hosts still publish Antigravity usage, which Orca no longer shows.
+    if (slot === 'claude' || slot === 'codex' || slot === 'antigravity') {
       continue
     }
     const parsed = ProviderRateLimitsSchema.safeParse(value)

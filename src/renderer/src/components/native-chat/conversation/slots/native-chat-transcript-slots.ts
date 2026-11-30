@@ -39,13 +39,14 @@ import {
 
 import type { NativeChatTranscriptSlotsInput } from './native-chat-transcript-input'
 import {
-  nativeChatSideChatForkPoint,
   nativeChatSlotOffersFork,
   type NativeChatSideChatForkPoint
 } from '../../messages/actions/native-chat-side-chat-fork-point'
 import { markNativeChatResponseActionsHang } from './native-chat-response-actions-hang'
+import { markNativeChatBarsOverCompaction } from './native-chat-bar-over-compaction'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
 import { collectInterruptedEditableMessageIds } from '../../../../../../shared/native-chat/transcript/turns/native-chat-interrupted-message-edit'
+import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
 
 export type NativeChatTranscriptSlot = NativeChatMessageSlot | NativeChatSubagentHeadSlot
@@ -75,6 +76,8 @@ export type NativeChatMessageSlot = {
   status: NativeChatTurnStatus | undefined
   /** Provider-opened turns have no prompt; draw their bar at the turn position. */
   statusAbove?: boolean
+  /** The bar sits right above a compaction row, whose own rules replace the bar's. */
+  barMeetsCompaction?: boolean
   /** In a quiet turn that just settled, what fades out and then goes: the row, or only its bar. */
   leaving?: 'row' | 'bar'
   /** Fold prose/tools behind turn status while retaining work that outlives the turn. */
@@ -134,45 +137,47 @@ export function buildNativeChatTranscript(
   /** Settled quiet turns, drawn or still fading out. */
   quietTurnKeys: ReadonlySet<string>
 } {
-  const {
-    imageSources = nativeChatMarkdownImageSources,
-    unresolvedRowIds,
-    typography,
-    turnKeys,
-    liveTurnKey,
-    receipts,
-    turnStatuses,
-    turnDiffs,
-    openedPullRequests: openedPullRequestsByTurn,
-    expandedTurnKeys,
-    isWorking,
-    lifecycleWorking,
-    subagentHeads = NO_SUBAGENT_HEADS,
-    liveReasoningId = null,
-    forkOffer
-  } = input
+  const { typography, turnKeys, liveTurnKey, receipts, turnStatuses, forkOffer } = input
+  const subagentHeads = input.subagentHeads ?? NO_SUBAGENT_HEADS
+  const imageSources = input.imageSources ?? nativeChatMarkdownImageSources
   const settledTurnKeys = new Set(
-    Object.entries(turnStatuses.completedByTurn)
-      .filter(([, status]) => status.workedSeconds != null)
-      .map(([turnKey]) => turnKey)
+    Object.entries(turnStatuses.completedByTurn).flatMap(([k, s]) =>
+      s.workedSeconds != null ? [k] : []
+    )
   )
   const { quiet, leaving, messages } = nativeChatShownRows(input, settledTurnKeys, imageSources)
-  // Share row rendering facts with fold selection so answer detection agrees with visible prose.
-  const foldRows = messages.map((message, index) =>
-    nativeChatTurnFoldRow(message, turnKeys[index], receipts.get(message.id))
-  )
-  // Liveness follows the turn frontier, not a call’s stale running flag.
-  const trailingRunIndex = messages.findLastIndex((message) =>
-    nativeChatRowSpeaksOrActs(message, nativeChatRowRendersProse(message), receipts)
-  )
-  const { foldedRows, foldableTurnKeys } = nativeChatTurnFold({
-    rows: foldRows,
-    settledTurnKeys,
-    expandedTurnKeys
-  })
-  const bars = nativeChatTurnBarRows(messages, turnKeys)
   const automationTurns = nativeChatAutomationTurnKeys(messages, turnKeys)
   const actingTurns = nativeChatActingTurnKeys(messages, turnKeys)
+  const working = input.isWorking || input.lifecycleWorking
+  const workingRows = messages.map((m, i) =>
+    isNativeChatRowInLiveWorkingTurn(
+      turnKeys[i],
+      liveTurnKey,
+      working,
+      input.unresolvedRowIds?.has(m.id)
+    )
+  )
+  const undrawn = nativeChatUndrawnAnswerSlots(input, messages, {
+    automationTurns,
+    actingTurns,
+    workingRows,
+    hidden: quiet.rows
+  })
+  // Liveness follows the turn frontier, not a call’s stale running flag; undrawn answers are no frontier.
+  const trailingRunIndex = messages.findLastIndex(
+    (row, i) =>
+      !undrawn.rows.has(i) &&
+      nativeChatRowSpeaksOrActs(row, nativeChatRowRendersProse(row), receipts)
+  )
+  // Share row rendering facts with fold selection so answer detection agrees with visible prose.
+  const { foldedRows, foldableTurnKeys } = nativeChatTurnFold({
+    rows: messages.map((message, index) =>
+      nativeChatTurnFoldRow(message, turnKeys[index], receipts.get(message.id))
+    ),
+    settledTurnKeys,
+    expandedTurnKeys: input.expandedTurnKeys
+  })
+  const bars = nativeChatTurnBarRows(messages, turnKeys)
   const introTurn = nativeChatBotIntroTurn(input, messages)
   const interruptedEditableIds = collectInterruptedEditableMessageIds({
     messages,
@@ -181,12 +186,9 @@ export function buildNativeChatTranscript(
     liveTurnKey
   })
   // Turn rows can interleave with other prompts; emit one rollup after their last row.
-  const lastRowByTurn = new Map<string, number>()
-  turnKeys.forEach((turnKey, index) => {
-    if (turnKey !== undefined) {
-      lastRowByTurn.set(turnKey, index)
-    }
-  })
+  const lastRowByTurn = new Map(
+    turnKeys.flatMap((turnKey, index) => (turnKey !== undefined ? [[turnKey, index] as const] : []))
+  )
   const slots: NativeChatTranscriptSlot[] = []
   let nextHead = 0
   /** Heads whose first row comes before `message`; undefined flushes the rest. */
@@ -221,31 +223,26 @@ export function buildNativeChatTranscript(
           ? (turnStatuses.active ?? undefined)
           : (turnStatuses.completedByTurn[turnKey] ?? undefined)
     const endsTurn = turnKey !== undefined && lastRowByTurn.get(turnKey) === index
-    const turnDiff = endsTurn ? turnDiffs.get(turnKey) : undefined
-    const openedPullRequests = endsTurn ? openedPullRequestsByTurn?.get(turnKey) : undefined
-    const folded = foldedRows.has(index)
+    const turnDiff = endsTurn ? input.turnDiffs.get(turnKey) : undefined
+    const openedPullRequests = endsTurn ? input.openedPullRequests?.get(turnKey) : undefined
+    // An undrawn answer draws only its bar, as a folded row does.
+    const folded = foldedRows.has(index) || undrawn.rows.has(index)
     // Exclude nondrawing folded rows so virtualized estimates cannot leave empty gaps.
-    const activeTurnIsWorking = isNativeChatRowInLiveWorkingTurn(
-      turnKey,
-      liveTurnKey,
-      isWorking || lifecycleWorking,
-      unresolvedRowIds?.has(message.id)
-    )
     const drawsRow =
       receipt !== undefined ||
       (!folded &&
         message.mergedInto === undefined &&
         (isNativeChatOrcaCard(message) || nativeChatRowRendersContent(message.blocks)) &&
-        message.id !== liveReasoningId)
+        message.id !== (input.liveReasoningId ?? null))
     if (drawsRow || status || turnDiff || openedPullRequests) {
       slots.push({
         kind: 'message',
         message,
         turnKey,
-        activeTurnIsWorking,
+        activeTurnIsWorking: workingRows[index]!,
         trailingRun: index === trailingRunIndex,
         receipt,
-        status: status ?? undefined,
+        status,
         statusAbove: bar?.above === true && status !== undefined,
         ...(leaving.rows.has(index)
           ? { leaving: 'row' as const }
@@ -256,12 +253,12 @@ export function buildNativeChatTranscript(
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
         ...(interruptedEditableIds.has(message.id) &&
-          !activeTurnIsWorking && { interruptedEditable: true as const }),
+          !workingRows[index] && { interruptedEditable: true as const }),
         turnDiff,
         openedPullRequests,
         estimatedHeight: nativeChatMessageSlotHeight(
           message,
-          { receipt, status: status ?? undefined, turnDiff, openedPullRequests, folded },
+          { receipt, status, turnDiff, openedPullRequests, folded },
           typography
         )
       })
@@ -284,20 +281,18 @@ export function buildNativeChatTranscript(
     if (forkOffer && nativeChatSlotOffersFork(slot, forkOffer)) {
       newestOffered = slot
     }
-    if (slot.turnKey === undefined) {
-      continue
-    }
-    slot.endsResponse = false
-    if (!slot.drawsMessage || slot.message.role !== 'assistant' || slot.turnKey === introTurn) {
-      continue
-    }
-    if (
-      !slot.message.blocks.some(isImageOperation) &&
-      nativeChatAgentRowWords(slot.message, t).length > 0
-    ) {
-      lastWordsByTurn.set(slot.turnKey, slot)
-    } else if (nativeChatAgentRowHasImages(slot.message, t)) {
-      lastImageByTurn.set(slot.turnKey, slot)
+    if (slot.turnKey !== undefined) {
+      slot.endsResponse = false
+      if (slot.drawsMessage && slot.message.role === 'assistant' && slot.turnKey !== introTurn) {
+        if (
+          !slot.message.blocks.some(isImageOperation) &&
+          nativeChatAgentRowWords(slot.message, t).length > 0
+        ) {
+          lastWordsByTurn.set(slot.turnKey, slot)
+        } else if (nativeChatAgentRowHasImages(slot.message, t)) {
+          lastImageByTurn.set(slot.turnKey, slot)
+        }
+      }
     }
   }
   for (const [turnKey, slot] of new Map([...lastImageByTurn, ...lastWordsByTurn])) {
@@ -316,7 +311,7 @@ export function buildNativeChatTranscript(
       (slot.endsResponse === true ||
         (slot.endsResponse === undefined && nativeChatAgentRowWords(slot.message, t).length > 0))
   )
-  if (latestResponse?.kind === 'message') {
+  if (latestResponse?.kind === 'message' && !undrawn.inLaterTurn(latestResponse)) {
     latestResponse.latestResponse = true
   }
   for (let index = 0; index < drawn.length - 1; index += 1) {
@@ -337,11 +332,10 @@ export function buildNativeChatTranscript(
   }
   markNativeChatResponseActionsHang(drawn, typography)
   markNativeChatActivityJoins(drawn, typography)
+  markNativeChatBarsOverCompaction(drawn, typography)
   return {
     slots: drawn,
     quietTurnKeys: leaving.turns.size ? new Set([...quiet.turns, ...leaving.turns]) : quiet.turns,
-    forkPoint: forkOffer
-      ? nativeChatSideChatForkPoint(newestOffered, isWorking || lifecycleWorking)
-      : null
+    forkPoint: forkOffer ? undrawn.forkPoint(newestOffered, forkOffer, working) : null
   }
 }

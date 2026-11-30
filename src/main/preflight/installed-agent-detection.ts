@@ -27,15 +27,21 @@ export type InstalledAgentDetectionOptions = {
   disabledTuiAgents?: readonly TuiAgent[]
   /** Settings → Agents command overrides on this host; a resolvable override counts as installed. */
   agentCmdOverrides?: Partial<Record<TuiAgent, string>> | null
+  /** Probe only this agent, for a caller that checks one agent rather than listing them all. */
+  onlyTuiAgent?: TuiAgent
 }
 
 function activeDetectionCommands(
   options?: InstalledAgentDetectionOptions
 ): TuiAgentDetectionCommand[] {
   const disabled = new Set(normalizeDisabledTuiAgents(options?.disabledTuiAgents))
+  const only = options?.onlyTuiAgent
   // Probe only agents enabled in this custom build (and not disabled in settings).
   return KNOWN_TUI_AGENT_DETECTION_COMMANDS.filter(
-    (command) => isCustomEnabledTuiAgent(command.id) && !disabled.has(command.id)
+    (command) =>
+      isCustomEnabledTuiAgent(command.id) &&
+      !disabled.has(command.id) &&
+      (!only || command.id === only)
   )
 }
 
@@ -101,6 +107,9 @@ export async function detectInstalledAgents(
 ): Promise<string[]> {
   const runtime = getPreflightWslTarget(context) ? 'wsl' : process.platform
   const commands = activeDetectionCommands(options)
+  if (commands.length === 0) {
+    return []
+  }
   // Why: a CLI outside PATH (e.g. agy in a custom install dir) is reachable only through its override.
   const overrides = overrideProbeCommands(commands, options?.agentCmdOverrides, runtime)
   const probeCommands = [

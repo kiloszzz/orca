@@ -3,9 +3,9 @@ import { Pressable } from 'react-native'
 import { Pencil } from 'lucide-react-native'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { colors, radii } from '../../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../../theme/use-mobile-color-scheme'
+import { radii } from '../../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatRowOverlaysContext } from './mobile-native-chat-row-overlays'
 
 /** Returns an interrupted user message's text and images back to the composer for editing. */
@@ -14,7 +14,8 @@ export function MobileNativeChatEditMessageButton({
 }: {
   message: NativeChatMessage
 }): React.JSX.Element | null {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const { editMessage } = useContext(MobileNativeChatRowOverlaysContext)
   if (!editMessage) {
@@ -34,7 +35,7 @@ export function MobileNativeChatEditMessageButton({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   button: {
     width: 24,
     height: 24,

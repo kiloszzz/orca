@@ -4,9 +4,9 @@ import { View } from 'react-native'
 import type { AgentWorkingMode } from '../../../../src/shared/agent-status/contracts/agent-status-types'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { colors, radii } from '../../theme/mobile-theme'
-import { themedStyleSheet } from '../../theme/themed-styles'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { radii, type MobilePalette } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useReducedMotionEnabled } from '../../platform/accessibility/use-reduced-motion'
 import { ArrivalFade } from '../../components/motion/ArrivalFade'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
@@ -17,7 +17,9 @@ const STATUS_SLOT_SIZE = 12
 export type AgentSpinnerStatus = WorktreeStatus | 'blocked' | 'waiting'
 
 // Match desktop sidebar StatusIndicator colors/sizes for the worktree rollup; palette distinguishes moving/alive/completed states.
-const agentStatusColors = (): Record<Exclude<WorktreeStatus, 'permission'>, string> => ({
+const agentStatusColors = (
+  colors: MobilePalette
+): Record<Exclude<WorktreeStatus, 'permission'>, string> => ({
   working: '#eab308',
   monitoring: '#eab308',
   active: '#10b981',
@@ -38,6 +40,7 @@ export function AgentSpinner({
   workingMode?: AgentWorkingMode
   unread?: boolean
 }) {
+  const styles = useThemedStyles(stylesSheet)
   const [startedEmpty] = useState(status === null)
   if (startedEmpty) {
     return <ArrivingAgentStatus status={status} workingMode={workingMode} unread={unread} />
@@ -59,6 +62,7 @@ function ArrivingAgentStatus({
   workingMode?: AgentWorkingMode
   unread: boolean
 }) {
+  const styles = useThemedStyles(stylesSheet)
   const reducedMotion = useReducedMotionEnabled()
   if (status === null) {
     return <View style={styles.wrapper} />
@@ -80,10 +84,11 @@ function AgentStatusGlyph({
   unread: boolean
 }) {
   const t = useMobileTranslation()
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   if (status === 'blocked' || status === 'waiting' || status === 'permission') {
     return (
-      <View accessible style={styles.wrapper} accessibilityLabel={agentStateLabel(status)}>
+      <View accessible style={styles.wrapper} accessibilityLabel={agentStateLabel(status, t)}>
         <AgentQuestionIcon size={STATUS_SLOT_SIZE} />
       </View>
     )
@@ -92,7 +97,7 @@ function AgentStatusGlyph({
   const monitoring =
     status === 'monitoring' || (status === 'working' && workingMode === 'monitoring')
 
-  const palette = agentStatusColors()
+  const palette = agentStatusColors(colors)
   const color = palette[status] ?? palette.inactive
 
   if (monitoring) {
@@ -141,7 +146,7 @@ function AgentStatusGlyph({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   // Match desktop 12px shell/8px glyph so row baseline remains stable through status transitions.
   wrapper: {
     width: STATUS_SLOT_SIZE,
@@ -164,7 +169,7 @@ const styles = themedStyleSheet(() => ({
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: agentStatusColors().unconfirmed
+    borderColor: agentStatusColors(colors).unconfirmed
   },
   spinner: {
     width: 8,

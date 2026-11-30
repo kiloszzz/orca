@@ -6,14 +6,17 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { AgentSessionStatusSummary } from '../../../../../../shared/agent-session/agent-session-wire'
-import { structuredAgentSessionPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   getStructuredAgentSessionStatusFeed,
   structuredAgentSessionStatusFeedKey
 } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
 import { useAppStore } from '@/store'
-import type { StructuredTab } from './structured-agent-session-tabs'
+import {
+  getStructuredAgentSessionTabsByPaneKey,
+  type StructuredTab
+} from './structured-agent-session-tabs'
 import {
   openedStructuredSessionsByHost,
   projectSidebarBackgroundSessions,
@@ -61,9 +64,7 @@ function recompute(): void {
       tab
     ])
   )
-  currentByPaneKey = new Map(
-    current.map((tab) => [structuredAgentSessionPaneKey(tab.id, tab.entityId), tab])
-  )
+  currentByPaneKey = new Map(current.map((tab) => [chatPaneKey(tab.entityId), tab]))
   listeners.forEach((listener) => listener())
 }
 
@@ -198,7 +199,7 @@ export function findSidebarBackgroundSessionTabForState(
     }
   }
   for (const tab of readSidebarBackgroundSessionTabsForState(state)) {
-    if (structuredAgentSessionPaneKey(tab.id, tab.entityId) === paneKey) {
+    if (chatPaneKey(tab.entityId) === paneKey) {
       return tab
     }
   }
@@ -222,6 +223,58 @@ export function joinSidebarBackgroundSessions(
     lastJoined = { sidebar, tabs, joined: [...sidebar, ...tabs] }
   }
   return lastJoined.joined
+}
+
+export function stageSidebarBackgroundSessionTopology(input: {
+  state: SidebarBackgroundTabsState
+  previousTabs: SidebarBackgroundTabsState['unifiedTabsByWorktree'] | undefined
+  priorBackgroundTabs: readonly StructuredTab[]
+  represented: { set(key: string, tab: StructuredTab): void; delete(key: string): void }
+  nextTabOwners: Map<string, string | null>
+  changedTabs: Set<string>
+  changedKeys: Set<string>
+}): readonly StructuredTab[] {
+  const {
+    state,
+    previousTabs,
+    priorBackgroundTabs,
+    represented,
+    nextTabOwners,
+    changedTabs,
+    changedKeys
+  } = input
+  const backgroundTabs = readSidebarBackgroundSessionTabsForState(state)
+  if (
+    (backgroundTabs.length === 0 && priorBackgroundTabs.length === 0) ||
+    (state.unifiedTabsByWorktree === previousTabs && backgroundTabs === priorBackgroundTabs)
+  ) {
+    return backgroundTabs
+  }
+  const openTabsByPaneKey = getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree)
+  const nextBgByPaneKey = new Map(backgroundTabs.map((tab) => [chatPaneKey(tab.entityId), tab]))
+  const priorBgByPaneKey = new Map(
+    priorBackgroundTabs.map((tab) => [chatPaneKey(tab.entityId), tab])
+  )
+  for (const [key, oldTab] of priorBgByPaneKey) {
+    if (!nextBgByPaneKey.has(key) && !openTabsByPaneKey.has(key)) {
+      changedTabs.add(oldTab.id)
+      changedKeys.add(key)
+      represented.delete(key)
+      nextTabOwners.set(oldTab.id, null)
+    }
+  }
+  for (const [key, tab] of nextBgByPaneKey) {
+    if (openTabsByPaneKey.has(key)) {
+      continue
+    }
+    represented.set(key, tab)
+    nextTabOwners.set(tab.id, tab.worktreeId)
+    if (priorBgByPaneKey.get(key) !== tab || changedKeys.has(key) || changedTabs.has(tab.id)) {
+      changedTabs.add(tab.id)
+      changedKeys.add(key)
+    }
+  }
+  return backgroundTabs
 }
 
 export type SidebarBackgroundSummary = AgentSessionStatusSummary

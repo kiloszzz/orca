@@ -12,9 +12,9 @@ import {
   type ViewStyle
 } from 'react-native'
 import { triggerSelection } from '../../../../platform/haptics/haptics'
-import { colors, feedback } from '../../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../../theme/use-mobile-color-scheme'
+import { feedback } from '../../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 
 const HOLD_DURATION_MS = 900
 
@@ -34,7 +34,8 @@ export function MobileDestructiveHoldButton({
   style?: StyleProp<ViewStyle>
   labelStyle?: StyleProp<TextStyle>
 }): React.JSX.Element {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const progress = useRef(new Animated.Value(0)).current
   const animRef = useRef<Animated.CompositeAnimation | null>(null)
   const completedRef = useRef(false)
@@ -121,7 +122,7 @@ export function MobileDestructiveHoldButton({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   button: {
     overflow: 'hidden',
     position: 'relative',

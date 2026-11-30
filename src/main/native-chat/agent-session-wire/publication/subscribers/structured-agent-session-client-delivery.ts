@@ -165,7 +165,6 @@ export class StructuredAgentSessionClientDelivery {
   publishStatus = (sessionId: string): void => void this.statusFeed.publish(sessionId)
   publishTabVisibility = (sessionId: string): void =>
     this.statusFeed.publishTabVisibility(sessionId)
-  removeStatus = (sessionId: string): void => this.statusFeed.remove(sessionId)
   publishConversationName = (sessionId: string): void =>
     this.statusFeed.publishConversationName(sessionId)
   publishRecordNotes = (sessionId: string): void => this.statusFeed.publishRecordNotes(sessionId)
@@ -267,6 +266,8 @@ export class StructuredAgentSessionClientDelivery {
 
   subscribeStatus = (subscriber: StatusSubscriber) => this.statusFeed.subscribe(subscriber)
   forgetStatus = (sessionId: string): void => this.statusFeed.forget(sessionId)
+  removeStatus: StructuredAgentSessionStatusFeed['remove'] = (sessions) =>
+    this.statusFeed.remove(sessions)
 
   readStatusSummary = (sessionId: string): AgentSessionStatusSummary | undefined =>
     this.statusFeed.readPublished(sessionId)

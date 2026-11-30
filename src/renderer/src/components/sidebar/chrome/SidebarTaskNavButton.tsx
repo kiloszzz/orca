@@ -16,8 +16,8 @@ import { useAppStore } from '@/store/index'
 import { useRepoMap } from '@/store/repos/use-repository-catalog'
 import { useTranslate } from '@/i18n/use-translate'
 import { isGitRepoKind } from '../../../../../shared/repository/repo-kind'
-import { getTaskPresetQuery } from '../../../../../shared/work-items/task-preset-query'
 import { isCustomEnabledTaskProvider } from '../../../../../shared/custom-build/custom-feature-profile'
+import { getGitHubLandingQuery } from '../../../../../shared/work-items/task-github-search'
 import {
   ENABLED_TASK_PROVIDERS,
   normalizeVisibleTaskProviders,
@@ -88,7 +88,9 @@ function SidebarTaskNavButtonContent(): React.JSX.Element | null {
   const checkLinearConnection = useAppStore((s) => s.checkLinearConnection)
   const prefetchWorkItems = useAppStore((s) => s.prefetchWorkItems)
   const activeRepoId = useAppStore((s) => s.activeRepoId)
-  const defaultTaskViewPreset = useAppStore((s) => s.settings?.defaultTaskViewPreset ?? 'all')
+  const landingTaskQuery = useAppStore((s) =>
+    getGitHubLandingQuery(s.taskResumeState, s.settings?.defaultTaskViewPreset)
+  )
   const preferredVisibleTaskProviders = React.useMemo(
     () => normalizeVisibleTaskProviders(rawVisibleTaskProviders),
     [rawVisibleTaskProviders]
@@ -140,21 +142,9 @@ function SidebarTaskNavButtonContent(): React.JSX.Element | null {
     const activeGitRepo = activeRepo && isGitRepoKind(activeRepo) ? activeRepo : null
     const firstGitRepo = activeGitRepo ?? repos.find((r) => isGitRepoKind(r))
     if (firstGitRepo?.path) {
-      prefetchWorkItems(
-        firstGitRepo.id,
-        firstGitRepo.path,
-        PER_REPO_FETCH_LIMIT,
-        getTaskPresetQuery(defaultTaskViewPreset)
-      )
+      prefetchWorkItems(firstGitRepo.id, firstGitRepo.path, PER_REPO_FETCH_LIMIT, landingTaskQuery)
     }
-  }, [
-    activeRepoId,
-    defaultTaskViewPreset,
-    prefetchWorkItems,
-    repoMap,
-    repos,
-    resolvedDefaultTaskSource
-  ])
+  }, [activeRepoId, landingTaskQuery, prefetchWorkItems, repoMap, repos, resolvedDefaultTaskSource])
 
   const hideTasksButton = React.useCallback(() => {
     void updateSettings({ showTasksButton: false })

@@ -54,7 +54,6 @@ const USAGE_INTERACTION_ITEMS = new Set<StatusBarItem>([
   'codex',
   'opencode-go',
   'kimi',
-  'antigravity',
   'minimax',
   'grok',
   'cursor',

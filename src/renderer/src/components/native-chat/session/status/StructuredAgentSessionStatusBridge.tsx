@@ -14,6 +14,8 @@ import {
 } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
 import {
   getStructuredAgentSessionTabsInWorkspace,
+  structuredTabPaneKey,
+  structuredTabsShowingConversation,
   type StructuredTab
 } from './structured-agent-session-tabs'
 import { readTabMapChanges } from '@/store/record-transitions/keyed-record-change-reads'
@@ -314,7 +316,12 @@ function installStatusProjection(): () => void {
             ...getStructuredAgentSessionTabsInWorkspace(source, workspaceId)
           ])
         ]
-        retiring.push(...membership.reconcileTabs(listed, changes.tabIds, placeTab))
+        retiring.push(
+          ...membership.reconcileTabs(listed, changes.tabIds, placeTab, (paneKey) => [
+            ...structuredTabsShowingConversation(source, paneKey),
+            ...botTabs.filter((tab) => structuredTabPaneKey(tab) === paneKey)
+          ])
+        )
         tabs = null
       } else {
         retiring.push(...reconcileFromSnapshot(source, placeTab))

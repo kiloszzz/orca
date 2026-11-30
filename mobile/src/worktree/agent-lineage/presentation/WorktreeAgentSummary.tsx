@@ -2,9 +2,9 @@ import { Bell, ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Pressable, Text, View } from 'react-native'
 import type { AgentRowHighlightTone } from '../../../../../src/shared/agent-row-dot-state'
 import type { RuntimeWorktreeAgentRow } from '../../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
-import { colors, radii, spacing } from '../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
+import { radii, spacing } from '../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
+import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { agentDotState } from '../agent-row-display'
 import { listedAgentVerdict } from '../../../agents/agent-list-rows'
 import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
@@ -34,7 +34,8 @@ export function WorktreeAgentSummary({
   now,
   onToggle
 }: Props) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const visibleAgents = agents.slice(0, MAX_VISIBLE_AGENTS)
   const hiddenCount = agents.length - visibleAgents.length
@@ -145,7 +146,7 @@ export function WorktreeAgentSummary({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   summary: {
     minHeight: 24,
     flexDirection: 'row',

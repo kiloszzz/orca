@@ -1,6 +1,7 @@
+import { CODEX_RELAY_CONTINUATION_RETIRED } from '../../app-server/codex-relay-item-continuation'
+import { retireCodexRelayContinuation } from './codex-relay-continuation-retire'
 import { createCodexProviderActivityReader } from '../../../native-chat/agent-session-wire/providers/provider-frame-activity'
-import { recordCodexContextUsage } from './codex-context-usage'
-import { CodexTurnUsageTracker } from './codex-turn-usage'
+import { createCodexTurnUsageBridge } from './codex-turn-usage'
 import { CODEX_TOKEN_USAGE_METHOD } from '../background-work/codex-subagent-activity'
 import {
   CODEX_JOURNAL_ADMITTED,
@@ -59,7 +60,7 @@ function createCodexTranslation(
       ? CODEX_JOURNAL_ADMITTED
       : { accepted: false, reason: 'backpressure' }
   let readActivity = createCodexProviderActivityReader()
-  const turnUsage = new CodexTurnUsageTracker()
+  const turnUsage = createCodexTurnUsageBridge(deps, activeTurns, attributionFor)
   const resetActivity = (threadId: string): void => {
     if (threadId === (deps.primaryThreadId?.() ?? null)) {
       readActivity = createCodexProviderActivityReader()
@@ -105,6 +106,13 @@ function createCodexTranslation(
   }
 
   return {
+    seedTurnOrdinals: (threadId, turnId, ids) =>
+      ids.forEach((id) => items.ordinals.ordinalFor(threadId, turnId, id)),
+    seedRunningItems: (threadId, turnId, running) =>
+      running.map((item) => items.seedRunning(threadId, turnId, item)),
+    seedRunningOutput: (threadId, itemId, output) =>
+      items.streams.seedText(threadId, itemId, output),
+    seedKeptTurns: (threadId, turns) => turnBoundaries.seedKept(threadId, turns),
     restoreThread: (threadId, thread) => {
       if (threadId === (deps.primaryThreadId?.() ?? null)) {
         readActivity = createCodexProviderActivityReader()
@@ -138,6 +146,7 @@ function createCodexTranslation(
     },
     handle: (event) => {
       const primaryThreadId = deps.primaryThreadId?.() ?? null
+      genericFrames.receive(event.type === 'notification' ? event.observedAt : undefined)
       if (event.type === 'notification' && primaryThreadId !== null) {
         // Register execution first so rows from this frame carry the child's run.
         observeCodexExecutionFrame(
@@ -212,17 +221,16 @@ function createCodexTranslation(
       if (event.type !== 'notification') {
         return CODEX_JOURNAL_ADMITTED
       }
+      if (event.method === CODEX_RELAY_CONTINUATION_RETIRED) {
+        return retireCodexRelayContinuation(items, deps.sink, event.threadId, event.params)
+      }
       if (event.method === 'turn/started' || event.method === 'turn/completed') {
         if (event.method === 'turn/started') {
-          const admission = turnBoundaries.start(event)
-          if (admission.accepted && event.threadId === primaryThreadId) {
-            turnUsage.observeTurnStarted(event.threadId, readCodexTurnId(event.params))
-          }
-          return admission
+          return turnUsage.started(turnBoundaries.start(event), event, primaryThreadId)
         }
         const turnId = readCodexTurnId(event.params) ?? activeTurns.current(event.threadId)
         const failure = genericFrames.appendCompletionFailure(event.params, event.threadId, (id) =>
-          commands.errorShown({ turnId: id })
+          commands.errorShown(event.threadId, { turnId: id })
         )
         if (!failure.accepted) {
           return failure
@@ -230,7 +238,7 @@ function createCodexTranslation(
         const admission = turnBoundaries.complete(event)
         if (admission.accepted && turnId) {
           genericFrames.forgetTurnFailure(event.threadId, turnId)
-          turnUsage.observeTurnCompleted(event.threadId, turnId)
+          turnUsage.completed(event.threadId, turnId)
         }
         return admission
       }
@@ -243,19 +251,8 @@ function createCodexTranslation(
         return publishActivity(event, goal)
       }
       // Child-thread usage must not replace the session's context reading.
-      if (
-        event.method === CODEX_TOKEN_USAGE_METHOD &&
-        event.threadId === (deps.primaryThreadId?.() ?? null)
-      ) {
-        const usageInput = {
-          sink: deps.sink,
-          activeTurns,
-          attributionFor,
-          threadId: event.threadId,
-          params: event.params
-        }
-        recordCodexContextUsage({ ...usageInput, capturedAt: deps.now?.() ?? Date.now() })
-        turnUsage.record(usageInput)
+      if (event.method === CODEX_TOKEN_USAGE_METHOD && event.threadId === primaryThreadId) {
+        turnUsage.recordTokenUsage(event)
       }
       if (event.method === 'item/started' || event.method === 'item/completed') {
         const routed = routeThreadItem(event)
@@ -281,7 +278,7 @@ function createCodexTranslation(
         event.threadId
       )
       if (unhandled.accepted && event.method === 'error') {
-        commands.errorShown(event.params)
+        commands.errorShown(event.threadId, event.params, activeTurns.current(event.threadId))
       }
       return publishActivity(event, unhandled)
     },

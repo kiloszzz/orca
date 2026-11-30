@@ -3,9 +3,9 @@ import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { Animated, Easing, Pressable, Text } from 'react-native'
 import type { AgentRowHighlightTone } from '../../../../../src/shared/agent-row-dot-state'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { colors, feedback, radii, spacing } from '../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
+import { feedback, radii, spacing } from '../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
+import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 
 const TOGGLE_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const
 
@@ -27,7 +27,8 @@ export function WorktreeAgentCollapseToggle({
   collapsed,
   onToggle
 }: Props) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
 
   const pillScale = useRef(new Animated.Value(1)).current
@@ -165,7 +166,7 @@ export function WorktreeAgentCollapseToggle({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   button: {
     flexDirection: 'row',
     alignItems: 'center',

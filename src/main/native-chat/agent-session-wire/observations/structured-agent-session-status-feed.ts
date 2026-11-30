@@ -4,7 +4,6 @@ import {
   publishSavedBackgroundSessionStatus
 } from './structured-agent-session-saved-status'
 import type { AgentChildWorkEvidence } from '../../../../shared/agent-status/child-work/agent-status-child-work-evidence'
-import type { AgentChildWorkRecord } from '../../../../shared/agent-status/child-work/agent-status-child-work'
 import type { AgentChildWorkView } from '../../../../shared/agent-status/child-work/agent-status-child-work-view'
 import type { AgentSessionJournal } from '../../agent-session-journal/journal-store'
 import type { SqlAgentSessionJournal } from '../../agent-session-journal/journal-sql-store'
@@ -79,9 +78,10 @@ export class StructuredAgentSessionStatusFeed {
     this.published.delete(sessionId)
   }
 
-  remove(sessionId: string): void {
-    this.close(sessionId)
-    this.broadcast({ type: 'removed', sessionId })
+  /** Deleted chats' sessions, none live: their rows leave here and every reader, also later ones. */
+  remove: StructuredAgentSessionStatusSubscriptions['remove'] = (sessions) => {
+    sessions.forEach(({ sessionId }) => this.forget(sessionId))
+    this.subscriptions.remove(sessions)
   }
 
   publishTabVisibility(sessionId: string): void {
@@ -310,8 +310,7 @@ export class StructuredAgentSessionStatusFeed {
       return false
     }
   }
-  readChildWorkRecords = (sessionId: string): AgentChildWorkRecord[] | undefined =>
-    this.ownership.readChildWorkRecords(sessionId)
+  readChildWorkRecords = (sessionId: string) => this.ownership.readChildWorkRecords(sessionId)
 
   private sink(
     summary: AgentSessionStatusSummary,

@@ -18,6 +18,7 @@ import { getStructuredAgentSessionHost } from '../agent-session-wire/host/struct
 import { withdrawClientAsksOf } from '../../runtime/orchestration/federation/client-asks/client-ask-queue'
 import { ORCA_SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 import { retireChatRuns } from '../../runtime/orchestration/db/runs/retired-coordinator-runs'
+import { dropListedProviderRelay } from '../../provider-relay/app-provider-relays'
 
 type ChatHost = NonNullable<ReturnType<typeof getStructuredAgentSessionHost>>
 
@@ -93,7 +94,14 @@ function commitChatDeletion(
         console.warn('[chat-delete] the chat store refused the delete', error)
         return false
       })
-    return forgotten ? 'forgotten' : 'refused'
+    if (!forgotten) {
+      return 'refused'
+    }
+    // Lists, usage-limit stops and phones read the status feed, which would keep the rows.
+    host.mutations.removeStatus(
+      records.map(({ sessionId, provider }) => ({ sessionId, agent: provider }))
+    )
+    return 'forgotten'
   })
 }
 
@@ -156,9 +164,6 @@ export async function deleteOrcaChat(
   if (committed !== 'forgotten') {
     return { outcome: 'refused', reason: committed === 'worker' ? 'workers' : 'unavailable' }
   }
-  for (const record of chat.records) {
-    host.removeDeletedSessionStatus(record.sessionId)
-  }
   // What it asked agents on paired computers is withdrawn: no one is left to read the answers.
   withdrawClientAsksOf(
     runtime,
@@ -167,6 +172,8 @@ export async function deleteOrcaChat(
   for (const record of chat.records) {
     // It never reads for its Runs again: their open worker asks are told now.
     retireChatRuns(runtime, record.sessionId)
+    // An agent the terminal host still keeps for it (or its kept output) goes with it.
+    dropListedProviderRelay(record.sessionId)
   }
   if (bot) {
     for (const record of chat.records) {

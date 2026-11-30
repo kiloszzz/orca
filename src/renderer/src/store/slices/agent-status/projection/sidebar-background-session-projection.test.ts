@@ -5,7 +5,7 @@ import {
   toRuntimeExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import {
-  structuredAgentSessionPaneKey,
+  chatPaneKey,
   structuredAgentSessionTabId
 } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import {
@@ -58,7 +58,7 @@ afterEach(() => {
 
 it('retains a parked idle local structured chat in sidebar projection and resolves its execution host after top tab close', () => {
   const standInTabId = structuredAgentSessionTabId(SESSION_LOCAL)
-  const standInPaneKey = structuredAgentSessionPaneKey(standInTabId, SESSION_LOCAL)
+  const standInPaneKey = chatPaneKey(SESSION_LOCAL)
   const openTab = makeOpenChatTab({
     id: standInTabId,
     sessionId: SESSION_LOCAL,
@@ -107,7 +107,7 @@ it('retains a parked idle local structured chat in sidebar projection and resolv
 
 it('resolves the remote execution host for a parked remote structured chat after top tab close', () => {
   const standInTabId = structuredAgentSessionTabId(SESSION_REMOTE)
-  const standInPaneKey = structuredAgentSessionPaneKey(standInTabId, SESSION_REMOTE)
+  const standInPaneKey = chatPaneKey(SESSION_REMOTE)
   const openTab = makeOpenChatTab({
     id: 'agent-chat-tab-v1-remote',
     sessionId: SESSION_REMOTE,

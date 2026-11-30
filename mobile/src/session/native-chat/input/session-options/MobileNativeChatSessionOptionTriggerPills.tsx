@@ -1,8 +1,9 @@
 import { View } from 'react-native'
 import { Clock, type LucideIcon } from 'lucide-react-native'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
+import { useThemedStyles } from '../../../../theme/themed-styles'
 import { ModelPill } from './MobileNativeChatSessionOptionRows'
-import { sessionOptionPickerStyles as styles } from './mobile-native-chat-session-option-picker-styles'
+import { sessionOptionPickerStylesSheet } from './mobile-native-chat-session-option-picker-styles'
 
 type Props = {
   hasModel: boolean
@@ -41,6 +42,7 @@ export function MobileNativeChatSessionOptionTriggerPills({
   disabled,
   onOpenPage
 }: Props): React.JSX.Element {
+  const styles = useThemedStyles(sessionOptionPickerStylesSheet)
   const t = useMobileTranslation()
   return (
     <>

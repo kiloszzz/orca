@@ -1,4 +1,7 @@
-import type { AgentSessionContextUsage } from '../../../shared/agent-session/conversation-context/agent-session-context-usage'
+import type {
+  AgentSessionContextUsage,
+  AgentSessionContextUsed
+} from '../../../shared/agent-session/conversation-context/agent-session-context-usage'
 import type {
   ProviderTimelineEvent,
   ProviderTimelineJoin
@@ -123,15 +126,19 @@ export function acpWindowUsage(
   const windowTokens = resolveWindowTokens(update.size, dialect, modelId) ?? update.size
   return {
     window: { tokens: windowTokens, capturedAt: at },
-    used: {
-      kind: 'estimate',
-      capturedAt: at,
-      usage: {
-        inputTokens: update.used,
-        cacheReadInputTokens: 0,
-        cacheCreationInputTokens: 0,
-        outputTokens: 0
-      }
+    used: acpUsedEstimate(update.used, at)
+  }
+}
+
+export function acpUsedEstimate(tokens: number, at: number): AgentSessionContextUsed {
+  return {
+    kind: 'estimate',
+    capturedAt: at,
+    usage: {
+      inputTokens: tokens,
+      cacheReadInputTokens: 0,
+      cacheCreationInputTokens: 0,
+      outputTokens: 0
     }
   }
 }

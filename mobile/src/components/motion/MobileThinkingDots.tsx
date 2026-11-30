@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Animated, Easing, View } from 'react-native'
-import { colors } from '../../theme/mobile-theme'
-import { themedStyleSheet } from '../../theme/themed-styles'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 const DOT_DELAYS_MS = [0, 180, 360] as const
 
@@ -15,6 +14,7 @@ function BreathingDot({
   animated: boolean
   color: string
 }): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
   const progress = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
@@ -69,7 +69,8 @@ export function MobileThinkingDots({
   animated?: boolean
   color?: string
 }): React.JSX.Element {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const dotColor = color ?? colors.textMuted
   return (
     <View style={styles.row} pointerEvents="none" importantForAccessibility="no-hide-descendants">
@@ -80,7 +81,7 @@ export function MobileThinkingDots({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

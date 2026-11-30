@@ -91,7 +91,7 @@ export function useHostAgentRowActions(args: {
     const cleanedAgent = reply
       ? { ...agent, lastAssistantMessage: withoutNativeChatVisualDirectiveLines(reply) }
       : agent
-    const title = verdict?.title.trim() || agentDisplayLabel(cleanedAgent, now)
+    const title = verdict?.title.trim() || agentDisplayLabel(cleanedAgent, now, t)
     const subtitle = worktree.displayName || worktree.repo
     const isUnread = verdict?.unread === true
     const offline = connState !== 'connected' || !client

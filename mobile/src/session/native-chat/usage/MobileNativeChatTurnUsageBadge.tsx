@@ -6,9 +6,8 @@ import {
 } from '../../../../../src/shared/agent-session/conversation-context/agent-session-turn-usage'
 import { formatContextTokenCount } from '../../../../../src/shared/native-chat/native-chat-context-usage-summary'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { colors, pressedStyle, radii, typography } from '../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
+import { pressedStyle, radii, typography } from '../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { scaledType } from '../transcript/messages/mobile-native-chat-message-styles'
 import { MobileNativeChatRowOverlaysContext } from '../transcript/message-actions/mobile-native-chat-row-overlays'
 
@@ -28,7 +27,7 @@ export function MobileNativeChatTurnUsageBadge({
   usage: AgentSessionTurnUsage
   fontScale: number
 }): React.JSX.Element {
-  useMobileColorScheme()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const { openTurnUsage } = useContext(MobileNativeChatRowOverlaysContext)
   const cacheHitRate = computeTurnCacheHitRate(usage)
@@ -79,7 +78,7 @@ export function MobileNativeChatTurnUsageBadge({
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

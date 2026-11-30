@@ -12,17 +12,18 @@ import {
 } from '../../../../src/shared/source-control/listing/source-control-tree-disclosure'
 import { DisclosureChevron } from '../../components/list/DisclosureChevron'
 import { SectionHeader } from '../../components/list/ListGroup'
-import { colors, spacing } from '../../theme/mobile-theme'
+import { spacing } from '../../theme/mobile-theme'
 import { BranchFileRow, ChangeFileRow, type FileRowState } from './MobileSourceControlFileRows'
 import type {
   MobileBranchEntryView,
   MobileGitStatusEntryView
 } from './mobile-source-control-screen-state'
 import type { MobileSourceControlState } from '../use-mobile-source-control-state'
-import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
+import { useMobileColorScheme, useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { styles } from '../mobile-source-control-styles'
-import { hubStyles } from '../panel/mobile-source-control-hub-styles'
+import { stylesSheet } from '../mobile-source-control-styles'
+import { hubStylesSheet } from '../panel/mobile-source-control-hub-styles'
+import { useThemedStyles } from '../../theme/themed-styles'
 
 type FileEntry = MobileGitStatusEntryView | MobileBranchEntryView
 type TreeRow = SourceControlTreeNode<FileEntry, string>
@@ -68,6 +69,8 @@ export function MobileSourceControlFileList({
   bottomInset: number
   stageAllInBar?: boolean
 }) {
+  const styles = useThemedStyles(stylesSheet)
+  const hubStyles = useThemedStyles(hubStylesSheet)
   const colorScheme = useMobileColorScheme()
   const t = useMobileTranslation()
   const [expandedDirs, setExpandedDirs] = useState<ReadonlySet<string>>(() => new Set())
@@ -229,33 +232,36 @@ function DirectoryRow({
   expanded: boolean
   onPress: () => void
 }) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ expanded }}
-      style={({ pressed }) => [
-        styles.directoryRow,
-        { paddingLeft: node.depth * TREE_INDENT_PX },
-        pressed && styles.fileRowPressed
-      ]}
+      style={[styles.directoryRow, { paddingLeft: node.depth * TREE_INDENT_PX }]}
     >
-      <DisclosureChevron expanded={expanded} collapsedDeg={-90} expandedDeg={0}>
-        <ChevronDown size={14} color={colors.textMuted} strokeWidth={2.2} />
-      </DisclosureChevron>
-      <Folder size={15} color={colors.textSecondary} strokeWidth={2} />
-      <Text style={styles.directoryName} numberOfLines={1}>
-        {node.name}
-      </Text>
-      <Text style={styles.directoryCount}>{node.fileCount}</Text>
+      {({ pressed }) => (
+        <>
+          {pressed ? <View pointerEvents="none" style={styles.fileRowPressed} /> : null}
+          <DisclosureChevron expanded={expanded} collapsedDeg={-90} expandedDeg={0}>
+            <ChevronDown size={14} color={colors.textMuted} strokeWidth={2.2} />
+          </DisclosureChevron>
+          <Folder size={15} color={colors.textSecondary} strokeWidth={2} />
+          <Text style={styles.directoryName} numberOfLines={1}>
+            {node.name}
+          </Text>
+          <Text style={styles.directoryCount}>{node.fileCount}</Text>
+        </>
+      )}
     </Pressable>
   )
 }
 
 // Loading or failure under "On this branch", where its rows would be.
 function BranchCompareState({ state }: { state: FileListState }) {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const { branchCompareState, branchCompareResult } = state
   const message =

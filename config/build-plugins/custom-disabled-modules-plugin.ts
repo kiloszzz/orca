@@ -18,8 +18,7 @@ import {
   CUSTOM_SHOW_EXPERIMENTAL_SETTINGS,
   CUSTOM_SHOW_PRIVACY_SETTINGS,
   CUSTOM_SHOW_SETUP_GUIDE,
-  CUSTOM_SHOW_STATS_SETTINGS,
-  isCustomEnabledTuiAgent
+  CUSTOM_SHOW_STATS_SETTINGS
 } from '../../src/shared/custom-build/custom-feature-profile'
 
 const REPO_ROOT = resolve('.')
@@ -104,10 +103,11 @@ function buildDisabledRendererModuleStubs(): Map<string, string> {
 
   add(CUSTOM_ENABLE_PLUGINS, {
     'right-sidebar/plugin-panels/PluginPanel.tsx': DEFAULT_NULL_COMPONENT,
+    'plugins/PluginsPage.tsx': DEFAULT_NULL_COMPONENT,
     'plugins/view/PluginShotReplayMount.tsx': namedNullComponent('PluginShotReplayMount'),
     'plugins/dialogs/PluginUpdateReviewHost.tsx': namedNullComponent('PluginUpdateReviewHost'),
-    'plugins/dialogs/PluginInstallTrustDialog.tsx': namedNullComponent(
-      'PluginInstallTrustDialog',
+    'plugins/dialogs/PluginInstallTrustDialog.tsx': namedNullComponent('PluginInstallTrustDialog'),
+    'plugins/dialogs/PluginInstallTrustDialogHost.tsx': namedNullComponent(
       'PluginInstallTrustDialogHost'
     ),
     'plugins/list/PluginsSettingsSection.tsx': namedNullComponent('PluginsSettingsSection')
@@ -143,10 +143,6 @@ function buildDisabledRendererModuleStubs(): Map<string, string> {
   add(CUSTOM_ENABLE_ARTIFACTS_AND_SHARING, {
     'artifacts/ArtifactsPage.tsx': DEFAULT_NULL_COMPONENT,
     'settings/artifacts/ArtifactsSettingsPane.tsx': namedNullComponent('ArtifactsSettingsPane')
-  })
-
-  add(isCustomEnabledTuiAgent('claude'), {
-    'provider-accounts/claude/ClaudeAccountSwitchDialog.tsx': DEFAULT_NULL_COMPONENT
   })
 
   add(CUSTOM_SHOW_SETUP_GUIDE, {

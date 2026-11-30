@@ -1,67 +1,67 @@
 import { useEffect, useRef, useState } from 'react'
-import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
-import { RollingCount } from '@/components/ui/RollingCount'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 
 const BELL_RING_MS = 560
 
-export function SidebarActivityBadge({
-  counts
-}: {
-  counts: { attention: number; working: number }
-}): React.JSX.Element {
+export type SidebarActivityCounts = { attention: number; working: number }
+
+/** "Needs You: 3" / "Working: 2"; null when nothing is waiting or working, so the bell stays plain. */
+export function useSidebarActivitySummary(counts: SidebarActivityCounts): string | null {
   const t = useTranslate()
-  const activityCount = counts.attention || counts.working
+  if (counts.attention > 0) {
+    return `${t('dashboardPopout.bucket.attention', 'Needs You')}: ${counts.attention}`
+  }
+  if (counts.working > 0) {
+    return `${t('dashboardPopout.bucket.working', 'Working')}: ${counts.working}`
+  }
+  return null
+}
+
+function parseSummaryCount(summary: string | null): number {
+  if (!summary) {
+    return 0
+  }
+  const match = summary.match(/(\d+)\s*$/)
+  return match ? Number(match[1]) : 1
+}
+
+/** The bell's dot; the count lives in the tooltip and in this screen-reader text. */
+export function SidebarActivityBadge({
+  summary
+}: {
+  summary: string | null
+}): React.JSX.Element | null {
   const [ringing, setRinging] = useState(false)
-  const prevRef = useRef<{ attention: number; total: number }>({
-    attention: counts.attention,
-    total: activityCount
+  const prevRef = useRef<{ summary: string | null; count: number }>({
+    summary,
+    count: parseSummaryCount(summary)
   })
 
   useEffect(() => {
+    const count = parseSummaryCount(summary)
     const prev = prevRef.current
-    const increased = counts.attention > prev.attention || activityCount > prev.total
-    prevRef.current = { attention: counts.attention, total: activityCount }
+    const increased = summary !== null && (prev.summary === null || count > prev.count)
+    prevRef.current = { summary, count }
     if (!increased) {
       return
     }
     setRinging(true)
     const timer = setTimeout(() => setRinging(false), BELL_RING_MS)
     return () => clearTimeout(timer)
-  }, [activityCount, counts.attention])
+  }, [summary])
 
-  const activityStatusLabel = counts.attention
-    ? t('dashboardPopout.bucket.attention', 'Needs You')
-    : counts.working
-      ? t('dashboardPopout.bucket.working', 'Working')
-      : t('dashboardPopout.bucket.idle', 'Idle')
+  if (!summary) {
+    return null
+  }
   return (
-    <span
-      className="pointer-events-none absolute inset-0"
-      data-bell-ring={ringing ? 'true' : undefined}
-      aria-label={`${activityStatusLabel}: ${activityCount}`}
-    >
-      <span className="absolute right-0 top-0 flex h-2 w-3 items-center justify-center">
-        {counts.attention > 0 ? (
-          <AgentQuestionIcon className="size-2" />
-        ) : (
-          <span
-            className={cn(
-              'size-1 rounded-full',
-              counts.working > 0 ? 'bg-(--status-warning)' : 'bg-muted-foreground'
-            )}
-          />
-        )}
-      </span>
-      <span className="absolute right-0 top-2.5 flex h-2.5 w-3 items-center justify-center">
-        <span
-          className={cn('icon-superscript-count', activityCount > 99 && 'origin-center scale-x-65')}
-          data-multiple-digits={activityCount > 9}
-        >
-          <RollingCount value={activityCount > 99 ? '99+' : activityCount} />
-        </span>
-      </span>
-    </span>
+    <>
+      <span className="sr-only">{summary}</span>
+      <span
+        aria-hidden
+        data-bell-ring={ringing ? 'true' : undefined}
+        // Ringed in the header's color so it reads as cut out of the bell.
+        className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-activity-bell-dot ring-2 ring-worktree-sidebar"
+      />
+    </>
   )
 }

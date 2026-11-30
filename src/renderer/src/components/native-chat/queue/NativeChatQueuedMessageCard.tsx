@@ -61,12 +61,11 @@ export function queuedMessageCardCaption(
   switch (card.hold) {
     case 'returned': {
       const notice = queuedMessageReturnedNotice(card, agentName, statedFailures)
-      if (notice === null) {
-        return null
-      }
-      return notice === 'withdrawn'
-        ? t('components.native-chat.queuedMessages.withdrawnHold', 'Stopped before it was sent')
-        : agentSessionWriteNoticeText(notice)
+      return notice === null
+        ? null
+        : notice === 'withdrawn'
+          ? t('components.native-chat.queuedMessages.withdrawnHold', 'Stopped before it was sent')
+          : agentSessionWriteNoticeText(notice)
     }
     case 'paused':
       // Localize known pause markers; unknown newer-host markers fall back to a plain pause.
@@ -88,32 +87,24 @@ export function queuedMessageCardCaption(
       return null
   }
 }
-
-/** Steer's or Send's label and tooltip: Steer only into a turn that is running (`queuedMessageCardSteers`). */
+/** Steer's or Send's label and tooltip (`steers` selects Steer's ↳ vs Send's paper plane). */
 export function queuedMessageCardSendNow(
   card: Pick<QueuedMessageCard, 'hold' | 'command'>,
   agentWorking: boolean,
   t: Translate = translate
-): {
-  /** Steer's ↳, or Send's paper plane. */
-  steers: boolean
-  label: string
-  hint: string
-} {
-  if (!agentWorking || !queuedMessageCardSteers(card)) {
-    return {
-      steers: false,
-      label: t('components.native-chat.queuedMessages.send', 'Send'),
-      hint: t('components.native-chat.queuedMessages.sendHint', 'Send this message now')
-    }
-  }
+): { steers: boolean; label: string; hint: string } {
+  const steers = agentWorking && queuedMessageCardSteers(card)
   return {
-    steers: true,
-    label: t('components.native-chat.queuedMessages.steer', 'Steer'),
-    hint: t(
-      'components.native-chat.queuedMessages.steerHint',
-      'Send now, while the agent keeps working'
-    )
+    steers,
+    label: steers
+      ? t('components.native-chat.queuedMessages.steer', 'Steer')
+      : t('components.native-chat.queuedMessages.send', 'Send'),
+    hint: steers
+      ? t(
+          'components.native-chat.queuedMessages.steerHint',
+          'Send now, while the agent keeps working'
+        )
+      : t('components.native-chat.queuedMessages.sendHint', 'Send this message now')
   }
 }
 
@@ -162,12 +153,10 @@ export function NativeChatQueuedMessageCard({
   const t = useTranslate()
   const caption = queuedMessageCardCaption(card, agentName, statedFailures, t)
   const line = queuedMessageCardLine(card, nativeChatImageLabelCopy(t))
-  const returned = card.state === 'returned'
   const attention = queuedMessageCardNeedsAttention(card)
   const failed = attention && caption !== null
   const sendNow = queuedMessageCardSendNow(card, agentWorking, t)
   const busy = pending !== null
-  const isMac = isMacPlatform()
   // Allow inspecting clipped text before acting; another agent may have authored the card.
   const [expanded, setExpanded] = useState(false)
   const [clipped, measureLine] = useNativeChatClippedLine(false)
@@ -191,14 +180,19 @@ export function NativeChatQueuedMessageCard({
       </li>
     )
   }
-  // Nothing acts on a send still on its way: the host holds no card for it yet.
-  const actionable = card.hold !== 'sending'
-  // The host refuses these edits: a command would become a message, a run the owner's words.
-  const editable = actionable && !card.notEditable && onEdit !== undefined
-  // Edit and Delete wait for hover or keyboard focus; Steer stays on every row.
-  const toolCount = actionable ? (editable ? 2 : 1) : 0
-  const maskStyle: (React.CSSProperties & { '--queued-tools-mask': string }) | undefined =
-    toolCount > 0 ? { '--queued-tools-mask': queuedRowToolsMask(toolCount) } : undefined
+  const editable = card.hold !== 'sending' && !card.notEditable && onEdit !== undefined
+  const toolCount = card.hold === 'sending' ? 0 : editable ? 2 : 1
+  const toolStyle = (
+    toolCount > 0
+      ? {
+          '--queued-tools-mask': queuedRowToolsMask(toolCount),
+          '--queued-tools-width':
+            toolCount === 1
+              ? 'max(24px, calc(var(--spacing) * 6))'
+              : 'calc(max(24px, calc(var(--spacing) * 6)) + max(24px, calc(var(--spacing) * 6)) + 1px)'
+        }
+      : undefined
+  ) as React.CSSProperties | undefined
   return (
     <li
       ref={drag?.rowRef}
@@ -223,7 +217,10 @@ export function NativeChatQueuedMessageCard({
           )}
         />
       ) : null}
-      <div ref={cardBodyRef} className="flex items-center gap-1">
+      <div
+        ref={cardBodyRef}
+        className={cn('flex gap-1', expanded ? 'items-start' : 'items-center')}
+      >
         <span className="relative flex size-3.5 shrink-0 items-center justify-center">
           {attention && !drag?.grip ? (
             <AlertCircle className="size-3.5 text-destructive" aria-hidden />
@@ -244,14 +241,24 @@ export function NativeChatQueuedMessageCard({
             'min-w-0 flex-1',
             // The line fades out under the revealed tools; shown while acting, so a pressed tool never vanishes.
             toolCount > 0 &&
-              (busy
-                ? '[mask-image:var(--queued-tools-mask)]'
-                : 'group-hover/queued:[mask-image:var(--queued-tools-mask)] group-has-[:focus-visible]/queued:[mask-image:var(--queued-tools-mask)] [@media(hover:none)]:group-focus-within/queued:[mask-image:var(--queued-tools-mask)]')
+              (expanded
+                ? '[padding-right:var(--queued-tools-width)]'
+                : busy
+                  ? '[mask-image:var(--queued-tools-mask)]'
+                  : 'group-hover/queued:[mask-image:var(--queued-tools-mask)] group-has-[:focus-visible]/queued:[mask-image:var(--queued-tools-mask)] [@media(hover:none)]:group-focus-within/queued:[mask-image:var(--queued-tools-mask)]')
           )}
-          style={maskStyle}
+          style={toolStyle}
         >
           {sender}
-          {expanded ? null : (
+          {expanded ? (
+            <p
+              id={textId}
+              className="scrollbar-sleek mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap break-words text-sm text-foreground"
+              style={nativeChatTextHasUnkernedRun(line) ? NATIVE_CHAT_UNKERNED_CSS : undefined}
+            >
+              {line}
+            </p>
+          ) : (
             <p ref={measureLine} className="truncate text-sm text-foreground" title={line}>
               {line}
             </p>
@@ -260,7 +267,7 @@ export function NativeChatQueuedMessageCard({
             <p
               className={cn(
                 'truncate text-xs',
-                returned ? 'text-destructive' : 'text-muted-foreground',
+                card.state === 'returned' ? 'text-destructive' : 'text-muted-foreground',
                 failed && !card.waitsForAgent && 'can-hover:pointer-fine:@max-[400px]:sr-only'
               )}
             >
@@ -327,7 +334,7 @@ export function NativeChatQueuedMessageCard({
           ) : null}
           {/* Every row keeps its own Steer at rest, since each sends that one message. A command never
               steers: its Send shows only while the agent is idle. */}
-          {actionable && !card.waitsForAgent ? (
+          {card.hold !== 'sending' && !card.waitsForAgent ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -357,7 +364,9 @@ export function NativeChatQueuedMessageCard({
                 <span className="flex items-center gap-2">
                   <span>{failed ? caption : sendNow.hint}</span>
                   {showsSteerShortcut ? (
-                    <ShortcutKeyCombo keys={isMac ? ['⌘', '⇧', '⏎'] : ['Ctrl', 'Shift', 'Enter']} />
+                    <ShortcutKeyCombo
+                      keys={isMacPlatform() ? ['⌘', '⇧', '⏎'] : ['Ctrl', 'Shift', 'Enter']}
+                    />
                   ) : null}
                 </span>
               </TooltipContent>
@@ -365,15 +374,6 @@ export function NativeChatQueuedMessageCard({
           ) : null}
         </div>
       </div>
-      {expanded ? (
-        <p
-          id={textId}
-          className="scrollbar-sleek mt-1 max-h-60 overflow-y-auto whitespace-pre-wrap break-words pl-5.5 text-sm text-foreground"
-          style={nativeChatTextHasUnkernedRun(line) ? NATIVE_CHAT_UNKERNED_CSS : undefined}
-        >
-          {line}
-        </p>
-      ) : null}
     </li>
   )
 }

@@ -55,6 +55,8 @@ export default React.memo(function WorktreeCardAgents({
   ) : null
 })
 
+const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
+
 function WorktreeCardAgentsBody({
   worktreeId,
   executionHostId,
@@ -73,7 +75,7 @@ function WorktreeCardAgentsBody({
       closeWorktreeAgentRow(worktreeId, paneKey, executionHostId, deleteOrcaChat),
     [worktreeId, executionHostId, deleteOrcaChat]
   )
-  const send = useAppStore((s) => s.sendPromptToSidebarAgentTarget)
+  const { sendPromptToSidebarAgentTarget: send } = getAppStoreState()
   const targets = useWorktreeCardSendTargets(worktreeId)
   const onSend = useCallback(
     (key: string) => {

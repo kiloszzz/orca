@@ -7,15 +7,11 @@ import type { RuntimeDesktopWindowStatus } from '../../shared/remote-runtime/ses
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { AgentBrowserBridge } from '../browser/agent-browser/agent-browser-bridge'
 import type { BrowserClientPageAutomationRpc } from '../browser/client-pages/execution/browser-client-page-automation-runtime'
-import { StarNagService } from '../star-nag/service'
 import { startBrowserAutomation } from './desktop-browser-automation-startup'
 import { startCodexHooks } from '../codex/hooks/reconciliation/codex-hook-reconcile'
-import { startCodexStateDbBackfillRecoveryInBackground } from '../codex/history/index/codex-state-db-backfill-recovery'
-import { getOrcaManagedCodexHomePath } from '../codex/configuration/homes/codex-home-paths'
 import { hydrateAgentCliShellPath } from '../agent-hooks/installation/local-agent-cli-presence'
 import { isAgentStatusHooksEnabledForAgent } from '../../shared/agent-hook-listener/configuration/agent-status-hooks-setting'
 import { reconcileStartupManagedAgentHooks } from '../agent-hooks/installation/managed-agent-hook-startup'
-import { startMcpAgentFileSync } from '../mcp-servers/agent-files/mcp-agent-file-sync'
 import { shouldInstallManagedHooks } from '../startup/configure-process'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { installAgentTurnWorktreeActivity } from '../agent-hooks/runtime/agent-turn-worktree-activity'
@@ -27,43 +23,28 @@ import {
 } from '../startup/runtime-startup/main-process-runtime-service'
 import { createRuntimeAutomationService } from '../automations/runtime-automation-service'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
-import {
-  CUSTOM_ENABLE_PLUGINS,
-  CUSTOM_ENABLE_POSTHOG,
-  CUSTOM_ENABLE_WORKSPACE_CLEANUP,
-  isCustomEnabledTuiAgent
-} from '../../shared/custom-build/custom-feature-profile'
+import { CUSTOM_ENABLE_PLUGINS } from '../../shared/custom-build/custom-feature-profile'
 import { initializeDisabledMainProcessPlugins } from '../startup/plugin-startup/disabled-plugin-startup'
 import { initializeMainProcessPlugins } from '../startup/plugin-startup/main-process-plugins'
-import { scheduleStalePluginGitTempSweep } from '../plugins/installation/plugin-git-temp-sweep'
-import {
-  collectWorktreeTrashSweepRoots,
-  sweepStaleWorktreeTrash
-} from '../workspaces/removal/worktree-trash'
 import { prepareWorktreeRemovalsForStore } from '../workspaces/removal/worktree-removal-records-load'
-import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
+import {
+  registerDeferredDesktopCoreServices,
+  scheduleDeferredMaintenance,
+  WORKTREE_TRASH_SWEEP_FALLBACK_MS
+} from './desktop-core-deferred-maintenance'
 import { logStartupMilestone } from '../startup/diagnostics/startup-diagnostics'
-import { refreshInstalledOpenCodeStatusPlugins } from '../opencode/status-hooks/opencode-status-plugin-startup-refresh'
-import { pruneDesktopOrcadArtifactCache } from '../orcad/artifact-slots/orcad-artifact-cache-retention'
-import { runGatedWslMoveDesktopRewritePass } from '../persistence/moving-wsl-projects/desktop-state/wsl-move-desktop-rewrite'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../shared/workspace-layout/layout-owner-switch'
-import { reapLeftoverMacOSPermissionStatusHelpers } from '../computer/macos-permissions/macos-permission-status-leftover-reap'
 import { repairDuplicatePtyPanesOnStart } from '../runtime/terminal/identity/moved-pane-owner-rekey'
-import { WslUsageReporter } from '../telemetry/wsl-usage-reporter'
-import { startWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-startup'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { installHookStatusSessionTabsRepublish } from '../agent-hooks/runtime/hook-status-session-tabs-republish'
 import { installRepoMaintenanceIdleGate } from '../workspaces/catalog/repo-maintenance-idle-gate'
-import { recoverPendingSkillTransactions } from '../skills/transaction-state/skill-transaction-startup-recovery'
+import { recoverPendingSkillTransactionsLazy } from '../skills/transaction-state/lazy-skill-transaction-startup-recovery'
 import { initCohortClassifier } from '../telemetry/cohort-classifier'
 import { initOnboardingCohortClassifier } from '../telemetry/onboarding-cohort-classifier'
 import { StatsCollector } from '../stats/collector'
 import { UsageWorktreeHistory } from '../usage/worktree-attribution/usage-worktree-history'
 import { feedAgentSessionStats } from '../stats/agent-session-stats-feed'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
-
-// Headless serve has no first window; timer fallback must still sweep trash.
-const WORKTREE_TRASH_SWEEP_FALLBACK_MS = 15_000
 
 export type DesktopCorePaths = {
   userData: string
@@ -88,7 +69,9 @@ export type DesktopCoreNative = {
   getDesktopWindowStatus(): RuntimeDesktopWindowStatus
   sendTerminalSideEffects(batch: TerminalSideEffectBatch): void
   attachBrowserHost(runtime: OrcaRuntimeService): void
-  createAgentBrowserBridge(onTabsChanged: (worktreeId?: string) => void): AgentBrowserBridge
+  createAgentBrowserBridge(
+    onTabsChanged: (worktreeId?: string) => void
+  ): Promise<AgentBrowserBridge>
   configureBrowserAutomation(executeRpc: BrowserClientPageAutomationRpc): void
   afterFirstWindowShown(task: () => void, fallbackMs: number): void
   /** Speech warmup, theme sync and theme source, at their place after core's deferred maintenance. */
@@ -115,7 +98,7 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
     agentHookServer,
     () => core.runtime
   )
-  core.skillTransactionRecovery = recoverPendingSkillTransactions(
+  core.skillTransactionRecovery = recoverPendingSkillTransactionsLazy(
     join(paths.userData, 'skill-installs')
   )
   void core.skillTransactionRecovery
@@ -151,50 +134,6 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
   core.codexUsage = usage.codexUsage
 }
 
-function scheduleDeferredMaintenance(
-  runtime: OrcaRuntimeService,
-  store: Store,
-  { paths, native }: DesktopCoreComposition,
-  releaseProviderMaintenance: () => void
-): void {
-  const afterFirstWindow = (task: () => void): void =>
-    native.afterFirstWindowShown(task, WORKTREE_TRASH_SWEEP_FALLBACK_MS)
-  // Finish recorded deletes and old trash left across crashes; defer disk sweeps so they do not compete with first paint/catalog hydration.
-  afterFirstWindow(() => {
-    releaseProviderMaintenance()
-    void sweepStaleWorktreeTrash(
-      collectWorktreeTrashSweepRoots(store.getRepos(), store.getSettings())
-    ).catch((error) => {
-      console.warn('[worktrees] Failed to sweep leftover worktree directories:', error)
-    })
-    worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
-  })
-  // Defer noncritical plugin-file refresh past first paint.
-  if (isCustomEnabledTuiAgent('opencode') || isCustomEnabledTuiAgent('opencode2')) {
-    afterFirstWindow(() => {
-      refreshInstalledOpenCodeStatusPlugins(store.getSettings())
-    })
-  }
-  if (CUSTOM_ENABLE_POSTHOG) {
-    afterFirstWindow(() => {
-      new WslUsageReporter(store, paths.userData).start()
-    })
-  }
-  // Suspended permission probes left by older builds hold LaunchServices slots until every app launch hangs.
-  afterFirstWindow(() => {
-    void reapLeftoverMacOSPermissionStatusHelpers()
-  })
-  afterFirstWindow(() => {
-    void pruneDesktopOrcadArtifactCache(paths.userData).catch((error) => {
-      console.warn('[orcad-artifacts] Failed to bound the slot cache:', error)
-    })
-  })
-  // The startup pass ran before browser sessions and any window existed, so `browser-cookies` paused.
-  afterFirstWindow(() => {
-    void runGatedWslMoveDesktopRewritePass({ userDataPath: paths.userData })
-  })
-}
-
 /** Composes the desktop application core into `core`, in startup order, over the opened profile Store. */
 export async function composeDesktopCore(
   core: DesktopCore,
@@ -222,6 +161,10 @@ export async function composeDesktopCore(
     attachBrowserHost: native.attachBrowserHost,
     registerCleanup: deps.registerCleanup
   })
+  if (!native.isServeMode()) {
+    // Its copy is swapped in only by the desktop quit.
+    runtime.allowOrchestrationDbCompaction()
+  }
   core.rendererCheckpoint = createRendererShutdownCheckpointService(
     store,
     (session) => runtime.quitResumeRecordsFor(session),
@@ -239,9 +182,6 @@ export async function composeDesktopCore(
     // A macOS update closes windows long before will-quit.
     isHostQuitting: () => native.isQuitting() || native.isNativeUpdateInstallUnderWay()
   })
-  if (CUSTOM_ENABLE_WORKSPACE_CLEANUP) {
-    startWorkspaceCleanupRunner(runtime, store)
-  }
   configureRuntimeServices(core, runtime, {
     store,
     userDataPath: paths.userData,
@@ -251,25 +191,36 @@ export async function composeDesktopCore(
   installAgentTurnWorktreeActivity()
   if (CUSTOM_ENABLE_PLUGINS) {
     await initializeMainProcessPlugins(core, store)
-    scheduleStalePluginGitTempSweep()
   } else {
     initializeDisabledMainProcessPlugins(core, store)
   }
-  core.starNag = new StarNagService(store, core.stats!)
-  core.starNag.start()
-  core.starNag.registerIpcHandlers()
-  startBrowserAutomation(core, runtime, native)
+  startBrowserAutomation(core, runtime, native, paths.userData)
   let releaseProviderMaintenance: () => void = () => {}
   const providerMaintenanceReady = new Promise<void>((resolve) => {
     releaseProviderMaintenance = resolve
   })
+  registerDeferredDesktopCoreServices(
+    core,
+    runtime,
+    store,
+    native.isQuitting,
+    providerMaintenanceReady
+  )
   scheduleDeferredMaintenance(runtime, store, deps, () => releaseProviderMaintenance())
   native.startThemeAndSpeech(WORKTREE_TRASH_SWEEP_FALLBACK_MS)
-  void providerMaintenanceReady.then(() =>
+  void providerMaintenanceReady.then(async () => {
+    const [{ startCodexStateDbBackfillRecoveryInBackground }, { getOrcaManagedCodexHomePath }] =
+      await Promise.all([
+        import('../codex/history/index/codex-state-db-backfill-recovery'),
+        import('../codex/configuration/homes/codex-home-paths')
+      ])
     startCodexStateDbBackfillRecoveryInBackground(getOrcaManagedCodexHomePath())
-  )
+  })
   // Grok's, Cursor's and Droid's own MCP files follow the host list; off with the MCP servers switch.
-  void providerMaintenanceReady.then(() => deps.registerCleanup(startMcpAgentFileSync()))
+  void providerMaintenanceReady.then(async () => {
+    const { startMcpAgentFileSync } = await import('../mcp-servers/agent-files/mcp-agent-file-sync')
+    deps.registerCleanup(startMcpAgentFileSync())
+  })
   // Register launch reconciliation now; defer background probes and scratch cleanup until first paint.
   startCodexHooks({
     startAfter: providerMaintenanceReady,

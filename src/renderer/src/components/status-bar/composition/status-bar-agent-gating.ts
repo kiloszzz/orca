@@ -7,7 +7,6 @@ const CLI_GATED_ITEMS: ReadonlySet<StatusBarItem> = new Set([
   'claude',
   'codex',
   'kimi',
-  'antigravity',
   'grok',
   'zcode',
   'muse'
@@ -16,7 +15,6 @@ const CLI_GATED_ITEMS: ReadonlySet<StatusBarItem> = new Set([
 const USAGE_STATUS_BAR_ITEMS: ReadonlySet<StatusBarItem> = new Set([
   'claude',
   'codex',
-  'antigravity',
   'opencode-go',
   'kimi',
   'minimax',

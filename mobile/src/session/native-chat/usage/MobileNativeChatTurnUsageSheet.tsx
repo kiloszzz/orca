@@ -8,8 +8,8 @@ import {
 import { formatContextTokenCount } from '../../../../../src/shared/native-chat/native-chat-context-usage-summary'
 import { BottomDrawer } from '../../../components/bottom-drawer/BottomDrawer'
 import { SheetHeader } from '../../../components/nav-bar/SheetHeader'
-import { getUiIntlLocale } from '../../../i18n/ui-intl-locale'
-import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
+import { intlLocaleFor } from '../../../i18n/ui-intl-locale'
+import { useMobileTranslation, useMobileUiLocale } from '../../../i18n/use-mobile-translation'
 import { radii, spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
@@ -78,7 +78,7 @@ export function MobileNativeChatTurnUsageSheet({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const locale = getUiIntlLocale()
+  const locale = intlLocaleFor(useMobileUiLocale())
   const [visible, setVisible] = useState(true)
   const close = () => setVisible(false)
   const cacheHitRate = computeTurnCacheHitRate(usage)

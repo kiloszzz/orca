@@ -201,7 +201,7 @@ export function createStructuredSessionMembership() {
     listedTabs: Iterable<StructuredTab>,
     tabIds: ReadonlySet<string> | null,
     placeTab: (tab: StructuredTab, paneKey: string) => void,
-    showing?: (paneKey: string) => Iterable<StructuredTab>
+    showing?: (paneKey: string, sessionId: string) => Iterable<StructuredTab>
   ): Member[] => {
     const listed = new Set<string>()
     const tabs = [...listedTabs]
@@ -222,13 +222,16 @@ export function createStructuredSessionMembership() {
     const candidates = tabIds
       ? [...tabIds].flatMap((tabId) => [...(membersByTabId.get(tabId) ?? [])])
       : [...members.values()]
-    const orphaned = new Set(
-      candidates.filter((member) => !listed.has(member.paneKey)).map((m) => m.paneKey)
-    )
+    const orphaned = new Map<string, string>()
+    for (const member of candidates) {
+      if (!listed.has(member.paneKey) && !orphaned.has(member.paneKey)) {
+        orphaned.set(member.paneKey, member.tab.entityId)
+      }
+    }
     // A closed tab's conversation that another open tab still shows moves there instead of retiring.
     if (tabIds && showing) {
-      for (const paneKey of orphaned) {
-        for (const tab of showing(paneKey)) {
+      for (const [paneKey, sessionId] of orphaned) {
+        for (const tab of showing(paneKey, sessionId)) {
           if (!tabIds.has(tab.id)) {
             listed.add(paneKey)
             placeTab(tab, paneKey)

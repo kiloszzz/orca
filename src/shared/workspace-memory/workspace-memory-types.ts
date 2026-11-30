@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type { TuiAgent } from '../agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../agent-launch/catalog/tui-agent-config'
 import { isTuiAgentEnabled } from '../agent-launch/catalog/tui-agent-selection'
@@ -44,19 +45,23 @@ function clampMinutes(value: unknown, fallback: number, min: number): number {
   return Math.min(MAX_WORKSPACE_MEMORY_MINUTES, Math.max(min, rounded))
 }
 
-const WorkspaceMemorySettingsInputSchema = z.object({
-  enabled: z.unknown().optional(),
-  idleDistillMinutes: z.unknown().optional(),
-  autoInjectDelayMinutes: z.unknown().optional()
-})
+const WorkspaceMemorySettingsInputSchema = lazyZodSchema(() =>
+  z.object({
+    enabled: z.unknown().optional(),
+    idleDistillMinutes: z.unknown().optional(),
+    autoInjectDelayMinutes: z.unknown().optional()
+  })
+)
 
-const ModelChoiceInputSchema = z.object({
-  selectedModelByAgent: z.record(z.string(), z.unknown()).optional(),
-  selectedModelByAgentByHost: z
-    .record(z.string(), z.record(z.string(), z.unknown()).catch({}))
-    .optional(),
-  selectedThinkingByModel: z.record(z.string(), z.unknown()).optional()
-})
+const ModelChoiceInputSchema = lazyZodSchema(() =>
+  z.object({
+    selectedModelByAgent: z.record(z.string(), z.unknown()).optional(),
+    selectedModelByAgentByHost: z
+      .record(z.string(), z.record(z.string(), z.unknown()).catch({}))
+      .optional(),
+    selectedThinkingByModel: z.record(z.string(), z.unknown()).optional()
+  })
+)
 
 export function normalizeWorkspaceMemorySettings(value: unknown): WorkspaceMemorySettings {
   const parsed = WorkspaceMemorySettingsInputSchema.safeParse(value)

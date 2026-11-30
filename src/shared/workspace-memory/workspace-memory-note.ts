@@ -1,6 +1,7 @@
 // Status row written into a chat journal when workspace memory or its update rides with a turn.
 // Older clients (including official Mobile App) render `text` cleanly as a plain notice line.
 import * as z from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import type {
   AgentJournalItemBody,
   AgentJournalPlainStatusItem
@@ -49,13 +50,15 @@ export function workspaceMemoryNoteOf(body: AgentJournalItemBody): WorkspaceMemo
   return 'workspaceMemory' in body ? readWorkspaceMemoryNote(body.workspaceMemory) : null
 }
 
-const WorkspaceMemoryNoteSchema = z.object({
-  workspaceId: z.string().min(1),
-  mode: z.enum(['initial', 'sync']),
-  lineCount: z.number().finite().min(0),
-  added: z.unknown().optional(),
-  removed: z.unknown().optional()
-})
+const WorkspaceMemoryNoteSchema = lazyZodSchema(() =>
+  z.object({
+    workspaceId: z.string().min(1),
+    mode: z.enum(['initial', 'sync']),
+    lineCount: z.number().finite().min(0),
+    added: z.unknown().optional(),
+    removed: z.unknown().optional()
+  })
+)
 
 export function readWorkspaceMemoryNote(value: unknown): WorkspaceMemoryNote | null {
   const parsed = WorkspaceMemoryNoteSchema.safeParse(value)

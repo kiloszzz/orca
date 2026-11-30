@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 /** Per-turn aggregate token usage normalized across providers.
  *  `inputTokens` is always uncached input tokens, disjoint from `cachedReadTokens` and `cachedWriteTokens`. */
@@ -16,15 +17,16 @@ export type AgentSessionTurnUsage = {
   reasoningTokens?: number
 }
 
-const TokenCount = z.number().finite().nonnegative()
-
-export const AgentSessionTurnUsageSchema = z.object({
-  inputTokens: TokenCount,
-  outputTokens: TokenCount,
-  totalTokens: TokenCount,
-  cachedReadTokens: TokenCount.optional(),
-  cachedWriteTokens: TokenCount.optional(),
-  reasoningTokens: TokenCount.optional()
+export const AgentSessionTurnUsageSchema = lazyZodSchema(() => {
+  const TokenCount = z.number().finite().nonnegative()
+  return z.object({
+    inputTokens: TokenCount,
+    outputTokens: TokenCount,
+    totalTokens: TokenCount,
+    cachedReadTokens: TokenCount.optional(),
+    cachedWriteTokens: TokenCount.optional(),
+    reasoningTokens: TokenCount.optional()
+  })
 })
 
 export function isAdmissibleAgentSessionTurnUsage(value: unknown): value is AgentSessionTurnUsage {

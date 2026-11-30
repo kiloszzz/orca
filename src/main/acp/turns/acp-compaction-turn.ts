@@ -79,11 +79,14 @@ export function absorbAcpCompactionFrame(
   prompt: { compaction?: AcpCompaction; durationMs?: number },
   extension: AcpCompactionFrame | undefined,
   update: SessionUpdate | undefined,
-  dialect: Pick<AcpDialect, 'compactionUpdate'>
+  dialect: Pick<AcpDialect, 'compactionUpdate' | 'ignoresCompactionUsage'>
 ): boolean {
   const { compaction } = prompt
   if (!compaction) {
     return false
+  }
+  if (update?.sessionUpdate === 'usage_update' && dialect.ignoresCompactionUsage) {
+    return true
   }
   if (extension?.usage?.used || update?.sessionUpdate === 'usage_update') {
     compaction.usageReported = true

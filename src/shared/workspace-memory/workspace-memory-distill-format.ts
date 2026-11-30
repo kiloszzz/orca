@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import {
   countWorkspaceMemoryLines,
   normalizeWorkspaceMemoryFactKey,
@@ -101,17 +102,21 @@ function extractJsonObject(raw: string): string | null {
   return candidate.slice(start, end + 1)
 }
 
-const RawDistillPayloadSchema = z.object({
-  skip: z.unknown().optional(),
-  updates: z.unknown().optional()
-})
+const RawDistillPayloadSchema = lazyZodSchema(() =>
+  z.object({
+    skip: z.unknown().optional(),
+    updates: z.unknown().optional()
+  })
+)
 
-const RawDistillUpdateItemSchema = z.object({
-  op: z.unknown().optional(),
-  text: z.unknown().optional(),
-  match: z.unknown().optional(),
-  section: z.unknown().optional()
-})
+const RawDistillUpdateItemSchema = lazyZodSchema(() =>
+  z.object({
+    op: z.unknown().optional(),
+    text: z.unknown().optional(),
+    match: z.unknown().optional(),
+    section: z.unknown().optional()
+  })
+)
 
 export function parseWorkspaceMemoryDistillOutput(raw: string): WorkspaceMemoryDistillPlan | null {
   const jsonText = extractJsonObject(raw)

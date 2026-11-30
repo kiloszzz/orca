@@ -306,6 +306,10 @@ export const ANTIGRAVITY_ACP_DIALECT: AcpDialect = {
   toolName: (update) => (update.kind === 'execute' ? 'execute' : undefined),
   // Logout would clear the account shared by every Antigravity chat on this host.
   withheldCommands: ['logout'],
+  // Bare /compact writes a CHECKPOINT with no assistant text; any prose reply means nothing to compact.
+  compactionReply: (text) =>
+    text.trim().length > 0 ? { outcome: 'skipped', detail: 'Nothing to compact' } : undefined,
+  ignoresCompactionUsage: true,
   resolveContextWindow: resolveAntigravityContextWindow,
   familyEfforts,
   listedSelection: antigravityListedFamilySelection

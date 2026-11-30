@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { normalizeSourceControlActionRecipe } from '../../shared/source-control/ai/recipes/source-control-ai-actions'
 import {
   normalizeWorkspaceMemoryModelChoice,
@@ -76,36 +77,42 @@ export function defaultWorkspaceMemorySessionState(
   }
 }
 
-const NodeErrorCodeSchema = z.object({ code: z.string().optional() })
+const NodeErrorCodeSchema = lazyZodSchema(() => z.object({ code: z.string().optional() }))
 
-const PersistedSessionStateSchema = z.object({
-  contextEpoch: z.string().min(1).catch('root'),
-  lastSeenText: z.string().nullable().catch(null),
-  lastSeenHash: z.string().nullable().catch(null),
-  injectedAt: z.number().finite().nullable().catch(null),
-  pendingUpdateSince: z.number().finite().nullable().catch(null),
-  forceSyncNextTurn: z.boolean().catch(false),
-  bypassed: z.boolean().catch(false),
-  extractedThroughSequence: z.number().finite().nullable().catch(null),
-  updatedAt: z.number().finite().catch(0)
-})
+const PersistedSessionStateSchema = lazyZodSchema(() =>
+  z.object({
+    contextEpoch: z.string().min(1).catch('root'),
+    lastSeenText: z.string().nullable().catch(null),
+    lastSeenHash: z.string().nullable().catch(null),
+    injectedAt: z.number().finite().nullable().catch(null),
+    pendingUpdateSince: z.number().finite().nullable().catch(null),
+    forceSyncNextTurn: z.boolean().catch(false),
+    bypassed: z.boolean().catch(false),
+    extractedThroughSequence: z.number().finite().nullable().catch(null),
+    updatedAt: z.number().finite().catch(0)
+  })
+)
 
-const RawPersistedStateSchema = z.object({
-  workspaceId: z.string().optional().catch(undefined),
-  version: z.number().finite().catch(0),
-  updatedAt: z.number().finite().nullable().catch(null),
-  lastDistilledAt: z.number().finite().nullable().catch(null),
-  lastDistillError: z.string().nullable().catch(null),
-  lastDistillAgentLabel: z.string().nullable().catch(null),
-  sessions: z.record(z.string(), z.unknown()).catch({})
-})
+const RawPersistedStateSchema = lazyZodSchema(() =>
+  z.object({
+    workspaceId: z.string().optional().catch(undefined),
+    version: z.number().finite().catch(0),
+    updatedAt: z.number().finite().nullable().catch(null),
+    lastDistilledAt: z.number().finite().nullable().catch(null),
+    lastDistillError: z.string().nullable().catch(null),
+    lastDistillAgentLabel: z.string().nullable().catch(null),
+    sessions: z.record(z.string(), z.unknown()).catch({})
+  })
+)
 
-const RawHostConfigSchema = z.object({
-  settings: z.record(z.string(), z.unknown()),
-  recipe: z.unknown().optional(),
-  modelChoice: z.unknown().optional(),
-  customAgentCommand: z.string().catch('')
-})
+const RawHostConfigSchema = lazyZodSchema(() =>
+  z.object({
+    settings: z.record(z.string(), z.unknown()),
+    recipe: z.unknown().optional(),
+    modelChoice: z.unknown().optional(),
+    customAgentCommand: z.string().catch('')
+  })
+)
 
 function isMissingFileError(error: unknown): boolean {
   const parsed = NodeErrorCodeSchema.safeParse(error)

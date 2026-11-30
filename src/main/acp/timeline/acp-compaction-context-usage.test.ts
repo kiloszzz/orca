@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { GENERIC_ACP_DIALECT } from '../acp-dialects/acp-dialect'
+import { ANTIGRAVITY_ACP_DIALECT } from '../acp-dialects/antigravity-dialect'
 import { OMP_ACP_DIALECT } from '../acp-dialects/omp-dialect'
 import { AcpTimelineTranslator } from './acp-timeline-translator'
 
@@ -62,5 +63,15 @@ describe('ACP compaction context usage', () => {
     const lane = new AcpTimelineTranslator({ sessionId: SESSION, dialect: GENERIC_ACP_DIALECT })
     const used = compact(lane, [usage(12000), reply('Compacted.')])
     expect(used).toEqual([expect.objectContaining({ kind: 'estimate' }), 'end'])
+  })
+
+  it('ignores Antigravity pre-compaction usage_update and marks context unknown after CHECKPOINT', () => {
+    const lane = new AcpTimelineTranslator({ sessionId: SESSION, dialect: ANTIGRAVITY_ACP_DIALECT })
+    expect(compact(lane, [usage(195000)])).toEqual([{ kind: 'unknown', capturedAt: 6 }, 'end'])
+  })
+
+  it('treats Antigravity prose replies to /compact as skipped without clearing context usage', () => {
+    const lane = new AcpTimelineTranslator({ sessionId: SESSION, dialect: ANTIGRAVITY_ACP_DIALECT })
+    expect(compact(lane, [reply('Nothing to compact yet.'), usage(14000)])).toEqual(['end'])
   })
 })

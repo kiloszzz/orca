@@ -18,6 +18,12 @@ import { getSettingsHostServerName, type SettingsRenderContext } from './setting
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { WorkspaceCleanupSettingsPane } from '../workspace-cleanup/WorkspaceCleanupSettingsPane'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import {
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_MERGE_MOBILE_INTO_REMOTE,
+  CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL,
+  CUSTOM_SHOW_AUTOMATIONS_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 export function renderOrcaAccountSettingsSection(
   context: SettingsRenderContext,
@@ -25,12 +31,14 @@ export function renderOrcaAccountSettingsSection(
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
   const serverName = getSettingsHostServerName(model, t)
+  const showServerBotAccount =
+    CUSTOM_ENABLE_BOTS && model.settingsHostScope.target.kind === 'environment'
   return model.showDesktopOnlySettings ? (
     <SettingsSection
       id="orca-account"
       title={t('auto.components.settings.orcaAccount.title', 'Orca Account')}
       description={
-        serverName === null
+        !showServerBotAccount || serverName === null
           ? t(
               'auto.components.settings.orcaAccount.description',
               'Share work instantly and reach your desktop from Orca Mobile wherever you are.'
@@ -43,11 +51,12 @@ export function renderOrcaAccountSettingsSection(
       }
       searchEntries={navigation.getSectionSearchEntries('orca-account')}
     >
-      {!view.isSectionMounted('orca-account') ? null : !model.settingsHostScope.available ? (
+      {!view.isSectionMounted('orca-account') ? null : showServerBotAccount &&
+        !model.settingsHostScope.available ? (
         <SettingsHostScopeUnavailableNotice />
       ) : (
         <SettingsGroup bodyClassName="py-4">
-          {model.settingsHostScope.target.kind === 'environment' ? (
+          {showServerBotAccount && model.settingsHostScope.target.kind === 'environment' ? (
             <ServerOrcaAccountPane environmentId={model.settingsHostScope.target.environmentId} />
           ) : (
             <OrcaAccountSettingsPane />
@@ -150,6 +159,9 @@ export function renderMobileSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element | null {
+  if (CUSTOM_MERGE_MOBILE_INTO_REMOTE) {
+    return null
+  }
   const { model, navigation, view } = context
   return model.showDesktopOnlySettings ? (
     <SettingsSection
@@ -170,7 +182,10 @@ export function renderMobileSettingsSection(
 export function renderAutomationsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!CUSTOM_SHOW_AUTOMATIONS_SETTINGS) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection
@@ -256,7 +271,10 @@ export function renderSharedLinksSettingsSection(
 export function renderSessionHistorySettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection

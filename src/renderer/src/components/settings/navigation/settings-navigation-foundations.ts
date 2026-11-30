@@ -60,9 +60,29 @@ const SETTINGS_NAV_GROUP_BY_ID = new Map<string, SettingsNavGroupDefinition>(
   SETTINGS_NAV_GROUPS.map((group) => [group.id, group])
 )
 
+import {
+  CUSTOM_MERGE_CHAT_SETTINGS,
+  CUSTOM_MERGE_MOBILE_INTO_REMOTE,
+  CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL,
+  CUSTOM_SHOW_SHORTCUTS_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
+
 export const SHORTCUTS_ESCAPE_CONFIRM_TOAST_ID = 'shortcuts-escape-confirm'
 export const SHORTCUTS_ESCAPE_CONFIRM_WINDOW_MS = 2200
 export const SETTINGS_TARGET_HIGHLIGHT_MS = 3_000
+
+function isChatAppearanceTargetSection(sectionId?: string): boolean {
+  return Boolean(
+    sectionId &&
+    (sectionId === 'chat-appearance' ||
+      sectionId.startsWith('appearance-chat') ||
+      sectionId.startsWith('chat-font') ||
+      sectionId.startsWith('chat-width') ||
+      sectionId.startsWith('chat-contrast') ||
+      sectionId.startsWith('chat-text-size') ||
+      sectionId.startsWith('chat-code-text-size'))
+  )
+}
 
 export function getSettingsSectionId(
   pane: SettingsNavTarget,
@@ -76,6 +96,18 @@ export function getSettingsSectionId(
   if (pane === 'repo' && repoId) {
     // Each project has one pane; map every host’s repo ID to its representative.
     return `repo-${repoIdToRepresentative.get(repoId) ?? repoId}`
+  }
+  if (CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL && pane === 'session-history') {
+    return 'general'
+  }
+  if (CUSTOM_MERGE_MOBILE_INTO_REMOTE && pane === 'mobile') {
+    return 'servers'
+  }
+  if (CUSTOM_MERGE_CHAT_SETTINGS && pane === 'chat') {
+    return isChatAppearanceTargetSection(sectionId) ? 'appearance' : 'agents'
+  }
+  if (!CUSTOM_SHOW_SHORTCUTS_SETTINGS && pane === 'shortcuts') {
+    return 'general'
   }
   return pane
 }

@@ -14,6 +14,7 @@ import { NotificationSoundSection } from './NotificationSoundSection'
 import { PerfNoticeToggles } from './PerfNoticeToggles'
 import { sendNotificationSettingsTestNotification } from '@/components/notifications/notification-test-delivery'
 import { useTranslate } from '@/i18n/use-translate'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 type NotificationVolumeDraftState = {
   sourceVolume: number
@@ -167,21 +168,23 @@ export function NotificationsPane({
           }
         />
 
-        <NotificationSettingToggle
-          icon={<Siren className="size-4" />}
-          label={t('auto.components.settings.NotificationsPane.6bc7bd7b6e', 'Terminal bell')}
-          description={t(
-            'auto.components.settings.NotificationsPane.b6fc369244',
-            'A background terminal emits a bell character.'
-          )}
-          checked={notificationSettings.terminalBell}
-          disabled={!notificationSettings.enabled}
-          onToggle={() =>
-            void updateNotificationSettings({
-              terminalBell: !notificationSettings.terminalBell
-            })
-          }
-        />
+        {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+          <NotificationSettingToggle
+            icon={<Siren className="size-4" />}
+            label={t('auto.components.settings.NotificationsPane.6bc7bd7b6e', 'Terminal bell')}
+            description={t(
+              'auto.components.settings.NotificationsPane.b6fc369244',
+              'A background terminal emits a bell character.'
+            )}
+            checked={notificationSettings.terminalBell}
+            disabled={!notificationSettings.enabled}
+            onToggle={() =>
+              void updateNotificationSettings({
+                terminalBell: !notificationSettings.terminalBell
+              })
+            }
+          />
+        ) : null}
 
         <NotificationHostToggles
           mutedNotificationSourceIds={notificationSettings.mutedNotificationSourceIds}
@@ -202,23 +205,25 @@ export function NotificationsPane({
           }
         />
 
-        <NotificationSettingToggle
-          icon={<EyeOff className="size-4" />}
-          label={t(
-            'auto.components.settings.NotificationsPane.3b77513cd0',
-            'Notify about hidden workspaces'
-          )}
-          description={t(
-            'auto.components.settings.NotificationsPane.e4b5e909ff',
-            "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications to this computer or your phone."
-          )}
-          checked={notificationSettings.notifyHiddenWorkspaces}
-          onToggle={() =>
-            void updateNotificationSettings({
-              notifyHiddenWorkspaces: !notificationSettings.notifyHiddenWorkspaces
-            })
-          }
-        />
+        {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+          <NotificationSettingToggle
+            icon={<EyeOff className="size-4" />}
+            label={t(
+              'auto.components.settings.NotificationsPane.3b77513cd0',
+              'Notify about hidden workspaces'
+            )}
+            description={t(
+              'auto.components.settings.NotificationsPane.e4b5e909ff',
+              "When off, workspaces hidden by a Hide switch in the sidebar's Filters menu show no unread dot and send no notifications to this computer or your phone."
+            )}
+            checked={notificationSettings.notifyHiddenWorkspaces}
+            onToggle={() =>
+              void updateNotificationSettings({
+                notifyHiddenWorkspaces: !notificationSettings.notifyHiddenWorkspaces
+              })
+            }
+          />
+        ) : null}
 
         <NotificationSoundSection
           notificationSettings={notificationSettings}
@@ -229,25 +234,29 @@ export function NotificationsPane({
           onUpdateNotificationSettings={updateNotificationSettings}
         />
 
-        <NotificationSettingToggle
-          label={t(
-            'auto.components.settings.NotificationsPane.badd7ed4cf',
-            'Suppress while focused'
-          )}
-          description={t(
-            'auto.components.settings.NotificationsPane.2772d2f257',
-            'Skip notifications when the triggering worktree is already visible.'
-          )}
-          checked={notificationSettings.suppressWhenFocused}
-          disabled={!notificationSettings.enabled}
-          onToggle={() =>
-            void updateNotificationSettings({
-              suppressWhenFocused: !notificationSettings.suppressWhenFocused
-            })
-          }
-        />
+        {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+          <>
+            <NotificationSettingToggle
+              label={t(
+                'auto.components.settings.NotificationsPane.badd7ed4cf',
+                'Suppress while focused'
+              )}
+              description={t(
+                'auto.components.settings.NotificationsPane.2772d2f257',
+                'Skip notifications when the triggering worktree is already visible.'
+              )}
+              checked={notificationSettings.suppressWhenFocused}
+              disabled={!notificationSettings.enabled}
+              onToggle={() =>
+                void updateNotificationSettings({
+                  suppressWhenFocused: !notificationSettings.suppressWhenFocused
+                })
+              }
+            />
 
-        <PerfNoticeToggles settings={settings} updateSettings={updateSettings} />
+            <PerfNoticeToggles settings={settings} updateSettings={updateSettings} />
+          </>
+        ) : null}
 
         <div data-settings-row="" className="flex flex-wrap items-center gap-2 py-2">
           <Button

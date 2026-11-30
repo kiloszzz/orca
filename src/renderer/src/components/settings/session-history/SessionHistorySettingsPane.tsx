@@ -39,10 +39,12 @@ import { useRuntimeEnvironmentCatalog } from '../runtime-environments/catalog/us
 
 export function SessionHistorySettingsPane({
   settings,
-  updateSettings
+  updateSettings,
+  title
 }: {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => Promise<void>
+  title?: string
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
@@ -178,7 +180,7 @@ export function SessionHistorySettingsPane({
   }
 
   return (
-    <SettingsGroup>
+    <SettingsGroup title={title}>
       <div data-settings-row="" className="space-y-1 py-3">
         <Label className="select-text">
           {t('sessionHistory.settings.indexComputers', 'Search inside sessions')}

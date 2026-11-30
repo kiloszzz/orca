@@ -1,3 +1,4 @@
+import { CUSTOM_ENABLE_SOURCE_CONTROL_UI } from '../../../../../shared/custom-build/custom-feature-profile'
 import { CommitMessageAiPane } from '../source-control/CommitMessageAiPane'
 import { GitPane } from '../source-control/GitPane'
 import { GitProviderApiBudgetPane } from '../source-control/GitProviderApiBudgetPane'
@@ -10,7 +11,10 @@ import type { SettingsRenderContext } from './settings-render-context'
 export function renderGitSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_SOURCE_CONTROL_UI) {
+    return null
+  }
   const { model, interactions, navigation, view } = context
   return (
     <SettingsSection

@@ -1,4 +1,5 @@
 import { translate } from '@/i18n/i18n'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../shared/custom-build/custom-feature-profile'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
 import type { Translate } from '@/i18n/use-translate'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
@@ -68,8 +69,10 @@ export const getChatTurnActivityEntriesByKey = createLocalizedCatalog(
 )
 
 export function getChatTurnActivitySearchEntries(t?: Translate): SettingsSearchEntry[] {
+  const entries = getChatTurnActivityEntriesByKey()
   return [
     { title: getChatTurnActivityTitle(t) },
-    ...Object.values(getChatTurnActivityEntriesByKey())
+    entries.turnDiffs,
+    ...(CUSTOM_ENABLE_HOSTED_REVIEW ? [entries.openedPullRequests, entries.ciResultLines] : [])
   ]
 }

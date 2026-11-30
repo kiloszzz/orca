@@ -33,7 +33,10 @@ import {
   CUSTOM_ENABLE_HOSTED_REVIEW,
   CUSTOM_ENABLE_MANAGED_BROWSER,
   CUSTOM_ENABLE_MOBILE_EMULATOR,
-  CUSTOM_ENABLE_QUICK_COMMANDS
+  CUSTOM_ENABLE_QUICK_COMMANDS,
+  CUSTOM_ENABLE_SOURCE_CONTROL_UI,
+  CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL,
+  CUSTOM_SHOW_AUTOMATIONS_SETTINGS
 } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
@@ -44,17 +47,21 @@ export function buildWorkflowSettingsSections(
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
   return [
-    {
-      id: 'automations',
-      title: t('auto.hooks.useSettingsNavigationMetadata.automationsTitle', 'Automations'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.automationsDescription',
-        'Schedule agent work and choose whether Automations appears in the sidebar.'
-      ),
-      icon: CalendarClock,
-      searchEntries: getAutomationsSettingsSearchEntries(),
-      group: 'workflows'
-    },
+    ...(CUSTOM_SHOW_AUTOMATIONS_SETTINGS
+      ? [
+          {
+            id: 'automations',
+            title: t('auto.hooks.useSettingsNavigationMetadata.automationsTitle', 'Automations'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.automationsDescription',
+              'Schedule agent work and choose whether Automations appears in the sidebar.'
+            ),
+            icon: CalendarClock,
+            searchEntries: getAutomationsSettingsSearchEntries(),
+            group: 'workflows' as const
+          }
+        ]
+      : []),
     ...(CUSTOM_ENABLE_ARTIFACTS_AND_SHARING
       ? [
           {
@@ -106,41 +113,49 @@ export function buildWorkflowSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'session-history',
-      title: t('sessionHistory.settings.title', 'Agent Session Search'),
-      description: t(
-        'sessionHistory.settings.description',
-        'Search everything your agents have said and done, on this computer and on any paired Orca server.'
-      ),
-      icon: History,
-      searchEntries: [
-        {
-          title: t('sessionHistory.settings.indexComputers', 'Search inside sessions'),
-          description: t(
-            'sessionHistory.settings.searchDescription',
-            'Turn on session search for this computer and paired servers, or clear search data.'
-          )
-        }
-      ],
-      group: 'workflows'
-    },
-    {
-      id: 'git',
-      title: t('auto.hooks.useSettingsNavigationMetadata.09607cb0fe', 'Git & Source Control'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.ab4b21b58e',
-        'Branch naming, base refs, and Git AI Author.'
-      ),
-      icon: GitBranch,
-      // Git AI Author lives inside Git, so search metadata covers both surfaces.
-      searchEntries: [
-        ...getGitPaneSearchEntries(),
-        ...getCommitMessageAiPaneSearchEntries(),
-        ...(CUSTOM_ENABLE_HOSTED_REVIEW ? getGitProviderApiBudgetSearchEntries() : [])
-      ],
-      group: 'workflows'
-    },
+    ...(!CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL
+      ? [
+          {
+            id: 'session-history',
+            title: t('sessionHistory.settings.title', 'Agent Session Search'),
+            description: t(
+              'sessionHistory.settings.description',
+              'Search everything your agents have said and done, on this computer and on any paired Orca server.'
+            ),
+            icon: History,
+            searchEntries: [
+              {
+                title: t('sessionHistory.settings.indexComputers', 'Search inside sessions'),
+                description: t(
+                  'sessionHistory.settings.searchDescription',
+                  'Turn on session search for this computer and paired servers, or clear search data.'
+                )
+              }
+            ],
+            group: 'workflows' as const
+          }
+        ]
+      : []),
+    ...(CUSTOM_ENABLE_SOURCE_CONTROL_UI
+      ? [
+          {
+            id: 'git',
+            title: t('auto.hooks.useSettingsNavigationMetadata.09607cb0fe', 'Git & Source Control'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.ab4b21b58e',
+              'Branch naming, base refs, and Git AI Author.'
+            ),
+            icon: GitBranch,
+            // Git AI Author lives inside Git, so search metadata covers both surfaces.
+            searchEntries: [
+              ...getGitPaneSearchEntries(),
+              ...getCommitMessageAiPaneSearchEntries(),
+              ...(CUSTOM_ENABLE_HOSTED_REVIEW ? getGitProviderApiBudgetSearchEntries() : [])
+            ],
+            group: 'workflows' as const
+          }
+        ]
+      : []),
     ...(CUSTOM_ENABLED_TASK_PROVIDERS.length > 0
       ? [
           {

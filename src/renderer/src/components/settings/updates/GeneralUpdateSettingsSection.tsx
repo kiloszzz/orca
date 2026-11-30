@@ -1,5 +1,8 @@
 import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/update-install-block-guidance'
-import { CUSTOM_ALLOW_SELF_UPDATE_INSTALL } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_ALLOW_SELF_UPDATE_INSTALL,
+  CUSTOM_ENABLE_UPDATE_CHECKS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Download, Loader2, Power, RefreshCw } from 'lucide-react'
@@ -25,7 +28,49 @@ import { isDelayedUpdatePending } from '../../../../../shared/updater/update-del
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 
+function AboutVersionOnlySection(): React.JSX.Element {
+  const t = useTranslate()
+  const [appVersion, setAppVersion] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void window.api.updater.getVersion().then((version) => {
+      if (!cancelled) {
+        setAppVersion(version)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return (
+    <SettingsGroup key="updates" title={t('settings.general.about.title', 'About')}>
+      <SearchableSetting
+        title={t('settings.general.about.title', 'About')}
+        keywords={['about', 'version']}
+        className="py-3"
+      >
+        <span className="text-sm">
+          {t('settings.general.about.version', 'Orca {{version}}', {
+            version: appVersion ?? '…'
+          })}
+        </span>
+      </SearchableSetting>
+    </SettingsGroup>
+  )
+}
+
 export function GeneralUpdateSettingsSection({
+  children
+}: { children?: React.ReactNode } = {}): React.JSX.Element {
+  if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+    return <AboutVersionOnlySection />
+  }
+  return <FullGeneralUpdateSettingsSection>{children}</FullGeneralUpdateSettingsSection>
+}
+
+function FullGeneralUpdateSettingsSection({
   children
 }: { children?: React.ReactNode } = {}): React.JSX.Element {
   const t = useTranslate()

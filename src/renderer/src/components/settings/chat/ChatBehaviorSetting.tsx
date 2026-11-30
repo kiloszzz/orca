@@ -25,6 +25,7 @@ import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { getChatBehaviorEntriesByKey, getChatBehaviorTitle } from './chat-behavior-search'
 import { getChatPermissionSearchEntry } from './chat-permission-search'
 import { matchesSettingsSearch } from '../search/settings-search'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 // Edit this machine’s runtime; older paired hosts ignore queueing and send follow-ups immediately.
 const STRUCTURED_CHAT_HOST: RuntimeClientTarget = { kind: 'local' }
@@ -54,23 +55,38 @@ export function ChatBehaviorSetting({
       AGENT_SESSION_USAGE_LIMIT_AUTO_CONTINUE_RUNTIME_CAPABILITY
     ) === 'supported'
   const entries = getChatBehaviorEntriesByKey()
-  const rows = [
-    ...(settings.nativeChatPermissionMode !== undefined
+  const rows = CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+    ? settings.nativeChatPermissionMode !== undefined
       ? [getChatPermissionSearchEntry(typedPermissions)]
-      : []),
-    entries.resumeOnRestart,
-    entries.idleStop,
-    ...(hostContinuesUsageLimits ? [entries.autoContinueAfterUsageLimit] : []),
-    ...(hostQueuesMessages ? [entries.queueFollowUps] : []),
-    entries.scrollToLatestOnSend,
-    entries.markNewMessages,
-    entries.linkPreviews,
-    entries.composerSpellcheck,
-    entries.promptSuggestions,
-    entries.shellEnvironment
-  ]
-  if (!forceVisible && !matchesSettingsSearch(query, rows)) {
+      : []
+    : [
+        ...(settings.nativeChatPermissionMode !== undefined
+          ? [getChatPermissionSearchEntry(typedPermissions)]
+          : []),
+        entries.resumeOnRestart,
+        entries.idleStop,
+        ...(hostContinuesUsageLimits ? [entries.autoContinueAfterUsageLimit] : []),
+        ...(hostQueuesMessages ? [entries.queueFollowUps] : []),
+        entries.scrollToLatestOnSend,
+        entries.markNewMessages,
+        entries.linkPreviews,
+        entries.composerSpellcheck,
+        entries.promptSuggestions,
+        entries.shellEnvironment
+      ]
+  if (rows.length === 0 || (!forceVisible && !matchesSettingsSearch(query, rows))) {
     return null
+  }
+  if (CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS) {
+    return (
+      <SettingsGroup id="chat-behavior" title={getChatBehaviorTitle(t)}>
+        <ChatPermissionSetting
+          settings={settings}
+          updateSettings={updateSettings}
+          forceVisible={forceVisible}
+        />
+      </SettingsGroup>
+    )
   }
   const resumeOnRestartEnabled = settings.nativeChatResumeWorkOnRestart === true
   const queueFollowUps = nativeChatQueueFollowUps(settings)

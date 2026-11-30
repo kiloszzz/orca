@@ -1,5 +1,6 @@
 import { app, ipcMain } from 'electron'
 import type { IpcMainInvokeEvent } from 'electron'
+import { CUSTOM_ENABLE_UPDATE_CHECKS } from '../../../shared/custom-build/custom-feature-profile'
 import type {
   ReleaseBuildListResult,
   UpdateCheckOptions
@@ -33,13 +34,24 @@ export function registerUpdaterHandlers(): void {
   ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
   ipcMain.handle('updater:getVersion', () => app.getVersion())
   ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
+    if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+      return
+    }
     await ensureAutoUpdaterConfigured()
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
   })
-  ipcMain.handle('updater:download', async () => (await loadUpdaterService()).downloadUpdate())
-  ipcMain.handle('updater:quitAndInstall', async () =>
-    (await loadUpdaterService()).quitAndInstall()
-  )
+  ipcMain.handle('updater:download', async () => {
+    if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+      return
+    }
+    return (await loadUpdaterService()).downloadUpdate()
+  })
+  ipcMain.handle('updater:quitAndInstall', async () => {
+    if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+      return
+    }
+    return (await loadUpdaterService()).quitAndInstall()
+  })
   ipcMain.handle('updater:dismissNudge', async () => (await loadUpdaterService()).dismissNudge())
   ipcMain.handle('updater:dismissAvailableUpdate', async () =>
     (await loadUpdaterService()).dismissAvailableUpdate()

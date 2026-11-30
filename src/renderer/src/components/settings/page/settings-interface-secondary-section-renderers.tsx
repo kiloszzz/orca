@@ -10,6 +10,11 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import {
+  CUSTOM_MERGE_CHAT_SETTINGS,
+  CUSTOM_SHOW_INPUT_SETTINGS,
+  CUSTOM_SHOW_SHORTCUTS_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import { SettingsHostScopeUnavailableNotice } from '../host-scope/SettingsHostScopePicker'
 
 export function renderAppearanceSettingsSection(
@@ -64,7 +69,12 @@ export type ChatSettingsRenderContext = {
   view: Pick<SettingsRenderContext['view'], 'isSectionMounted'>
 }
 
-export function renderChatSettingsSection(context: ChatSettingsRenderContext): React.JSX.Element {
+export function renderChatSettingsSection(
+  context: ChatSettingsRenderContext
+): React.JSX.Element | null {
+  if (CUSTOM_MERGE_CHAT_SETTINGS) {
+    return null
+  }
   const { model, interactions, navigation, view } = context
   return (
     <ChatSettingsSection
@@ -87,7 +97,10 @@ export function renderChatSettingsSection(context: ChatSettingsRenderContext): R
 export function renderInputSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!CUSTOM_SHOW_INPUT_SETTINGS) {
+    return null
+  }
   const { model, navigation } = context
   return (
     <SettingsSection
@@ -142,7 +155,10 @@ export function renderNotificationsSettingsSection(
 export function renderShortcutsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!CUSTOM_SHOW_SHORTCUTS_SETTINGS) {
+    return null
+  }
   const { navigation, view } = context
   return (
     <SettingsSection

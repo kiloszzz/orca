@@ -11,6 +11,13 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getGeneralProjectRuntimeSearchEntries } from './project-runtime/general-project-runtime-search'
 import { getGeneralSupportSearchEntries } from './general-support-search'
 import { getUpdateDelayDescription, getUpdateDelayTitle } from '../updates/update-delay-copy'
+import {
+  CUSTOM_ENABLE_STAR_NAG,
+  CUSTOM_ENABLE_UPDATE_CHECKS,
+  CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL,
+  CUSTOM_SHOW_EDITOR_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 export const getGeneralWorkspaceSearchDescriptors = createLocalizedCatalog(() => [
   generalSetting(GENERAL_SETTING_ANCHORS.folder, {
@@ -217,19 +224,45 @@ type GeneralPaneSearchOptions = {
   includeProjectRuntime?: boolean
 }
 
+export const getGeneralAboutSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
+  {
+    title: translate('settings.general.about.title', 'About'),
+    keywords: [
+      ...translateSearchKeyword('settings.general.search.keywords.about', 'about'),
+      ...translateSearchKeyword('settings.general.search.keywords.version', 'version')
+    ]
+  }
+])
+
+export const getGeneralSessionSearchEntries = createLocalizedCatalog((): SettingsSearchEntry[] => [
+  {
+    title: translate('sessionHistory.settings.title', 'Agent Session Search'),
+    description: translate(
+      'sessionHistory.settings.searchDescription',
+      'Turn on session search for this computer and paired servers, or clear search data.'
+    ),
+    keywords: [translate('sessionHistory.settings.indexComputers', 'Search inside sessions')]
+  }
+])
+
 export function getGeneralPaneSearchEntries(
   options: GeneralPaneSearchOptions = {}
 ): SettingsSearchEntry[] {
   return [
-    ...getGeneralWorkspaceSearchEntries(),
-    ...getGeneralNavigationSearchEntries(),
-    ...Object.values(getGeneralConfirmationSearchEntries()),
+    ...getGeneralWorkspaceSearchDescriptors()
+      .filter((descriptor) => !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS || descriptor.page !== 'worktrees')
+      .map(({ entry }) => entry),
+    ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? getGeneralNavigationSearchEntries() : []),
+    ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+      ? Object.values(getGeneralConfirmationSearchEntries())
+      : []),
     ...getGeneralDestinationSearchEntries(),
     ...(options.includeProjectRuntime === false ? [] : getGeneralProjectRuntimeSearchEntries()),
-    ...getGeneralEditorSearchEntries(),
+    ...(CUSTOM_SHOW_EDITOR_SETTINGS ? getGeneralEditorSearchEntries() : []),
+    ...(CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL ? getGeneralSessionSearchEntries() : []),
     ...getGeneralCliSearchEntries(),
-    ...getGeneralUpdateSearchEntries(),
-    ...getGeneralSupportSearchEntries()
+    ...(CUSTOM_ENABLE_UPDATE_CHECKS ? getGeneralUpdateSearchEntries() : []),
+    ...(CUSTOM_ENABLE_STAR_NAG ? getGeneralSupportSearchEntries() : [])
   ]
 }
 
@@ -238,15 +271,26 @@ export const getGeneralWorkspaceSearchEntries = createLocalizedCatalog(() =>
 )
 
 export const getGeneralDestinationSearchEntries = createLocalizedCatalog(() => [
-  ...(['folder', 'worktrees', 'open-in', 'editor'] as const).map((page) => ({
+  ...(
+    [
+      'folder',
+      ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (['worktrees'] as const) : []),
+      'open-in',
+      ...(CUSTOM_SHOW_EDITOR_SETTINGS ? (['editor'] as const) : [])
+    ] as const
+  ).map((page) => ({
     title: getGeneralSubPageTitle(page, translate)
   })),
   {
     title: translate('settings.general.about.title', 'About'),
     keywords: [
-      ...translateSearchKeyword('settings.general.search.keywords.update', 'update'),
+      ...(CUSTOM_ENABLE_UPDATE_CHECKS
+        ? translateSearchKeyword('settings.general.search.keywords.update', 'update')
+        : []),
       ...translateSearchKeyword('settings.general.search.keywords.version', 'version'),
-      ...translateSearchKeyword('settings.general.search.keywords.star', 'star')
+      ...(CUSTOM_ENABLE_STAR_NAG
+        ? translateSearchKeyword('settings.general.search.keywords.star', 'star')
+        : [])
     ]
   }
 ])

@@ -20,6 +20,7 @@ import { useAppStore } from '../../store/index'
 import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import { isCustomRightSidebarTabEnabled } from '@/components/right-sidebar/activity-bar/right-sidebar-activity-visibility'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { openPluginsFromShortcut } from '@/components/app-rail/open-plugins-shortcut'
 import { resolveActiveTabRenameTarget } from './active-tab-rename-target'
@@ -122,7 +123,7 @@ export function createAppCommandHandlers(
     actionId: KeybindingActionId,
     tab: Parameters<AppShortcutActions['setRightSidebarTab']>[0]
   ): boolean =>
-    canRevealRightSidebar
+    canRevealRightSidebar && isCustomRightSidebarTabEnabled(tab)
       ? claim(actionId, () => {
           actions.setRightSidebarTab(tab)
           actions.setRightSidebarOpen(true)
@@ -301,7 +302,6 @@ export function createAppCommandHandlers(
     [
       'sidebar.sourceControl.toggle',
       () =>
-        // Why: the terminal's own find bar owns this chord while it is open.
         document.querySelector('[data-terminal-search-root]')
           ? false
           : revealRightSidebarTab('sidebar.sourceControl.toggle', 'source-control')

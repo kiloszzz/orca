@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import { CUSTOM_ENABLE_UPDATE_CHECKS } from '../../../shared/custom-build/custom-feature-profile'
 import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { logStartupMilestone } from '../../startup/diagnostics/startup-diagnostics'
@@ -29,6 +30,9 @@ const UPDATER_SETUP_FALLBACK_MS = 15_000
 let pendingAutoUpdaterSetup: (() => Promise<void>) | null = null
 
 export function ensureAutoUpdaterConfigured(): Promise<void> {
+  if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+    return Promise.resolve()
+  }
   return pendingAutoUpdaterSetup ? pendingAutoUpdaterSetup() : Promise.resolve()
 }
 
@@ -176,6 +180,9 @@ export function setupHeadlessServeAutoUpdater(
   runtime: Pick<OrcaRuntimeService, 'getAgentStatusSnapshotFn'>,
   options: UpdaterSetupHooks
 ): void {
+  if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+    return
+  }
   setImmediate(() => {
     void setupAutoUpdaterWithAppProxy(null, nativeSettings, {
       ...options,
@@ -198,6 +205,9 @@ export function scheduleMainWindowAutoUpdaterSetup(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): void {
+  if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+    return
+  }
   // Cold Windows/Defender makes electron-updater require slow (#7225); defer past paint, with a timer for crash-looping renderers.
   let updaterSetupPromise: Promise<void> | null = null
   let updaterSetupFallback: ReturnType<typeof setTimeout> | null = null

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { CUSTOM_ENABLE_UPDATE_CHECKS } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import type { RetainedUpdateTarget } from '../../../store/slices/ui/retained-update-target'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
@@ -13,6 +14,13 @@ import { buildUpdateCardErrorModel } from './update-card-error-model'
 import { getUpdateCardAriaLabel, isUpdateCardVisible } from './update-card-visibility'
 
 export function UpdateCard(): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_UPDATE_CHECKS) {
+    return null
+  }
+  return <UpdateCardInner />
+}
+
+function UpdateCardInner(): React.JSX.Element | null {
   const t = useTranslate()
   const status = useAppStore((state) => state.updateStatus)
   const changelog: ChangelogData | null = useAppStore((state) => state.updateChangelog)

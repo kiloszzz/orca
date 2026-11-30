@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CUSTOM_ENABLE_SOURCE_CONTROL_UI } from '../../../../../shared/custom-build/custom-feature-profile'
 import {
   activityOrderForPage,
   arrangeActivityItems,
@@ -76,11 +77,23 @@ describe('activity bar arrangement', () => {
   it.each([
     [
       ['explorer', 'plugin:test/panel', 'vault'],
-      ['explorer', 'plugin:test/panel', 'vault', 'workspaces', 'source-control']
+      [
+        'explorer',
+        'plugin:test/panel',
+        'vault',
+        'workspaces',
+        ...(CUSTOM_ENABLE_SOURCE_CONTROL_UI ? ['source-control'] : [])
+      ]
     ],
     [
       ['plugin:test/panel', 'explorer', 'vault'],
-      ['plugin:test/panel', 'explorer', 'vault', 'workspaces', 'source-control']
+      [
+        'plugin:test/panel',
+        'explorer',
+        'vault',
+        'workspaces',
+        ...(CUSTOM_ENABLE_SOURCE_CONTROL_UI ? ['source-control'] : [])
+      ]
     ]
   ])('inserts folder tabs using the production default for saved %j', (saved, expected) => {
     const defaults = getDefaultRightSidebarActivityItems({

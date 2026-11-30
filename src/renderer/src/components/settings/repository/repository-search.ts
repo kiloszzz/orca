@@ -22,7 +22,10 @@ import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfi
 import { getRepositoryWorkspaceCleanupSearchEntry } from './workspace-cleanup/repository-workspace-cleanup-search'
 import {
   CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_SOURCE_CONTROL_UI,
   CUSTOM_ENABLE_WORKSPACE_CLEANUP,
+  CUSTOM_SHOW_EDITOR_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS,
   isCustomEnabledReviewProvider,
   isCustomEnabledTaskProvider
 } from '../../../../../shared/custom-build/custom-feature-profile'
@@ -135,7 +138,7 @@ function getRepositorySearchParts(
         }
       : undefined
   const fork =
-    repo.upstream && !isFolder
+    CUSTOM_ENABLE_SOURCE_CONTROL_UI && repo.upstream && !isFolder
       ? {
           title: t('auto.components.settings.repository.search.f94afd4078', 'Keep fork up to date'),
           description: t(
@@ -214,19 +217,23 @@ function getRepositorySearchParts(
         }
   const { removeProject, sidebarVisibility } = getRepositoryPresenceSearchEntries(repo, t)
   return {
-    agentTrust: getRepositoryAgentTrustSearchEntry(),
-    browserProfile: CUSTOM_ENABLE_MANAGED_BROWSER
-      ? getRepositoryBrowserProfileSearchEntry(t)
-      : undefined,
-    jira: isCustomEnabledTaskProvider('jira') ? jira : undefined,
-    displayName,
-    icon,
-    github,
-    fork,
+    identity: [
+      displayName,
+      icon,
+      CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? undefined : getRepositoryAgentTrustSearchEntry(),
+      CUSTOM_ENABLE_MANAGED_BROWSER ? getRepositoryBrowserProfileSearchEntry(t) : undefined,
+      isCustomEnabledTaskProvider('jira') ? jira : undefined,
+      github,
+      fork,
+      projectRuntime
+    ].filter((entry): entry is SettingsSearchEntry => Boolean(entry)),
     projectRuntime,
     sidebarVisibility,
     removeProject,
-    sourceControlAi: isFolder ? undefined : getRepositoryGitAuthorSearchEntries(repo, t),
+    sourceControlAi:
+      !isFolder && CUSTOM_ENABLE_SOURCE_CONTROL_UI
+        ? getRepositoryGitAuthorSearchEntries(repo, t)
+        : undefined,
     mcp: isFolder ? undefined : getRepositoryMcpConfigSearchEntries(repo, t),
     hooks: getRepositoryGitHooksSearchEntries(repo, t)
   }
@@ -238,29 +245,24 @@ export function getRepositoryPaneSearchEntries(
   t: Translate = translate
 ): SettingsSearchEntry[] {
   const parts = getRepositorySearchParts(repo, options, t)
-  const entries: SettingsSearchEntry[] = [
-    getRepositoryFormatterSearchEntry(t),
-    parts.agentTrust,
-    parts.displayName,
-    parts.icon,
-    ...[parts.browserProfile, parts.jira, parts.github, parts.fork, parts.projectRuntime].filter(
-      (entry): entry is SettingsSearchEntry => Boolean(entry)
-    )
-  ]
-  if (!isFolderRepo(repo)) {
-    entries.push(...getRepositoryGitWorktreeSearchEntries(repo, t))
-    if (CUSTOM_ENABLE_WORKSPACE_CLEANUP) {
-      entries.push(getRepositoryWorkspaceCleanupSearchEntry(repo, t))
-    }
-  }
-  entries.push(
+  const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
+  return [
+    ...(CUSTOM_SHOW_EDITOR_SETTINGS ? [getRepositoryFormatterSearchEntry(t)] : []),
+    ...parts.identity,
+    ...(worktrees
+      ? CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+        ? worktrees.sharedPaths
+        : getRepositoryGitWorktreeSearchEntries(repo, t)
+      : []),
+    ...(worktrees && CUSTOM_ENABLE_WORKSPACE_CLEANUP
+      ? [getRepositoryWorkspaceCleanupSearchEntry(repo, t)]
+      : []),
     parts.sidebarVisibility,
     parts.removeProject,
     ...(parts.sourceControlAi ?? []),
     ...(parts.mcp ?? []),
     ...(parts.hooks ?? [])
-  )
-  return entries
+  ]
 }
 
 export function getRepositoryPaneSearchMetadata(
@@ -270,21 +272,15 @@ export function getRepositoryPaneSearchMetadata(
 ) {
   const parts = getRepositorySearchParts(repo, options, t)
   const worktrees = isFolderRepo(repo) ? undefined : getRepositoryGitWorktreeSearchMetadata(repo, t)
-  const identity: SettingsSearchEntry[] = [
-    parts.agentTrust,
-    parts.displayName,
-    parts.icon,
-    ...[parts.browserProfile, parts.jira, parts.github, parts.fork, parts.projectRuntime].filter(
-      (entry): entry is SettingsSearchEntry => Boolean(entry)
-    ),
-    ...(worktrees?.identity ?? [])
-  ]
   return {
-    identity,
+    identity: [
+      ...parts.identity,
+      ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (worktrees?.identity ?? []) : [])
+    ],
     removeProject: parts.removeProject,
     sidebarVisibility: parts.sidebarVisibility,
     projectRuntime: parts.projectRuntime ? [parts.projectRuntime] : [],
-    sparsePresets: worktrees?.sparsePresets ?? [],
+    sparsePresets: CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? [] : (worktrees?.sparsePresets ?? []),
     sharedPaths: worktrees?.sharedPaths ?? [],
     sourceControlAi: parts.sourceControlAi ?? [],
     mcp: parts.mcp ?? [],

@@ -1,6 +1,9 @@
 import { LinearIcon } from '@/components/icons/LinearIcon'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
+import { getChatNamingSearchEntry } from '@/components/settings/chat/chat-naming-search'
+import { getChatPermissionSearchEntry } from '@/components/settings/chat/chat-permission-search'
+import { getWorkspaceMemorySearchEntry } from '@/components/settings/chat/workspace-memory-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
 import { getGeneralPaneSearchEntries } from '@/components/settings/general/general-search'
 import { getIntegrationsPaneSearchEntries } from '@/components/settings/integrations/integrations-search'
@@ -31,8 +34,12 @@ import {
 import {
   CUSTOM_ENABLED_REVIEW_PROVIDERS,
   CUSTOM_ENABLED_TASK_PROVIDERS,
+  CUSTOM_ENABLE_COMPUTER_USE,
   CUSTOM_ENABLE_WORKSPACE_CLEANUP,
+  CUSTOM_MERGE_CHAT_SETTINGS,
+  CUSTOM_MERGE_MOBILE_INTO_REMOTE,
   CUSTOM_SHOW_AI_ACCOUNTS_SETTINGS,
+  CUSTOM_SHOW_ORCHESTRATION_SETTINGS,
   CUSTOM_SHOW_SETUP_GUIDE,
   isCustomEnabledTaskProvider
 } from '../../../../../shared/custom-build/custom-feature-profile'
@@ -43,7 +50,8 @@ export function buildCapabilitySettingsSections(
     isLocalWindowsHost,
     isWebClient,
     isLinearConnected,
-    mcpServersAvailable = false
+    mcpServersAvailable = false,
+    typedChatPermissions
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
 ): SettingsNavSection[] {
@@ -57,14 +65,24 @@ export function buildCapabilitySettingsSections(
         'Manage AI agents, set a default, and customize commands.'
       ),
       icon: Bot,
-      searchEntries: getAgentsPaneSearchEntries({
-        includeAgentAwake: !isWebClient,
-        includeAgentChatChoice: !isWebClient,
-        includeAgentRuntime: isLocalWindowsHost,
-        includeAgentWorkspaceTrust: !isWebClient,
-        includeDeleteAgentHistory: !isWebClient,
-        includeCodexTerminalServerIsolation: !isWebClient
-      }),
+      searchEntries: [
+        ...getAgentsPaneSearchEntries({
+          includeAgentAwake: !isWebClient,
+          includeAgentChatChoice: !isWebClient,
+          includeAgentRuntime: isLocalWindowsHost,
+          includeAgentWorkspaceTrust: !isWebClient,
+          includeDeleteAgentHistory: !isWebClient,
+          includeCodexTerminalServerIsolation: !isWebClient
+        }),
+        ...(CUSTOM_MERGE_CHAT_SETTINGS
+          ? [
+              getChatPermissionSearchEntry(typedChatPermissions),
+              ...(showDesktopOnlySettings
+                ? [getChatNamingSearchEntry(), getWorkspaceMemorySearchEntry()]
+                : [])
+            ]
+          : [])
+      ],
       group: 'capabilities'
     },
     ...(mcpServersAvailable
@@ -98,19 +116,23 @@ export function buildCapabilitySettingsSections(
           }
         ]
       : []),
-    {
-      id: 'orchestration',
-      title: t('auto.hooks.useSettingsNavigationMetadata.58a868e8e4', 'Orchestration'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.cd50cec5d7',
-        'Coordinate multiple coding agents through Orca.'
-      ),
-      icon: Network,
-      searchEntries: getOrchestrationPaneSearchEntries({
-        includeLocalRuntimeSettings: !isWebClient
-      }),
-      group: 'capabilities'
-    },
+    ...(CUSTOM_SHOW_ORCHESTRATION_SETTINGS
+      ? [
+          {
+            id: 'orchestration',
+            title: t('auto.hooks.useSettingsNavigationMetadata.58a868e8e4', 'Orchestration'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.cd50cec5d7',
+              'Coordinate multiple coding agents through Orca.'
+            ),
+            icon: Network,
+            searchEntries: getOrchestrationPaneSearchEntries({
+              includeLocalRuntimeSettings: !isWebClient
+            }),
+            group: 'capabilities' as const
+          }
+        ]
+      : []),
     // Expose only with connected Linear; its skill needs linked provider capability.
     ...(isCustomEnabledTaskProvider('linear') && isLinearConnected
       ? [
@@ -129,17 +151,21 @@ export function buildCapabilitySettingsSections(
       : []),
     ...(showDesktopOnlySettings
       ? [
-          {
-            id: 'computer-use',
-            title: t('auto.hooks.useSettingsNavigationMetadata.b35e92364b', 'Computer Use'),
-            description: t(
-              'auto.hooks.useSettingsNavigationMetadata.0059bd17f3',
-              'Enable agents to control any app on your computer.'
-            ),
-            icon: MousePointerClick,
-            searchEntries: getComputerUsePaneSearchEntries(),
-            group: 'capabilities'
-          },
+          ...(CUSTOM_ENABLE_COMPUTER_USE
+            ? [
+                {
+                  id: 'computer-use',
+                  title: t('auto.hooks.useSettingsNavigationMetadata.b35e92364b', 'Computer Use'),
+                  description: t(
+                    'auto.hooks.useSettingsNavigationMetadata.0059bd17f3',
+                    'Enable agents to control any app on your computer.'
+                  ),
+                  icon: MousePointerClick,
+                  searchEntries: getComputerUsePaneSearchEntries(),
+                  group: 'capabilities' as const
+                }
+              ]
+            : []),
           {
             id: 'voice',
             title: t('auto.hooks.useSettingsNavigationMetadata.6a50cdcd7c', 'Voice'),
@@ -249,7 +275,7 @@ export function buildSetupSettingsSections(
           }
         ]
       : []),
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !CUSTOM_MERGE_MOBILE_INTO_REMOTE
       ? [
           {
             id: 'mobile',

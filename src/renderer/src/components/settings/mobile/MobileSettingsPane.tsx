@@ -10,18 +10,23 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 const ORCA_IOS_APP_STORE_URL = 'https://apps.apple.com/app/orca-ide/id6766130217'
 const ORCA_ANDROID_APK_URL = 'https://orca.dev/download/android'
 
-export function MobileSettingsPane(): React.JSX.Element {
+export function MobileSettingsPane({
+  embedded = false
+}: { embedded?: boolean } = {}): React.JSX.Element {
   const t = useTranslate()
   const showMobileButton = useAppStore((s) => s.settings?.showMobileButton !== false)
   const updateSettings = useAppStore((s) => s.updateSettings)
 
   return (
     <div className="space-y-8">
-      <SettingsGroup>
+      <SettingsGroup
+        title={embedded ? t('auto.components.settings.Settings.c40dadaac8', 'Mobile') : undefined}
+      >
         <SearchableSetting
           title={t('auto.components.settings.MobileSettingsPane.e7a3ae8c4e', 'Mobile')}
           description={t(
@@ -59,31 +64,33 @@ export function MobileSettingsPane(): React.JSX.Element {
           </div>
         </SearchableSetting>
 
-        <SearchableSetting
-          title={t(
-            'auto.components.settings.MobileSettingsPane.49089c92b3',
-            'Show Orca Mobile button'
-          )}
-          description={t(
-            'auto.components.settings.MobileSettingsPane.682293cadf',
-            'Show the Orca Mobile button at the top of the left sidebar.'
-          )}
-          keywords={getMobileSidebarShortcutSearchEntry().keywords}
-        >
-          {/* Why: the in-page removal toast points users to Settings > Mobile. */}
-          <SettingsSwitchRow
-            label={t(
+        {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+          <SearchableSetting
+            title={t(
               'auto.components.settings.MobileSettingsPane.49089c92b3',
               'Show Orca Mobile button'
             )}
             description={t(
-              'auto.components.settings.MobileSettingsPane.d4f2b65f30',
-              'Show the Orca Mobile shortcut in the sidebar.'
+              'auto.components.settings.MobileSettingsPane.682293cadf',
+              'Show the Orca Mobile button at the top of the left sidebar.'
             )}
-            checked={showMobileButton}
-            onChange={() => updateSettings({ showMobileButton: !showMobileButton })}
-          />
-        </SearchableSetting>
+            keywords={getMobileSidebarShortcutSearchEntry().keywords}
+          >
+            {/* Why: the in-page removal toast points users to Settings > Mobile. */}
+            <SettingsSwitchRow
+              label={t(
+                'auto.components.settings.MobileSettingsPane.49089c92b3',
+                'Show Orca Mobile button'
+              )}
+              description={t(
+                'auto.components.settings.MobileSettingsPane.d4f2b65f30',
+                'Show the Orca Mobile shortcut in the sidebar.'
+              )}
+              checked={showMobileButton}
+              onChange={() => updateSettings({ showMobileButton: !showMobileButton })}
+            />
+          </SearchableSetting>
+        ) : null}
       </SettingsGroup>
 
       <SettingsGroup>

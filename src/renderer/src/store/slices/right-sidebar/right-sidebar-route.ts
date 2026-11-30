@@ -2,6 +2,7 @@ import type {
   ActiveRightSidebarTab,
   RightSidebarExplorerView
 } from '../../../../../shared/ui-chrome/ui-chrome-types'
+import { CUSTOM_ENABLE_SOURCE_CONTROL_UI } from '../../../../../shared/custom-build/custom-feature-profile'
 import { isPluginPanelTabKey } from '../../../../../shared/plugins/frames/plugin-tab-key'
 
 export type RightSidebarRoute = {
@@ -39,7 +40,7 @@ export function normalizeRightSidebarRoute(
     tab === 'vault' ||
     tab === 'workspaces' ||
     tab === 'pr-checks' ||
-    tab === 'source-control' ||
+    (CUSTOM_ENABLE_SOURCE_CONTROL_UI && tab === 'source-control') ||
     tab === 'checks' ||
     tab === 'ports' ||
     tab === 'bot-activity' ||

@@ -12,6 +12,7 @@ import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
 } from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../../shared/custom-build/custom-feature-profile'
 
 type RepositoryWorktreeDefaultsUpdate = Pick<Repo, 'worktreeBasePath' | 'worktreeBaseRef'> & {
   externalWorktreeVisibility?: Repo['externalWorktreeVisibility'] | null
@@ -28,7 +29,16 @@ type RepositoryWorktreeDefaultsSectionProps = {
   forceVisible: boolean
 }
 
-export function RepositoryWorktreeDefaultsSection({
+export function RepositoryWorktreeDefaultsSection(
+  props: RepositoryWorktreeDefaultsSectionProps
+): React.JSX.Element | null {
+  if (CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS) {
+    return null
+  }
+  return <RepositoryWorktreeDefaultsSectionInner {...props} />
+}
+
+function RepositoryWorktreeDefaultsSectionInner({
   repo,
   settings,
   updateRepo,

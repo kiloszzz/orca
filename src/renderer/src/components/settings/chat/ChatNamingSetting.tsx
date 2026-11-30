@@ -17,6 +17,7 @@ import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { CHAT_NAME_AGENT_SECTION_ID, getChatNamingSearchEntry } from './chat-naming-search'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 type ChatNamingSettingProps = {
   settings: GlobalSettings
@@ -131,7 +132,7 @@ export function ChatNamingSetting({
           />
         ) : null}
         {/* Inside the row so the naming anchor and highlight cover its Advanced recipe too. */}
-        {settings.nativeChatAutoName !== false || dirty ? (
+        {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS && (settings.nativeChatAutoName !== false || dirty) ? (
           <div className="mt-3">
             <SettingsGroupDisclosure forceOpen={dirty || isSaving}>
               <div className="space-y-3 pt-1 pb-2">

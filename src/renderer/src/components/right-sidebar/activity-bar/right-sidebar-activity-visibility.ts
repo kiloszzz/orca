@@ -1,4 +1,7 @@
-import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_ENABLE_HOSTED_REVIEW,
+  CUSTOM_ENABLE_SOURCE_CONTROL_UI
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import type { ActivityBarItem } from './activity-bar-buttons'
 
 type RightSidebarActivityVisibilityState = {
@@ -12,6 +15,16 @@ type RightSidebarActivityVisibilityState = {
   isGroupHome?: boolean
   /** The focused native chat has started orchestration workers, which the Activity panel lists. */
   hasChatWorkers?: boolean
+}
+
+export function isCustomRightSidebarTabEnabled(tab: string): boolean {
+  if (!CUSTOM_ENABLE_SOURCE_CONTROL_UI && tab === 'source-control') {
+    return false
+  }
+  if (!CUSTOM_ENABLE_HOSTED_REVIEW && (tab === 'checks' || tab === 'pr-checks')) {
+    return false
+  }
+  return true
 }
 
 export function getVisibleRightSidebarActivityItems(
@@ -40,6 +53,7 @@ export function getVisibleRightSidebarActivityItems(
     (item) =>
       !item.botPageOnly &&
       (CUSTOM_ENABLE_HOSTED_REVIEW || (item.id !== 'checks' && item.id !== 'pr-checks')) &&
+      (CUSTOM_ENABLE_SOURCE_CONTROL_UI || item.id !== 'source-control') &&
       (item.botOnly
         ? hasChatWorkers
         : (!item.gitOnly ||

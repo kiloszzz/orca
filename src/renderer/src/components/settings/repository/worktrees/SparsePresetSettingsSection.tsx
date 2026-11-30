@@ -14,12 +14,22 @@ import type { SparsePresetDraft } from '../../../sparse/SparseCheckoutPresetDraf
 import { SparsePresetSettingsRow } from './sparse-preset-settings-row'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../../shared/custom-build/custom-feature-profile'
 
 type SparsePresetSettingsSectionProps = {
   repoId: string
 }
 
-export function SparsePresetSettingsSection({
+export function SparsePresetSettingsSection(
+  props: SparsePresetSettingsSectionProps
+): React.JSX.Element | null {
+  if (CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS) {
+    return null
+  }
+  return <SparsePresetSettingsSectionInner {...props} />
+}
+
+function SparsePresetSettingsSectionInner({
   repoId
 }: SparsePresetSettingsSectionProps): React.JSX.Element {
   const t = useTranslate()

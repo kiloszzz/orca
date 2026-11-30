@@ -7,6 +7,15 @@ import { GeneralEditorSettingsSection } from '../editor/GeneralEditorSettingsSec
 import { GeneralAutoSaveSetting } from '../editor/GeneralAutoSaveSetting'
 import { GeneralSupportSection } from './GeneralSupportSection'
 import { GeneralUpdateSettingsSection } from '../updates/GeneralUpdateSettingsSection'
+import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
+import {
+  CUSTOM_ENABLE_STAR_NAG,
+  CUSTOM_ENABLE_UPDATE_CHECKS,
+  CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL,
+  CUSTOM_SHOW_EDITOR_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS,
+  isCustomEnabledTuiAgent
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import {
   GeneralWorkspaceSettingsSection,
   useNestWorkspacesSetting
@@ -14,8 +23,10 @@ import {
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
 import {
+  getGeneralAboutSearchEntries,
   getGeneralCliSearchEntries,
   getGeneralNavigationSearchEntries,
+  getGeneralSessionSearchEntries,
   getGeneralUpdateSearchEntries
 } from './general-search'
 import { getGeneralEditorSearchDescriptors } from '../editor/general-editor-search'
@@ -85,11 +96,13 @@ export function GeneralPane(props: GeneralPaneProps): React.JSX.Element {
   const showAbout =
     !props.subPage &&
     matchesSettingsSearch(query, [
-      ...getGeneralUpdateSearchEntries(),
-      ...getGeneralSupportSearchEntries()
+      ...(CUSTOM_ENABLE_UPDATE_CHECKS
+        ? getGeneralUpdateSearchEntries()
+        : getGeneralAboutSearchEntries()),
+      ...(CUSTOM_ENABLE_STAR_NAG ? getGeneralSupportSearchEntries() : [])
     ])
   useEffect(() => {
-    if (showAbout && !remoteUpdatesRequested.current) {
+    if (CUSTOM_ENABLE_UPDATE_CHECKS && showAbout && !remoteUpdatesRequested.current) {
       remoteUpdatesRequested.current = true
       void refreshRemoteUpdates()
     }
@@ -116,6 +129,13 @@ function GeneralPaneView({
   const sourceDefaultsSupported =
     defaultsSupported && (target.kind === 'local' || target.environmentId === sourceRuntimeId)
   if (query.trim() === '' && subPage) {
+    if (subPage === 'editor' && !CUSTOM_SHOW_EDITOR_SETTINGS) {
+      return (
+        <div className="space-y-6">
+          <GeneralRootSettings {...props} query={query} showNavigation />
+        </div>
+      )
+    }
     return subPage === 'editor' ? (
       <GeneralEditorSettingsSection {...props} />
     ) : (
@@ -146,6 +166,7 @@ function GeneralRootSettings({
   showNavigation,
   settings,
   updateSettings,
+  updateSettingsOrThrow,
   onSelectSubPage,
   wslSupportedPlatform,
   wslAvailable,
@@ -162,9 +183,14 @@ function GeneralRootSettings({
     .filter((descriptor) => descriptor.page === null)
     .map(({ entry }) => entry)
   const aboutMatches = matchesSettingsSearch(query, [
-    ...getGeneralUpdateSearchEntries(),
-    ...getGeneralSupportSearchEntries()
+    ...(CUSTOM_ENABLE_UPDATE_CHECKS
+      ? getGeneralUpdateSearchEntries()
+      : getGeneralAboutSearchEntries()),
+    ...(CUSTOM_ENABLE_STAR_NAG ? getGeneralSupportSearchEntries() : [])
   ])
+  const sessionSearchMatches =
+    CUSTOM_MERGE_SESSION_SEARCH_INTO_GENERAL &&
+    matchesSettingsSearch(query, getGeneralSessionSearchEntries())
   const worktreeDefaults = settings.worktreeVisibilityDefaults
   const visibilitySummary =
     Object.keys(worktreeDefaults?.sourcePreferences?.builtIn ?? {}).length ||
@@ -176,7 +202,7 @@ function GeneralRootSettings({
         : t('settings.general.worktrees.hidden', 'All hidden')
   return (
     <>
-      {matchesSettingsSearch(query, tabsEntries) ? (
+      {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS && matchesSettingsSearch(query, tabsEntries) ? (
         <SettingsGroup title={t('settings.general.tabs.title', 'Tabs')}>
           <RecentTabOrderControl
             ctrlTabOrderMode={settings.ctrlTabOrderMode ?? 'mru'}
@@ -235,15 +261,24 @@ function GeneralRootSettings({
                 }
                 onClick={() => onSelectSubPage('folder')}
               />
-              <SettingsNavigationRow
-                title={getGeneralSubPageTitle('worktrees', t)}
-                description={t(
-                  'settings.general.worktrees.description',
-                  'Claude Code, GSD and other locations'
-                )}
-                value={visibilitySummary}
-                onClick={() => onSelectSubPage('worktrees')}
-              />
+              {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+                <SettingsNavigationRow
+                  title={getGeneralSubPageTitle('worktrees', t)}
+                  description={
+                    isCustomEnabledTuiAgent('claude')
+                      ? t(
+                          'settings.general.worktrees.description',
+                          'Claude Code, GSD and other locations'
+                        )
+                      : t(
+                          'settings.general.worktrees.descriptionCustom',
+                          'External worktree locations'
+                        )
+                  }
+                  value={visibilitySummary}
+                  onClick={() => onSelectSubPage('worktrees')}
+                />
+              ) : null}
               <SettingsNavigationRow
                 title={getGeneralSubPageTitle('open-in', t)}
                 description={t(
@@ -270,8 +305,11 @@ function GeneralRootSettings({
           ) : null}
         </SettingsGroup>
       ) : null}
-      <GeneralConfirmationsSection settings={settings} updateSettings={updateSettings} />
-      {showNavigation || matchesSettingsSearch(query, autoSaveEntries) ? (
+      {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+        <GeneralConfirmationsSection settings={settings} updateSettings={updateSettings} />
+      ) : null}
+      {CUSTOM_SHOW_EDITOR_SETTINGS &&
+      (showNavigation || matchesSettingsSearch(query, autoSaveEntries)) ? (
         <SettingsGroup
           title={t('auto.components.settings.GeneralEditorSettingsSection.45c6e85c4d', 'Editor')}
         >
@@ -293,6 +331,15 @@ function GeneralRootSettings({
           ) : null}
         </SettingsGroup>
       ) : null}
+      {sessionSearchMatches ? (
+        <SessionHistorySettingsPane
+          title={t('sessionHistory.settings.title', 'Agent Session Search')}
+          settings={settings}
+          updateSettings={(updates) =>
+            Promise.resolve((updateSettingsOrThrow ?? updateSettings)(updates))
+          }
+        />
+      ) : null}
       {matchesSettingsSearch(query, getGeneralCliSearchEntries()) ? (
         <CliSection
           currentPlatform={getDesktopPlatformFromUserAgent(navigator.userAgent)}
@@ -304,7 +351,9 @@ function GeneralRootSettings({
       ) : null}
       {aboutMatches ? (
         <GeneralUpdateSettingsSection>
-          <GeneralSupportSection hasPrecedingSections={false} inline />
+          {CUSTOM_ENABLE_STAR_NAG ? (
+            <GeneralSupportSection hasPrecedingSections={false} inline />
+          ) : null}
         </GeneralUpdateSettingsSection>
       ) : null}
     </>

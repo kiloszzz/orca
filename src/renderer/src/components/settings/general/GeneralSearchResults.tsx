@@ -1,4 +1,8 @@
 import { useTranslate } from '@/i18n/use-translate'
+import {
+  CUSTOM_SHOW_EDITOR_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SettingsNavigationRow } from '../form-controls/SettingsNavigationRow'
 import { matchesSettingsSearch, rankSettingsSearchItems } from '../search/settings-search'
@@ -15,10 +19,17 @@ export function GeneralSearchResults({
 }): React.JSX.Element {
   const t = useTranslate()
   const descriptors = [
-    ...getGeneralWorkspaceSearchDescriptors(),
-    ...getGeneralEditorSearchDescriptors()
+    ...getGeneralWorkspaceSearchDescriptors().filter(
+      (descriptor) => !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS || descriptor.page !== 'worktrees'
+    ),
+    ...(CUSTOM_SHOW_EDITOR_SETTINGS ? getGeneralEditorSearchDescriptors() : [])
   ]
-  const pages: GeneralSubPage[] = ['folder', 'worktrees', 'open-in', 'editor']
+  const pages: GeneralSubPage[] = [
+    'folder',
+    ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (['worktrees'] as const) : []),
+    'open-in',
+    ...(CUSTOM_SHOW_EDITOR_SETTINGS ? (['editor'] as const) : [])
+  ]
   return (
     <>
       {pages.map((page) => {

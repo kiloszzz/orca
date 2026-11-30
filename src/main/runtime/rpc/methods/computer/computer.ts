@@ -62,6 +62,7 @@ export const COMPUTER_METHODS = [
     permission: 'workspace',
     params: ComputerPermissionsStatusParams,
     handler: async () => {
+      assertTeamAllowsComputerUse()
       const { computerUsePermissionStatusGate } =
         await import('../../../../computer/macos-permissions/macos-computer-use-permission-status-gate')
       return computerUsePermissionStatusGate.read()

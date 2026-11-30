@@ -19,6 +19,7 @@ import { SearchableSetting } from '../../section-layout/SearchableSetting'
 import type { SettingsHostScope } from '../../host-scope/settings-host-scope'
 import { useHostSetting, useSettingsHostLabel } from '../../host-scope/use-host-setting'
 import { formatBytes } from '../../../../../../shared/text/format-bytes'
+import { isCustomEnabledTuiAgent } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { getDeleteAgentHistorySearchEntry } from './delete-agent-history-search'
 import { useCodexHistoryDiskUsage } from './use-codex-history-disk-usage'
 import { matchesSettingsSearch } from '../../search/settings-search'
@@ -135,10 +136,15 @@ export function DeleteAgentHistoryWithWorkspaceSetting({
               )}
             </DialogTitle>
             <DialogDescription>
-              {t(
-                'components.settings.agents.deleteHistoryWithWorkspace.confirmDescription',
-                "Orca will delete Orca, Claude Code and Codex chats from workspaces that no longer exist, including ones deleted before today. Chats from workspaces you still have are kept. Deleted chats can't be recovered."
-              )}
+              {isCustomEnabledTuiAgent('claude')
+                ? t(
+                    'components.settings.agents.deleteHistoryWithWorkspace.confirmDescription',
+                    "Orca will delete Orca, Claude Code and Codex chats from workspaces that no longer exist, including ones deleted before today. Chats from workspaces you still have are kept. Deleted chats can't be recovered."
+                  )
+                : t(
+                    'components.settings.agents.deleteHistoryWithWorkspace.confirmDescriptionCustom',
+                    "Orca will delete Orca and Codex chats from workspaces that no longer exist, including ones deleted before today. Chats from workspaces you still have are kept. Deleted chats can't be recovered."
+                  )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

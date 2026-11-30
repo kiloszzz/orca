@@ -1,5 +1,6 @@
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
+import { isCustomEnabledTuiAgent } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { translateSearchKeyword } from '../../search/settings-search-keywords'
 
 export const getDeleteAgentHistorySearchEntry = createLocalizedCatalog(() => ({
@@ -7,10 +8,15 @@ export const getDeleteAgentHistorySearchEntry = createLocalizedCatalog(() => ({
     'components.settings.agents.deleteHistoryWithWorkspace.title',
     'Delete agent history when a workspace is deleted'
   ),
-  description: translate(
-    'components.settings.agents.deleteHistoryWithWorkspace.description',
-    "Orca, Claude Code and Codex chats from deleted workspaces are removed automatically to free disk space. They can't be recovered."
-  ),
+  description: isCustomEnabledTuiAgent('claude')
+    ? translate(
+        'components.settings.agents.deleteHistoryWithWorkspace.description',
+        "Orca, Claude Code and Codex chats from deleted workspaces are removed automatically to free disk space. They can't be recovered."
+      )
+    : translate(
+        'components.settings.agents.deleteHistoryWithWorkspace.descriptionCustom',
+        "Orca and Codex chats from deleted workspaces are removed automatically to free disk space. They can't be recovered."
+      ),
   keywords: [
     ...translateSearchKeyword('components.settings.agents.deleteHistoryWithWorkspace.chat', 'chat'),
     ...translateSearchKeyword(

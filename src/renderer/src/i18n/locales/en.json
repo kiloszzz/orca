@@ -1574,7 +1574,8 @@
         "cancelAdd": "Cancel",
         "hidden": "All hidden",
         "description": "Claude Code, GSD and other locations",
-        "shown": "Shown by default"
+        "shown": "Shown by default",
+        "descriptionCustom": "External worktree locations"
       },
       "openIn": {
         "none": "No apps added",
@@ -3578,7 +3579,8 @@
         "automationsTitle": "Automations",
         "automationsDescription": "Schedule agent work and choose whether Automations appears in the sidebar.",
         "shareSkillsTitle": "Share Skills",
-        "shareSkillsDescription": "Share your skills with an unlisted link. Anyone who has it can install them."
+        "shareSkillsDescription": "Share your skills with an unlisted link. Anyone who has it can install them.",
+        "remoteAndMobileTitle": "Remote & Mobile"
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "Paste is too large."
@@ -10648,7 +10650,8 @@
           "742ca66ea6": "Privacy & telemetry",
           "c2bb9fc528": "Floating workspace",
           "f1fddf7764": "Input & editing",
-          "d60b7f0e58": "Quick commands"
+          "d60b7f0e58": "Quick commands",
+          "remoteAndMobileDescription": "Work on another machine or control Orca from your phone."
         },
         "SettingsFormControls": {
           "42a4d15a30": "No matching fonts.",
@@ -11497,7 +11500,8 @@
               "project": "project",
               "status": "status",
               "pr": "pr",
-              "duplicate": "duplicate"
+              "duplicate": "duplicate",
+              "descriptionNoPr": "Pinned worktrees stay in Pinned and also appear in All, Project, and Status."
             },
             "e7d1b0f3a5": "Show Grok weekly credit usage from Grok CLI OAuth.",
             "d6c0a9e2f4": "grok",
@@ -24378,7 +24382,9 @@
           "transcripts": "transcripts",
           "diskSpace": "disk space",
           "cleanup": "cleanup",
-          "chatHistory": "delete chat history"
+          "chatHistory": "delete chat history",
+          "confirmDescriptionCustom": "Orca will delete Orca and Codex chats from workspaces that no longer exist, including ones deleted before today. Chats from workspaces you still have are kept. Deleted chats can't be recovered.",
+          "descriptionCustom": "Orca and Codex chats from deleted workspaces are removed automatically to free disk space. They can't be recovered."
         }
       },
       "notifications": {

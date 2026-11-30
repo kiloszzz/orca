@@ -20,6 +20,7 @@ import { useRepositorySourceControlAiGlobalUx } from './repository-source-contro
 import { getSettingOwnershipSummary } from '../../page/setting-ownership'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../../section-layout/SettingsGroup'
+import { CUSTOM_ENABLE_SOURCE_CONTROL_UI } from '../../../../../../shared/custom-build/custom-feature-profile'
 
 type RepositorySourceControlAiSectionProps = {
   repo: Repo
@@ -29,7 +30,16 @@ type RepositorySourceControlAiSectionProps = {
 }
 
 /** Persist simple controls immediately; draft CLI args/templates until per-action Save, matching global recipes. */
-export function RepositorySourceControlAiSection({
+export function RepositorySourceControlAiSection(
+  props: RepositorySourceControlAiSectionProps
+): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_SOURCE_CONTROL_UI) {
+    return null
+  }
+  return <RepositorySourceControlAiSectionInner {...props} />
+}
+
+function RepositorySourceControlAiSectionInner({
   repo,
   updateRepo,
   writeSourceControlAiSettings

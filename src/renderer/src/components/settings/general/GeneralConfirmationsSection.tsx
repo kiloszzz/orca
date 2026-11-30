@@ -6,6 +6,7 @@ import { useAppStore } from '@/store'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
+import { CUSTOM_ENABLE_ARTIFACTS_AND_SHARING } from '../../../../../shared/custom-build/custom-feature-profile'
 import { matchesSettingsSearch } from '../search/settings-search'
 
 export function GeneralConfirmationsSection({
@@ -51,12 +52,16 @@ export function GeneralConfirmationsSection({
       checked: !settings.skipDeleteChatConfirm,
       onChange: () => updateSettings({ skipDeleteChatConfirm: !settings.skipDeleteChatConfirm })
     },
-    {
-      ...entries.artifact,
-      checked: !settings.skipDeleteArtifactConfirm,
-      onChange: () =>
-        updateSettings({ skipDeleteArtifactConfirm: !settings.skipDeleteArtifactConfirm })
-    }
+    ...(CUSTOM_ENABLE_ARTIFACTS_AND_SHARING
+      ? [
+          {
+            ...entries.artifact,
+            checked: !settings.skipDeleteArtifactConfirm,
+            onChange: () =>
+              updateSettings({ skipDeleteArtifactConfirm: !settings.skipDeleteArtifactConfirm })
+          }
+        ]
+      : [])
   ].filter((row) => matchesSettingsSearch(query, row))
   if (rows.length === 0) {
     return null

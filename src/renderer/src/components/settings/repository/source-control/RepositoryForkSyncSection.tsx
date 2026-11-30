@@ -17,6 +17,7 @@ import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { searchKeywords } from '../../search/settings-search-keywords'
+import { CUSTOM_ENABLE_SOURCE_CONTROL_UI } from '../../../../../../shared/custom-build/custom-feature-profile'
 
 type RepositoryForkSyncSectionProps = {
   repo: Repo
@@ -99,7 +100,16 @@ function formatForkSyncResult(result: GitForkSyncResult): { title: string; descr
   }
 }
 
-export function RepositoryForkSyncSection({
+export function RepositoryForkSyncSection(
+  props: RepositoryForkSyncSectionProps
+): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_SOURCE_CONTROL_UI) {
+    return null
+  }
+  return <RepositoryForkSyncSectionInner {...props} />
+}
+
+function RepositoryForkSyncSectionInner({
   repo,
   updateRepo,
   forceVisible

@@ -20,6 +20,7 @@ import { ChatAgentLaunchSettings } from './ChatAgentLaunchSettings'
 import { getChatLaunchEntriesByKey } from './chat-launch-search'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import type { SettingsHostScope } from '../host-scope/settings-host-scope'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 export function ChatSettingsSection({
   settings,
@@ -67,7 +68,7 @@ export function ChatSettingsSection({
     >
       {isMounted ? (
         <>
-          {showDesktopOnlySettings ? (
+          {showDesktopOnlySettings && !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
             <>
               <SearchableSetting
                 {...launchEntries.default}
@@ -101,15 +102,17 @@ export function ChatSettingsSection({
               />
             </SettingsGroup>
           ) : null}
-          <ChatTurnActivitySetting
-            settings={settings}
-            updateSettings={updateSettings}
-            forceVisible={matchesSettingsSearch(query, [
-              { title },
-              { title: getChatTurnActivityTitle(t) }
-            ])}
-          />
-          {showDesktopOnlySettings ? (
+          {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+            <ChatTurnActivitySetting
+              settings={settings}
+              updateSettings={updateSettings}
+              forceVisible={matchesSettingsSearch(query, [
+                { title },
+                { title: getChatTurnActivityTitle(t) }
+              ])}
+            />
+          ) : null}
+          {showDesktopOnlySettings && !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
             <NativeChatInlineVisualsSetting
               settings={settings}
               updateSettings={updateSettings}
@@ -124,16 +127,18 @@ export function ChatSettingsSection({
           />
           {showDesktopOnlySettings ? (
             <>
-              <ChatNamingSetting
-                key={chatPromptDiscardSignal}
-                settings={settings}
-                updateSettings={updateSettings}
-                writeSourceControlAiSettings={writeSourceControlAiSettings}
-                onDirtyChange={onChatPromptDirtyChange}
-                forceVisible={
-                  matchesSettingsSearch(query, [{ title }]) || hasUnsavedChatPromptChanges
-                }
-              />
+              {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+                <ChatNamingSetting
+                  key={chatPromptDiscardSignal}
+                  settings={settings}
+                  updateSettings={updateSettings}
+                  writeSourceControlAiSettings={writeSourceControlAiSettings}
+                  onDirtyChange={onChatPromptDirtyChange}
+                  forceVisible={
+                    matchesSettingsSearch(query, [{ title }]) || hasUnsavedChatPromptChanges
+                  }
+                />
+              ) : null}
               <WorkspaceMemorySetting
                 settings={settings}
                 updateSettings={updateSettings}

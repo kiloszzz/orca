@@ -1006,7 +1006,8 @@
         "cancelAdd": "取消",
         "hidden": "全部隐藏",
         "description": "Claude Code、GSD 及其他位置",
-        "shown": "默认显示"
+        "shown": "默认显示",
+        "descriptionCustom": "其他外部工作区位置"
       },
       "openIn": {
         "none": "未添加应用",
@@ -2821,7 +2822,8 @@
         "automationsTitle": "自动化",
         "automationsDescription": "安排 Agent 工作，并控制侧边栏是否显示自动化",
         "shareSkillsTitle": "分享技能",
-        "shareSkillsDescription": "通过非公开链接分享技能，任何拥有链接的人都可以安装"
+        "shareSkillsDescription": "通过非公开链接分享技能，任何拥有链接的人都可以安装",
+        "remoteAndMobileTitle": "远程与移动端"
       },
       "useAppMenuPaste": {
         "pasteTooLarge": "粘贴内容过大"
@@ -9672,7 +9674,8 @@
           "742ca66ea6": "隐私与遥测",
           "c2bb9fc528": "浮动工作区",
           "f1fddf7764": "输入与编辑",
-          "d60b7f0e58": "快捷命令"
+          "d60b7f0e58": "快捷命令",
+          "remoteAndMobileDescription": "远程连接其他主机，或在手机上控制 Orca。"
         },
         "SettingsFormControls": {
           "42a4d15a30": "没有匹配的字体",
@@ -10517,7 +10520,8 @@
               "project": "项目",
               "status": "状态",
               "pr": "PR",
-              "duplicate": "重复"
+              "duplicate": "重复",
+              "descriptionNoPr": "已固定的工作树会保留在 Pinned 中，同时也显示在全部、项目和状态中"
             },
             "e7d1b0f3a5": "显示来自 Grok CLI OAuth 的 Grok 每周额度使用情况",
             "d6c0a9e2f4": "grok",
@@ -23298,7 +23302,9 @@
           "transcripts": "对话记录",
           "diskSpace": "磁盘空间",
           "cleanup": "清理",
-          "chatHistory": "删除对话历史"
+          "chatHistory": "删除对话历史",
+          "confirmDescriptionCustom": "Orca 将删除已不存在工作区中的 Orca 和 Codex 对话（包含此前已删除的工作区）。现有工作区的对话不受影响。删除后无法恢复。",
+          "descriptionCustom": "自动移除已删除工作区的 Orca 和 Codex 对话以释放磁盘空间，删除后无法恢复。"
         }
       },
       "notifications": {

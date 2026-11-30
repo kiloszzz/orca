@@ -1,4 +1,5 @@
 import { BrowserWindow, Menu, app } from 'electron'
+import { CUSTOM_ENABLE_UPDATE_CHECKS } from '../../shared/custom-build/custom-feature-profile'
 import { formatKeybindingList } from '../../shared/keybindings/formatting'
 import { getEffectiveKeybindingsForAction } from '../../shared/keybindings/effective'
 import type { KeybindingActionId, KeybindingOverrides } from '../../shared/keybindings/types'
@@ -130,7 +131,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     label: options.appMenuLabel ?? app.name,
     submenu: [
       labeledAppMenuRole('about', 'menu.about', 'About Orca'),
-      checkForUpdatesItem,
+      ...(CUSTOM_ENABLE_UPDATE_CHECKS ? [checkForUpdatesItem] : []),
       settingsItem,
       { type: 'separator' },
       labeledAppMenuRole('services', 'menu.services', 'Services'),
@@ -289,7 +290,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         : ([
             { type: 'separator' },
             labeledAppMenuRole('about', 'menu.about', 'About Orca'),
-            checkForUpdatesItem
+            ...(CUSTOM_ENABLE_UPDATE_CHECKS ? [checkForUpdatesItem] : [])
           ] satisfies Electron.MenuItemConstructorOptions[]))
     ]
   }

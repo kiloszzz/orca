@@ -33,6 +33,7 @@ import { TerminalFontSizeSetting } from './TerminalFontSizeSetting'
 import { TerminalAdvancedTypographyControls } from './TerminalAdvancedTypographyControls'
 import { TerminalThemeCatalogSection } from '../themes/TerminalThemeSections'
 import { ClaudeCodeThemeSyncSetting } from '../themes/ClaudeCodeThemeSyncSetting'
+import { isCustomEnabledTuiAgent } from '../../../../../../shared/custom-build/custom-feature-profile'
 import { TerminalWindowSection } from './TerminalWindowSection'
 import { TerminalCursorAppearanceSection } from './TerminalCursorAppearanceSection'
 import { TerminalPaneAppearanceSection } from './TerminalPaneAppearanceSection'
@@ -274,7 +275,7 @@ export function TerminalAppearanceSection({
         />
       ) : null}
 
-      {showDesktopThemeImports ? (
+      {showDesktopThemeImports && isCustomEnabledTuiAgent('claude') ? (
         <ClaudeCodeThemeSyncSetting settings={settings} updateSettings={updateSettings} />
       ) : null}
 

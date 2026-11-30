@@ -40,6 +40,9 @@ import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platfo
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { SHOW_UI_LANGUAGE_SETTING } from '@/i18n/supported-languages'
 import { useTranslate } from '@/i18n/use-translate'
+import { CUSTOM_MERGE_CHAT_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
+import { AppearanceChatSection } from './chat/AppearanceChatSection'
+import { getChatAppearanceSearchEntries } from './chat/chat-appearance-search'
 
 type AppearancePaneProps = {
   settings: GlobalSettings
@@ -96,6 +99,7 @@ export function AppearancePane({
   }, [appearanceAccordionDeepLink, clearAppearanceAccordionDeepLink])
   const interfaceTitle = t('auto.components.settings.AppearancePane.interfaceTitle', 'Interface')
   const terminalTitle = t('auto.components.settings.AppearancePane.terminalTitle', 'Terminal')
+  const chatTitle = t('settings.appearance.chat.title', 'Chat UI')
   const windowSidebarTitle = t(
     'auto.components.settings.AppearancePane.e90c5d745a',
     'Window & sidebar'
@@ -136,11 +140,17 @@ export function AppearancePane({
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : [])
   ]
 
+  const chatSearchEntries = CUSTOM_MERGE_CHAT_SETTINGS
+    ? [{ title: chatTitle }, ...getChatAppearanceSearchEntries(t)]
+    : []
   const interfaceMatches = matchesSettingsSearch(searchQuery, interfaceSearchEntries)
   const terminalMatches = matchesSettingsSearch(searchQuery, terminalSearchEntries)
+  const chatMatches =
+    CUSTOM_MERGE_CHAT_SETTINGS && matchesSettingsSearch(searchQuery, chatSearchEntries)
   const windowMatches = matchesSettingsSearch(searchQuery, windowSearchEntries)
   const interfaceLabelMatches = matchesSettingsSearch(searchQuery, { title: interfaceTitle })
   const terminalLabelMatches = matchesSettingsSearch(searchQuery, { title: terminalTitle })
+  const chatLabelMatches = matchesSettingsSearch(searchQuery, { title: chatTitle })
   const windowLabelMatches = matchesSettingsSearch(searchQuery, {
     title: windowSidebarTitle,
     description: windowSidebarSummary
@@ -175,6 +185,18 @@ export function AppearancePane({
             terminalConfigImport={terminalConfigImport}
             warpThemes={warpThemes}
             forceVisiblePrimary={terminalLabelMatches}
+          />
+        </SettingsGroup>
+      ) : null}
+
+      {chatMatches ? (
+        <SettingsGroup id="chat-appearance" title={chatTitle}>
+          <AppearanceChatSection
+            settings={settings}
+            updateSettings={updateSettings}
+            fontSuggestions={fontSuggestions}
+            onRequestFontSuggestions={onRequestFontSuggestions}
+            forceVisiblePrimary={chatLabelMatches}
           />
         </SettingsGroup>
       ) : null}

@@ -2,7 +2,10 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
-import { CUSTOM_ENABLED_TASK_PROVIDERS } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_ENABLED_TASK_PROVIDERS,
+  CUSTOM_ENABLE_HOSTED_REVIEW
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate(
@@ -78,10 +81,15 @@ export const getShowPinnedWorktreesInGroupsEntry = createLocalizedCatalog(
       'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.title',
       'Also show pinned worktrees in their original lists'
     ),
-    description: translate(
-      'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.description',
-      'Pinned worktrees stay in Pinned and also appear in All, Project, Status, and PR.'
-    ),
+    description: CUSTOM_ENABLE_HOSTED_REVIEW
+      ? translate(
+          'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.description',
+          'Pinned worktrees stay in Pinned and also appear in All, Project, Status, and PR.'
+        )
+      : translate(
+          'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.descriptionNoPr',
+          'Pinned worktrees stay in Pinned and also appear in All, Project, and Status.'
+        ),
     keywords: [
       ...translateSearchKeyword(
         'auto.components.settings.appearance.search.showPinnedWorktreesInGroups.pinned',

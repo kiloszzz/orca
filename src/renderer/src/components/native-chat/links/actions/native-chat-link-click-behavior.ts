@@ -1,4 +1,5 @@
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import { CUSTOM_FORCE_DIRECT_LINK_CLICK_OPEN } from '../../../../../../shared/custom-build/custom-feature-profile'
 import {
   terminalLinkClickBehaviorFor,
   type TerminalLinkClickBehavior
@@ -11,6 +12,9 @@ export function nativeChatPlainLinkClickBehavior(
     | null
     | undefined
 ): TerminalLinkClickBehavior {
+  if (CUSTOM_FORCE_DIRECT_LINK_CLICK_OPEN) {
+    return 'open'
+  }
   if (settings?.terminalLinkClickBehavior === undefined) {
     return settings?.terminalLinkActionPopoverEnabled === false ? 'open' : 'actions'
   }

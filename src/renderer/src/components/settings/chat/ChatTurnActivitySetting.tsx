@@ -1,4 +1,5 @@
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { CUSTOM_ENABLE_HOSTED_REVIEW } from '../../../../../shared/custom-build/custom-feature-profile'
 import {
   nativeChatShowsCiResultLines,
   nativeChatShowsTurnDiffSummary
@@ -27,7 +28,11 @@ export function ChatTurnActivitySetting({
   const t = useTranslate()
   const query = useAppStore((state) => state.settingsSearchQuery)
   const entries = getChatTurnActivityEntriesByKey()
-  if (!forceVisible && !matchesSettingsSearch(query, Object.values(entries))) {
+  const visibleEntries = [
+    entries.turnDiffs,
+    ...(CUSTOM_ENABLE_HOSTED_REVIEW ? [entries.openedPullRequests, entries.ciResultLines] : [])
+  ]
+  if (!forceVisible && !matchesSettingsSearch(query, visibleEntries)) {
     return null
   }
   const turnDiffsShown = nativeChatShowsTurnDiffSummary(settings)
@@ -49,36 +54,40 @@ export function ChatTurnActivitySetting({
           onChange={() => updateSettings({ nativeChatTurnDiffSummary: !turnDiffsShown })}
         />
       </SearchableSetting>
-      <SearchableSetting
-        {...entries.openedPullRequests}
-        id={entries.openedPullRequests.targetSectionId}
-        forceVisible={forceVisible}
-        className="max-w-none"
-      >
-        <SettingsSwitchRow
-          label={entries.openedPullRequests.title}
-          description={entries.openedPullRequests.description}
-          checked={openedPullRequestsShown}
-          ariaLabel={entries.openedPullRequests.title}
-          onChange={() =>
-            updateSettings({ nativeChatOpenedPullRequests: !openedPullRequestsShown })
-          }
-        />
-      </SearchableSetting>
-      <SearchableSetting
-        {...entries.ciResultLines}
-        id={entries.ciResultLines.targetSectionId}
-        forceVisible={forceVisible}
-        className="max-w-none"
-      >
-        <SettingsSwitchRow
-          label={entries.ciResultLines.title}
-          description={entries.ciResultLines.description}
-          checked={ciResultLinesShown}
-          ariaLabel={entries.ciResultLines.title}
-          onChange={() => updateSettings({ nativeChatCiResultLines: !ciResultLinesShown })}
-        />
-      </SearchableSetting>
+      {CUSTOM_ENABLE_HOSTED_REVIEW ? (
+        <>
+          <SearchableSetting
+            {...entries.openedPullRequests}
+            id={entries.openedPullRequests.targetSectionId}
+            forceVisible={forceVisible}
+            className="max-w-none"
+          >
+            <SettingsSwitchRow
+              label={entries.openedPullRequests.title}
+              description={entries.openedPullRequests.description}
+              checked={openedPullRequestsShown}
+              ariaLabel={entries.openedPullRequests.title}
+              onChange={() =>
+                updateSettings({ nativeChatOpenedPullRequests: !openedPullRequestsShown })
+              }
+            />
+          </SearchableSetting>
+          <SearchableSetting
+            {...entries.ciResultLines}
+            id={entries.ciResultLines.targetSectionId}
+            forceVisible={forceVisible}
+            className="max-w-none"
+          >
+            <SettingsSwitchRow
+              label={entries.ciResultLines.title}
+              description={entries.ciResultLines.description}
+              checked={ciResultLinesShown}
+              ariaLabel={entries.ciResultLines.title}
+              onChange={() => updateSettings({ nativeChatCiResultLines: !ciResultLinesShown })}
+            />
+          </SearchableSetting>
+        </>
+      ) : null}
     </SettingsGroup>
   )
 }

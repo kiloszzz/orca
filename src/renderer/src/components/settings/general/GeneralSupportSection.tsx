@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, Star } from 'lucide-react'
+import { CUSTOM_ENABLE_STAR_NAG } from '../../../../../shared/custom-build/custom-feature-profile'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { Button } from '../../ui/button'
 import { Label } from '../../ui/label'
@@ -25,7 +26,14 @@ type GeneralSupportSectionProps = {
   hasPrecedingSections: boolean
 }
 
-export function GeneralSupportSection({
+export function GeneralSupportSection(props: GeneralSupportSectionProps): React.JSX.Element | null {
+  if (!CUSTOM_ENABLE_STAR_NAG) {
+    return null
+  }
+  return <GeneralSupportSectionInner {...props} />
+}
+
+function GeneralSupportSectionInner({
   hasPrecedingSections,
   inline
 }: GeneralSupportSectionProps): React.JSX.Element {

@@ -13,6 +13,7 @@ import { Label } from '../../ui/label'
 import { Textarea } from '../../ui/textarea'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { CUSTOM_SHOW_EDITOR_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 export function getRepositoryFormatterSearchEntry(t: Translate = translate) {
   return {
@@ -30,15 +31,26 @@ export function getRepositoryFormatterSearchEntry(t: Translate = translate) {
   }
 }
 
-export function RepositoryFormatterSection({
-  repo,
-  updateRepo,
-  forceVisible = false
-}: {
+type RepositoryFormatterSectionProps = {
   repo: Repo
   forceVisible?: boolean
   updateRepo: (repoId: string, updates: Pick<Repo, 'editorFormatter'>) => void | Promise<boolean>
-}): React.JSX.Element {
+}
+
+export function RepositoryFormatterSection(
+  props: RepositoryFormatterSectionProps
+): React.JSX.Element | null {
+  if (!CUSTOM_SHOW_EDITOR_SETTINGS) {
+    return null
+  }
+  return <RepositoryFormatterSectionInner {...props} />
+}
+
+function RepositoryFormatterSectionInner({
+  repo,
+  updateRepo,
+  forceVisible = false
+}: RepositoryFormatterSectionProps): React.JSX.Element {
   const t = useTranslate()
   const commandId = useId()
   const includeId = useId()

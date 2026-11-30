@@ -11,6 +11,7 @@ import { getPrivacyPaneSearchEntries } from '@/components/settings/privacy/priva
 import { getRepositoryPaneSearchEntries } from '@/components/settings/repository/repository-search'
 import { buildSettingsProjectList } from '@/components/settings/navigation/settings-project-list'
 import { getSshPaneSearchEntries } from '@/components/settings/ssh/ssh-search'
+import { getMobileSettingsPaneSearchEntries } from '@/components/settings/mobile/mobile-settings-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
@@ -29,8 +30,10 @@ import {
 } from 'lucide-react'
 import {
   CUSTOM_ENABLE_PLUGINS,
+  CUSTOM_MERGE_MOBILE_INTO_REMOTE,
   CUSTOM_SHOW_ADVANCED_SETTINGS,
   CUSTOM_SHOW_EXPERIMENTAL_SETTINGS,
+  CUSTOM_SHOW_MACOS_PERMISSIONS_SETTINGS,
   CUSTOM_SHOW_PRIVACY_SETTINGS
 } from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
@@ -59,18 +62,31 @@ export function buildRemoteSettingsSections(
       : []),
     {
       id: 'servers',
-      title: t('auto.hooks.useSettingsNavigationMetadata.de0c2907a1', 'Remote Orca Servers'),
+      title:
+        CUSTOM_MERGE_MOBILE_INTO_REMOTE && showDesktopOnlySettings
+          ? t('auto.hooks.useSettingsNavigationMetadata.remoteAndMobileTitle', 'Remote & Mobile')
+          : t('auto.hooks.useSettingsNavigationMetadata.de0c2907a1', 'Remote Orca Servers'),
       description: isWebClient
         ? t('auto.components.settings.Settings.7686cb5c36', 'Connect to a saved Orca server.')
-        : t(
-            'auto.components.settings.Settings.remoteServersDescription',
-            'Work on another machine from here.'
-          ),
+        : CUSTOM_MERGE_MOBILE_INTO_REMOTE
+          ? t(
+              'auto.components.settings.Settings.remoteAndMobileDescription',
+              'Work on another machine or control Orca from your phone.'
+            )
+          : t(
+              'auto.components.settings.Settings.remoteServersDescription',
+              'Work on another machine from here.'
+            ),
       icon: Server,
-      searchEntries: [runtimeEnvironmentsSearchEntry],
+      searchEntries: [
+        runtimeEnvironmentsSearchEntry,
+        ...(CUSTOM_MERGE_MOBILE_INTO_REMOTE && showDesktopOnlySettings
+          ? getMobileSettingsPaneSearchEntries()
+          : [])
+      ],
       group: 'remote'
     },
-    ...(showDesktopOnlySettings && isMac
+    ...(showDesktopOnlySettings && isMac && CUSTOM_SHOW_MACOS_PERMISSIONS_SETTINGS
       ? [
           {
             id: 'developer-permissions',

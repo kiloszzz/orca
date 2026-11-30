@@ -15,7 +15,13 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import { BarChart3, Bell, Keyboard, MessageSquare, Palette, TextCursorInput } from 'lucide-react'
-import { CUSTOM_SHOW_STATS_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_MERGE_CHAT_SETTINGS,
+  CUSTOM_SHOW_INPUT_SETTINGS,
+  CUSTOM_SHOW_SHORTCUTS_SETTINGS,
+  CUSTOM_SHOW_STATS_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
 
 export function buildInterfaceSettingsSections(
@@ -42,49 +48,67 @@ export function buildInterfaceSettingsSections(
         'Theme, zoom, app and terminal appearance, sidebars, and status bar.'
       ),
       icon: Palette,
-      searchEntries: getAppearancePaneSearchEntries({
-        showDesktopThemeImports: showDesktopOnlySettings,
-        showSystemTray: showDesktopOnlySettings && isWindows,
-        showMenuBarIcon: showDesktopOnlySettings && isMac,
-        showTilingWindowMode: showDesktopOnlySettings && !isMac && !isWindows,
-        showWorkspaceCardLayout
-      }),
-      group: 'interface'
-    },
-    {
-      id: 'chat',
-      title: t('settings.appearance.chat.title', 'Chat UI'),
-      description: t('settings.chat.description', 'Choose how chats look and behave.'),
-      icon: MessageSquare,
       searchEntries: [
-        ...(showDesktopOnlySettings ? getChatLaunchSearchEntries(t) : []),
-        getChatPermissionSearchEntry(typedChatPermissions),
-        ...getChatAppearanceSearchEntries(t),
-        ...getChatTurnActivitySearchEntries(t),
-        ...getChatBehaviorSearchEntries(t).filter(
-          (entry) => hostQueuesMessages || entry.targetSectionId !== 'chat-queue-follow-ups'
-        ),
-        ...(showDesktopOnlySettings
-          ? [
-              getChatNamingSearchEntry(),
-              getWorkspaceMemorySearchEntry(),
-              getChatInlineVisualsSearchEntry()
-            ]
-          : [])
+        ...getAppearancePaneSearchEntries({
+          showDesktopThemeImports: showDesktopOnlySettings,
+          showSystemTray: showDesktopOnlySettings && isWindows,
+          showMenuBarIcon: showDesktopOnlySettings && isMac,
+          showTilingWindowMode: showDesktopOnlySettings && !isMac && !isWindows,
+          showWorkspaceCardLayout
+        }),
+        ...(CUSTOM_MERGE_CHAT_SETTINGS ? getChatAppearanceSearchEntries(t) : [])
       ],
       group: 'interface'
     },
-    {
-      id: 'input',
-      title: t('auto.hooks.useSettingsNavigationMetadata.0c6ee88a5f', 'Input & Editing'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.1f452cbd4c',
-        'Selection and editing behavior.'
-      ),
-      icon: TextCursorInput,
-      searchEntries: getInputPaneSearchEntries(),
-      group: 'interface'
-    },
+    ...(!CUSTOM_MERGE_CHAT_SETTINGS
+      ? [
+          {
+            id: 'chat',
+            title: t('settings.appearance.chat.title', 'Chat UI'),
+            description: t('settings.chat.description', 'Choose how chats look and behave.'),
+            icon: MessageSquare,
+            searchEntries: [
+              ...(showDesktopOnlySettings && !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+                ? getChatLaunchSearchEntries(t)
+                : []),
+              getChatPermissionSearchEntry(typedChatPermissions),
+              ...getChatAppearanceSearchEntries(t),
+              ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? getChatTurnActivitySearchEntries(t) : []),
+              ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+                ? getChatBehaviorSearchEntries(t).filter(
+                    (entry) =>
+                      hostQueuesMessages || entry.targetSectionId !== 'chat-queue-follow-ups'
+                  )
+                : []),
+              ...(showDesktopOnlySettings
+                ? [
+                    ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? [getChatNamingSearchEntry()] : []),
+                    getWorkspaceMemorySearchEntry(),
+                    ...(!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+                      ? [getChatInlineVisualsSearchEntry()]
+                      : [])
+                  ]
+                : [])
+            ],
+            group: 'interface' as const
+          }
+        ]
+      : []),
+    ...(CUSTOM_SHOW_INPUT_SETTINGS
+      ? [
+          {
+            id: 'input',
+            title: t('auto.hooks.useSettingsNavigationMetadata.0c6ee88a5f', 'Input & Editing'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.1f452cbd4c',
+              'Selection and editing behavior.'
+            ),
+            icon: TextCursorInput,
+            searchEntries: getInputPaneSearchEntries(),
+            group: 'interface' as const
+          }
+        ]
+      : []),
     ...(showDesktopOnlySettings
       ? [
           {
@@ -100,21 +124,25 @@ export function buildInterfaceSettingsSections(
           }
         ]
       : []),
-    {
-      id: 'shortcuts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.94295ebfb3', 'Shortcuts'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.dcd0d9b74f',
-        'Keyboard shortcuts for common actions.'
-      ),
-      icon: Keyboard,
-      searchEntries: getShortcutsPaneSearchEntries({
-        includeManagedBrowser: managedBrowserCreationEnabled,
-        includeMobileEmulator: mobileEmulatorCreationEnabled,
-        includeFloatingWorkspace: floatingWorkspaceShortcutsActive
-      }),
-      group: 'interface'
-    },
+    ...(CUSTOM_SHOW_SHORTCUTS_SETTINGS
+      ? [
+          {
+            id: 'shortcuts',
+            title: t('auto.hooks.useSettingsNavigationMetadata.94295ebfb3', 'Shortcuts'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.dcd0d9b74f',
+              'Keyboard shortcuts for common actions.'
+            ),
+            icon: Keyboard,
+            searchEntries: getShortcutsPaneSearchEntries({
+              includeManagedBrowser: managedBrowserCreationEnabled,
+              includeMobileEmulator: mobileEmulatorCreationEnabled,
+              includeFloatingWorkspace: floatingWorkspaceShortcutsActive
+            }),
+            group: 'interface' as const
+          }
+        ]
+      : []),
     ...(CUSTOM_SHOW_STATS_SETTINGS
       ? [
           {

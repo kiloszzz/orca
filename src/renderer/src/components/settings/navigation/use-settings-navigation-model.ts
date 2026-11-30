@@ -24,6 +24,13 @@ import { getGeneralEditorSearchDescriptors } from '../editor/general-editor-sear
 import { GENERAL_SUB_PAGE_ENTRY_ANCHORS } from '../general/general-setting-anchors'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { translate } from '@/i18n/i18n'
+import {
+  CUSTOM_ENABLE_COMPUTER_USE,
+  CUSTOM_MERGE_CHAT_SETTINGS,
+  CUSTOM_SHOW_EDITOR_SETTINGS,
+  CUSTOM_SHOW_ORCHESTRATION_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 export function useSettingsNavigationModel(
   model: SettingsStoreModel,
@@ -67,17 +74,21 @@ export function useSettingsNavigationModel(
     model.computerUseSkill
   const capabilityInstallStatusBySectionId = useMemo(() => {
     const applicableSkillPlan = model.skillFreshnessApplies ? model.skillPlan : null
-    const next = new Map<string, SettingsNavInstallStatus>([
-      [
-        'orchestration',
-        getAgentSkillNavInstallStatus({
-          name: ORCHESTRATION_SKILL_NAME,
-          installed: orchestrationSkillInstalled,
-          loading: orchestrationSkillLoading,
-          plan: applicableSkillPlan
-        })
-      ]
-    ])
+    const next = new Map<string, SettingsNavInstallStatus>(
+      CUSTOM_SHOW_ORCHESTRATION_SETTINGS
+        ? [
+            [
+              'orchestration',
+              getAgentSkillNavInstallStatus({
+                name: ORCHESTRATION_SKILL_NAME,
+                installed: orchestrationSkillInstalled,
+                loading: orchestrationSkillLoading,
+                plan: applicableSkillPlan
+              })
+            ]
+          ]
+        : []
+    )
     if (model.linearConnected) {
       next.set(
         'linear',
@@ -90,15 +101,17 @@ export function useSettingsNavigationModel(
       )
     }
     if (model.showDesktopOnlySettings) {
-      next.set(
-        'computer-use',
-        getAgentSkillNavInstallStatus({
-          name: COMPUTER_USE_SKILL_NAME,
-          installed: computerUseSkillInstalled,
-          loading: computerUseSkillLoading,
-          plan: applicableSkillPlan
-        })
-      )
+      if (CUSTOM_ENABLE_COMPUTER_USE) {
+        next.set(
+          'computer-use',
+          getAgentSkillNavInstallStatus({
+            name: COMPUTER_USE_SKILL_NAME,
+            installed: computerUseSkillInstalled,
+            loading: computerUseSkillLoading,
+            plan: applicableSkillPlan
+          })
+        )
+      }
       if (model.settings) {
         next.set(
           'voice',
@@ -142,12 +155,17 @@ export function useSettingsNavigationModel(
   const searchCandidates = useMemo(() => {
     // General sub-page rows carry anchors in descriptors, not in their search entries.
     const generalAnchorByTitle = new Map<string, string>([
-      ...[...getGeneralWorkspaceSearchDescriptors(), ...getGeneralEditorSearchDescriptors()].map(
-        (descriptor) => [descriptor.entry.title, descriptor.sectionId] as const
-      ),
-      ...GENERAL_SUB_PAGE_ENTRY_ANCHORS.map(
-        ([page, anchor]) => [getGeneralSubPageTitle(page, translate), anchor] as const
-      )
+      ...[
+        ...getGeneralWorkspaceSearchDescriptors().filter(
+          (descriptor) => !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS || descriptor.page !== 'worktrees'
+        ),
+        ...(CUSTOM_SHOW_EDITOR_SETTINGS ? getGeneralEditorSearchDescriptors() : [])
+      ].map((descriptor) => [descriptor.entry.title, descriptor.sectionId] as const),
+      ...GENERAL_SUB_PAGE_ENTRY_ANCHORS.filter(
+        ([page]) =>
+          (CUSTOM_SHOW_EDITOR_SETTINGS || page !== 'editor') &&
+          (!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS || page !== 'worktrees')
+      ).map(([page, anchor]) => [getGeneralSubPageTitle(page, translate), anchor] as const)
     ])
     return buildSettingsSearchResults(navSections, (section, entry) =>
       section.id === 'general' ? generalAnchorByTitle.get(entry.title) : undefined
@@ -167,7 +185,7 @@ export function useSettingsNavigationModel(
     const visible = [...rankedSections]
     for (const [id, dirty] of [
       ['git', model.hasUnsavedCommitPromptChanges || model.hasUnsavedBranchPromptChanges],
-      ['chat', model.hasUnsavedChatPromptChanges]
+      [CUSTOM_MERGE_CHAT_SETTINGS ? 'agents' : 'chat', model.hasUnsavedChatPromptChanges]
     ] as const) {
       const section = navSectionById.get(id)
       if (dirty && section && !visible.some((item) => item.id === id)) {

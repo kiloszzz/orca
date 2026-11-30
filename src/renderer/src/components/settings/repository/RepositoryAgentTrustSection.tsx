@@ -5,6 +5,7 @@ import { agentWorkspaceTrustDecisionCopy as copy } from '../../agent-workspace-t
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import type { SettingsSearchEntry } from '../search/settings-search'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 export function getRepositoryAgentTrustSearchEntry(): SettingsSearchEntry {
   return {
@@ -14,18 +15,29 @@ export function getRepositoryAgentTrustSearchEntry(): SettingsSearchEntry {
   }
 }
 
-export function RepositoryAgentTrustSection({
-  repo,
-  updateRepo,
-  forceVisible = false
-}: {
+type RepositoryAgentTrustSectionProps = {
   repo: Repo
   updateRepo: (
     repoId: string,
     updates: Pick<Repo, 'agentWorkspaceTrust'>
   ) => void | Promise<boolean>
   forceVisible?: boolean
-}): React.JSX.Element {
+}
+
+export function RepositoryAgentTrustSection(
+  props: RepositoryAgentTrustSectionProps
+): React.JSX.Element | null {
+  if (CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS) {
+    return null
+  }
+  return <RepositoryAgentTrustSectionInner {...props} />
+}
+
+function RepositoryAgentTrustSectionInner({
+  repo,
+  updateRepo,
+  forceVisible = false
+}: RepositoryAgentTrustSectionProps): React.JSX.Element {
   const globalTrustEnabled = useAppStore(
     (state) => state.settings?.agentWorkspaceTrustEnabled !== false
   )

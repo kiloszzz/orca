@@ -1,3 +1,4 @@
+import { CUSTOM_ENABLE_COMPUTER_USE } from '../../../shared/custom-build/custom-feature-profile'
 import type {
   BundledSkillInstallResult,
   BundledSkillPlan
@@ -11,6 +12,10 @@ import {
 import { nativeBundledSkillFilesystem } from './bundled-skill-filesystem'
 import { buildBundledSkillPlan } from './bundled-skill-plan'
 
+const ACTIVE_BUNDLED_SKILL_SOURCES = CUSTOM_ENABLE_COMPUTER_USE
+  ? BUNDLED_SKILL_SOURCES
+  : BUNDLED_SKILL_SOURCES.filter((source) => source.name !== 'orca-computer-use')
+
 export type BundledSkillServiceInput = Omit<BundledSkillExecuteInput, 'filesystem' | 'sources'> &
   Partial<Pick<BundledSkillExecuteInput, 'filesystem' | 'sources'>>
 
@@ -18,7 +23,7 @@ function withDefaults(input: BundledSkillServiceInput): BundledSkillExecuteInput
   return {
     ...input,
     filesystem: input.filesystem ?? nativeBundledSkillFilesystem,
-    sources: input.sources ?? BUNDLED_SKILL_SOURCES
+    sources: input.sources ?? ACTIVE_BUNDLED_SKILL_SOURCES
   }
 }
 

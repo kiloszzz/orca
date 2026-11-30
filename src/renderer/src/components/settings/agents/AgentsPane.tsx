@@ -30,7 +30,10 @@ import type { SettingsHostScope } from '../host-scope/settings-host-scope'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentWorkspaceTrustSetting } from './behavior/AgentWorkspaceTrustSetting'
-import { isCustomEnabledTuiAgent } from '../../../../../shared/custom-build/custom-feature-profile'
+import {
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS,
+  isCustomEnabledTuiAgent
+} from '../../../../../shared/custom-build/custom-feature-profile'
 
 type AgentSettingProps = {
   settings: GlobalSettings
@@ -77,48 +80,55 @@ export function AgentsPane({
           <DeleteAgentHistoryWithWorkspaceSetting settings={settings} hostScope={hostScope} />
         ) : null}
       </SettingsGroup>
-      <SettingsGroup title={translateLocalExecutionHostLabel()}>
-        <AgentRuntimeSetting
-          settings={settings}
-          updateSettings={updateSettings}
-          refresh={() =>
-            useAppStore
-              .getState()
-              .refreshDetectedAgents(undefined, { wakeWslDistro: true, userInitiated: true })
-          }
-          wslSupportedPlatform={wslSupportedPlatform}
-          wslAvailable={wslAvailable}
-          wslDistros={wslDistros}
-          wslCapabilitiesLoading={wslCapabilitiesLoading}
-        />
-        <AgentStatusHooksSetting settings={settings} updateSettings={updateSettings} />
-        {isCustomEnabledTuiAgent('claude') ? (
-          <SettingsSwitchRow
-            label={getClaudeSubagentNavigationTitle(t)}
-            description={getClaudeSubagentNavigationDescription(t)}
-            checked={settings.claudeSubagentNavigationEnabled !== false}
-            onChange={() =>
-              updateSettings({
-                claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled === false
-              })
+      {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS || wslSupportedPlatform ? (
+        <SettingsGroup title={translateLocalExecutionHostLabel()}>
+          <AgentRuntimeSetting
+            settings={settings}
+            updateSettings={updateSettings}
+            refresh={() =>
+              useAppStore
+                .getState()
+                .refreshDetectedAgents(undefined, { wakeWslDistro: true, userInitiated: true })
             }
-            ariaLabel={getClaudeSubagentNavigationTitle(t)}
+            wslSupportedPlatform={wslSupportedPlatform}
+            wslAvailable={wslAvailable}
+            wslDistros={wslDistros}
+            wslCapabilitiesLoading={wslCapabilitiesLoading}
           />
-        ) : null}
-        {!isPairedWebClientWindow() ? (
-          <>
-            <AgentWorkspaceTrustSetting settings={settings} updateSettings={updateSettings} />
-            <CodexTerminalServerIsolationSetting
-              settings={settings}
-              updateSettings={updateSettings}
-            />
-          </>
-        ) : null}
-        <AgentGeneratedTabTitlesSetting settings={settings} updateSettings={updateSettings} />
-        {!isPairedWebClientWindow() ? (
-          <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
-        ) : null}
-      </SettingsGroup>
+          {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS ? (
+            <>
+              <AgentStatusHooksSetting settings={settings} updateSettings={updateSettings} />
+              {isCustomEnabledTuiAgent('claude') ? (
+                <SettingsSwitchRow
+                  label={getClaudeSubagentNavigationTitle(t)}
+                  description={getClaudeSubagentNavigationDescription(t)}
+                  checked={settings.claudeSubagentNavigationEnabled !== false}
+                  onChange={() =>
+                    updateSettings({
+                      claudeSubagentNavigationEnabled:
+                        settings.claudeSubagentNavigationEnabled === false
+                    })
+                  }
+                  ariaLabel={getClaudeSubagentNavigationTitle(t)}
+                />
+              ) : null}
+              {!isPairedWebClientWindow() ? (
+                <>
+                  <AgentWorkspaceTrustSetting settings={settings} updateSettings={updateSettings} />
+                  <CodexTerminalServerIsolationSetting
+                    settings={settings}
+                    updateSettings={updateSettings}
+                  />
+                </>
+              ) : null}
+              <AgentGeneratedTabTitlesSetting settings={settings} updateSettings={updateSettings} />
+              {!isPairedWebClientWindow() ? (
+                <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
+              ) : null}
+            </>
+          ) : null}
+        </SettingsGroup>
+      ) : null}
       {isCustomEnabledTuiAgent('claude') ? (
         <AgentCacheTimerSection settings={settings} updateSettings={updateSettings} />
       ) : null}

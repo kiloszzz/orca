@@ -3,6 +3,9 @@ import { AccountsPane } from '../accounts/AccountsPane'
 import { getProviderAccountsOwnerKey } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
 import { AgentsPane } from '../agents/AgentsPane'
 import { AgentDefaultSurfaceSection } from '../agents/surfaces/AgentDefaultSurfaceSection'
+import { ChatBehaviorSetting } from '../chat/ChatBehaviorSetting'
+import { ChatNamingSetting } from '../chat/ChatNamingSetting'
+import { WorkspaceMemorySetting } from '../chat/WorkspaceMemorySetting'
 import { ComputerUsePane } from '../computer-use/ComputerUsePane'
 import { LinearAgentSkillPane } from '../skills/linear/LinearAgentSkillPane'
 import { OrchestrationPane } from '../orchestration/OrchestrationPane'
@@ -14,13 +17,19 @@ import { LOCAL_SETTINGS_HOST_SCOPE } from '../host-scope/settings-host-scope'
 import { wslHostDistroForTarget } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import {
+  CUSTOM_ENABLE_COMPUTER_USE,
+  CUSTOM_MERGE_CHAT_SETTINGS,
+  CUSTOM_SHOW_ORCHESTRATION_SETTINGS,
+  CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS
+} from '../../../../../shared/custom-build/custom-feature-profile'
 import { getSettingsHostServerName, type SettingsRenderContext } from './settings-render-context'
 
 export function renderAgentsSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
 ): React.JSX.Element {
-  const { model, navigation, terminal, view } = context
+  const { model, interactions, navigation, terminal, view } = context
   return (
     <SettingsSection
       id="agents"
@@ -30,11 +39,13 @@ export function renderAgentsSettingsSection(
         'Manage AI agents, set a default, and customize commands.'
       )}
       searchEntries={navigation.getSectionSearchEntries('agents')}
+      forceVisible={CUSTOM_MERGE_CHAT_SETTINGS && model.hasUnsavedChatPromptChanges}
     >
       {view.isSectionMounted('agents') ? (
         <div className="space-y-8">
           {/* A web page's server is set from a desktop; its caption names "this computer". */}
-          {model.showDesktopOnlySettings || model.settingsHostScope.target.kind === 'local' ? (
+          {!CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS &&
+          (model.showDesktopOnlySettings || model.settingsHostScope.target.kind === 'local') ? (
             <AgentDefaultSurfaceSection
               key={runtimeTargetEnvironmentId(model.settingsHostScope.target) ?? 'local'}
               settings={model.settings}
@@ -51,6 +62,32 @@ export function renderAgentsSettingsSection(
             wslDistros={terminal.localWindowsRuntimeCapabilities.wslDistros}
             wslCapabilitiesLoading={terminal.localWindowsRuntimeCapabilities.isLoading}
           />
+          {CUSTOM_MERGE_CHAT_SETTINGS ? (
+            <>
+              <ChatBehaviorSetting
+                settings={model.settings}
+                updateSettings={model.updateSettings}
+                hostScope={model.settingsHostScope}
+              />
+              {model.showDesktopOnlySettings ? (
+                <>
+                  <ChatNamingSetting
+                    key={model.sourceControlAiPromptDiscardSignal}
+                    settings={model.settings}
+                    updateSettings={model.updateSettings}
+                    writeSourceControlAiSettings={interactions.writeSourceControlAiSettingsOrThrow}
+                    onDirtyChange={model.setHasUnsavedChatPromptChanges}
+                    forceVisible={model.hasUnsavedChatPromptChanges}
+                  />
+                  <WorkspaceMemorySetting
+                    settings={model.settings}
+                    updateSettings={model.updateSettings}
+                    writeSourceControlAiSettings={interactions.writeSourceControlAiSettingsOrThrow}
+                  />
+                </>
+              ) : null}
+            </>
+          ) : null}
         </div>
       ) : null}
     </SettingsSection>
@@ -148,7 +185,10 @@ export function renderAccountsSettingsSection(
 export function renderOrchestrationSettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
+  if (!CUSTOM_SHOW_ORCHESTRATION_SETTINGS) {
+    return null
+  }
   const { model, navigation, view } = context
   return (
     <SettingsSection
@@ -195,17 +235,19 @@ export function renderDesktopCapabilitySettingsSections(
   const serverName = getSettingsHostServerName(model, t)
   return model.showDesktopOnlySettings ? (
     <>
-      <SettingsSection
-        id="computer-use"
-        title={t('auto.components.settings.Settings.3f3e11cb5d', 'Computer use')}
-        description={t(
-          'auto.components.settings.Settings.7118953f14',
-          'Enable agents to control any app on your computer.'
-        )}
-        searchEntries={navigation.getSectionSearchEntries('computer-use')}
-      >
-        {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
-      </SettingsSection>
+      {CUSTOM_ENABLE_COMPUTER_USE ? (
+        <SettingsSection
+          id="computer-use"
+          title={t('auto.components.settings.Settings.3f3e11cb5d', 'Computer use')}
+          description={t(
+            'auto.components.settings.Settings.7118953f14',
+            'Enable agents to control any app on your computer.'
+          )}
+          searchEntries={navigation.getSectionSearchEntries('computer-use')}
+        >
+          {view.isSectionMounted('computer-use') ? <ComputerUsePane /> : null}
+        </SettingsSection>
+      ) : null}
 
       <SettingsSection
         id="voice"

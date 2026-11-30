@@ -34,6 +34,7 @@ import { TerminalCustomShellInput } from './platform/TerminalCustomShellInput'
 import { SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
+import { CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS } from '../../../../../shared/custom-build/custom-feature-profile'
 
 type TerminalPaneProps = {
   hostScope?: SettingsHostScope
@@ -293,6 +294,7 @@ export function TerminalPane({
         gitBashAvailable={gitBashAvailable}
       />
     ) : null,
+    !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS &&
     matchesSettingsSearch(searchQuery, getTerminalRenderingSearchEntries()) ? (
       <TerminalRenderingSection
         key="rendering"
@@ -300,8 +302,9 @@ export function TerminalPane({
         updateSettings={updateSettings}
       />
     ) : null,
-    matchesSettingsSearch(searchQuery, getTerminalPaneInteractionSearchEntries()) ||
-    matchesSettingsSearch(searchQuery, getTerminalRightClickToPasteSearchEntry()) ? (
+    !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS &&
+    (matchesSettingsSearch(searchQuery, getTerminalPaneInteractionSearchEntries()) ||
+      matchesSettingsSearch(searchQuery, getTerminalRightClickToPasteSearchEntry())) ? (
       <TerminalInteractionSection
         key="pane-interaction"
         settings={settings}
@@ -312,15 +315,16 @@ export function TerminalPane({
     matchesSettingsSearch(searchQuery, getManageSessionsSearchEntries()) ? (
       <ManageSessionsSection key="manage-sessions" />
     ) : null,
-    matchesSettingsSearch(searchQuery, getTerminalAdvancedSearchEntries()) ||
-    (showWindowsPowerShellImplementation &&
-      matchesSettingsSearch(
-        searchQuery,
-        getTerminalWindowsPowershellImplementationSearchEntry()
-      )) ||
-    (isMac &&
-      (matchesSettingsSearch(searchQuery, getTerminalMacOptionSearchEntries()) ||
-        matchesSettingsSearch(searchQuery, getTerminalMacYenSearchEntries()))) ? (
+    !CUSTOM_SIMPLIFY_LOW_FREQ_SETTINGS &&
+    (matchesSettingsSearch(searchQuery, getTerminalAdvancedSearchEntries()) ||
+      (showWindowsPowerShellImplementation &&
+        matchesSettingsSearch(
+          searchQuery,
+          getTerminalWindowsPowershellImplementationSearchEntry()
+        )) ||
+      (isMac &&
+        (matchesSettingsSearch(searchQuery, getTerminalMacOptionSearchEntries()) ||
+          matchesSettingsSearch(searchQuery, getTerminalMacYenSearchEntries())))) ? (
       <TerminalAdvancedSection
         key="advanced"
         hostScope={hostScope}

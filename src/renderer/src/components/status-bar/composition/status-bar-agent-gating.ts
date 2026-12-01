@@ -6,6 +6,7 @@ import { CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS } from '../../../../../shared/custo
 const CLI_GATED_ITEMS: ReadonlySet<StatusBarItem> = new Set([
   'claude',
   'codex',
+  'antigravity',
   'kimi',
   'grok',
   'zcode',
@@ -15,6 +16,7 @@ const CLI_GATED_ITEMS: ReadonlySet<StatusBarItem> = new Set([
 const USAGE_STATUS_BAR_ITEMS: ReadonlySet<StatusBarItem> = new Set([
   'claude',
   'codex',
+  'antigravity',
   'opencode-go',
   'kimi',
   'minimax',

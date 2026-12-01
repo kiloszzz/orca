@@ -344,13 +344,8 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
     expect(chunks[2]).toContain('Step 11')
   })
 
-  it('applies synced host config on remote hosts even when default sourceControlAi template exists, and distills Antigravity over native ACP', async () => {
-    const captured: {
-      agent: string
-      taskKind?: string
-      model?: string
-      effort?: string
-    }[] = []
+  it('applies synced host config on remote hosts even when default sourceControlAi template exists, and distills Antigravity over headless agy -p with history cleanup', async () => {
+    const calls: { program: string; args: readonly string[]; input?: string }[] = []
     const { service } = createHarness({
       records: new Map([['session-a', makeRecord({ sessionId: 'session-a' })]]),
       // Mimics a remote SSH orcad host whose loaded settings have default empty actions.workspaceMemory.
@@ -367,30 +362,52 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
       }),
       readSessionChunks: async () => ({
         chunks: [
-          'User: Use Antigravity Hydrogen for workspace memory\nAssistant: Wired native ACP distillation for workspace memory.'
+          'User: Use Antigravity Hydrogen for workspace memory\nAssistant: Wired headless agy -p distillation for workspace memory.'
         ],
         throughSequence: 10
       }),
       runDistillation: (input, deps) =>
         runWorkspaceMemoryDistillation(input, {
           ...deps,
-          generateText: async (req) => {
-            captured.push({
-              agent: req.agent,
-              taskKind: req.taskKind,
-              model: req.model,
-              effort: req.effort
-            })
-            return JSON.stringify({
-              skip: false,
-              updates: [
-                {
-                  section: 'Decisions & Changes',
-                  op: 'add',
-                  text: 'Workspace memory distills via Antigravity ACP.'
-                }
-              ]
-            })
+          antigravityRuntime: {
+            resolveProgram: async () => ({ program: '/usr/local/bin/agy', env: {} }),
+            runCommand: async (spec) => {
+              calls.push({
+                program: spec.program,
+                args: spec.args ?? [],
+                input: typeof spec.input === 'string' ? spec.input : undefined
+              })
+              if (spec.args?.[0] === 'conversations') {
+                return { code: 0, signal: null, stdout: '', stderr: '', timedOut: false }
+              }
+              const payload = JSON.stringify({
+                skip: false,
+                updates: [
+                  {
+                    section: 'Decisions & Changes',
+                    op: 'add',
+                    text: 'Workspace memory distills via headless agy -p.'
+                  }
+                ]
+              })
+              return {
+                code: 0,
+                signal: null,
+                stdout: [
+                  JSON.stringify({ event: 'init', conversation_id: 'conv-ephemeral-1' }),
+                  JSON.stringify({
+                    event: 'result',
+                    result: {
+                      conversation_id: 'conv-ephemeral-1',
+                      status: 'SUCCESS',
+                      response: payload
+                    }
+                  })
+                ].join('\n'),
+                stderr: '',
+                timedOut: false
+              }
+            }
           }
         })
     })
@@ -411,14 +428,27 @@ describe('WorkspaceMemoryService state-machine and persistence invariants', () =
 
     const result = await service.distillNow('workspace-1', 'session-a')
     expect(result.status).toBe('updated')
-    expect(captured).toEqual([
-      {
-        agent: 'antigravity',
-        taskKind: 'raw',
-        model: 'gemini-4-hydrogen',
-        effort: 'high'
-      }
-    ])
-    expect(result.snapshot.content).toContain('Workspace memory distills via Antigravity ACP.')
+    expect(calls).toHaveLength(2)
+    expect(calls[0].program).toBe('/usr/local/bin/agy')
+    expect(calls[0].args).toEqual(
+      expect.arrayContaining([
+        '--print=',
+        '--input-format=stream-json',
+        '--output-format=stream-json',
+        '--disable-slash-commands',
+        '--sandbox',
+        '--model',
+        'gemini-4-hydrogen',
+        '--effort',
+        'high'
+      ])
+    )
+    expect(calls[0].input).toContain('"event":"user"')
+    expect(calls[1]).toEqual({
+      program: '/usr/local/bin/agy',
+      args: ['conversations', 'clean', '--yes', 'conv-ephemeral-1'],
+      input: undefined
+    })
+    expect(result.snapshot.content).toContain('Workspace memory distills via headless agy -p.')
   })
 })

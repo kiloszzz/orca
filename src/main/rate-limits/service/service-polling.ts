@@ -75,15 +75,18 @@ export abstract class RateLimitServicePolling extends RateLimitServiceFetchQueue
       codex: this.state.codex,
       'opencode-go': this.state.opencodeGo,
       kimi: this.state.kimi,
+      antigravity: this.state.antigravity,
       minimax: this.state.minimax,
       grok: this.state.grok,
       cursor: this.state.cursor,
       zcode: this.state.zcode,
       muse: this.state.muse
     }
-    // A hidden Muse meter keeps an idle snapshot, which must not force a full refresh on every focus.
+    // Hidden meters keep an idle snapshot, which must not force a full refresh on every focus.
+    const antigravityEnabled = this.antigravityUsageEnabledResolver?.() ?? true
     const museEnabled = this.museUsageEnabledResolver?.() ?? true
     return Object.entries(byProvider)
+      .filter(([provider]) => provider !== 'antigravity' || antigravityEnabled)
       .filter(([provider]) => provider !== 'muse' || museEnabled)
       .filter(([provider]) => provider !== 'claude' || this.isClaudeOAuthUsageEnabled())
       .map(([provider, limits]) => ({

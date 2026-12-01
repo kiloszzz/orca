@@ -49,11 +49,14 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
       miniMaxGeneration,
       zcodeConfigChanged,
       zcodeGeneration,
+      antigravityGeneration,
+      antigravityFetchGated,
       claudeFetchGated,
       results: [claudeResult, codexResult, opencodeGoResult, kimiResult, miniMaxResult],
       grokResultPromise,
       cursorResultPromise,
-      zcodeResultPromise
+      zcodeResultPromise,
+      antigravityResultPromise
     } = prepared
     if (signal.aborted) {
       return
@@ -195,10 +198,11 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
 
     // Bind the gate to the Codex reading this cycle published before other providers settle.
     const codexReading = this.state.codex
-    const [grokSettled, cursorSettled, zcodeSettled] = await Promise.all([
+    const [grokSettled, cursorSettled, zcodeSettled, antigravitySettled] = await Promise.all([
       grokResultPromise,
       cursorResultPromise,
-      zcodeResultPromise
+      zcodeResultPromise,
+      antigravityResultPromise
     ])
     if (signal.aborted) {
       return
@@ -206,6 +210,13 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
     const grok = settleSiblingProviderResult('grok', grokSettled)
     const cursor = settleSiblingProviderResult('cursor', cursorSettled)
     const settledZcode = settleSiblingProviderResult('zcode', zcodeSettled)
+    const antigravity = settleSiblingProviderResult('antigravity', antigravitySettled)
+    const shouldApplyAntigravity =
+      !antigravityFetchGated && antigravityGeneration === this.antigravityFetchGeneration
+    const antigravityAccountChanged = hasKnownProvenanceChange(
+      previousState.antigravity,
+      antigravity
+    )
     const zcode = isZcodeUsageCredentialCurrent(settledZcode)
       ? settledZcode
       : {
@@ -230,8 +241,16 @@ export abstract class RateLimitServiceFullCycleApplication extends RateLimitServ
     if (shouldApplyZcode) {
       this.trackActiveFailureStreak('zcode', zcode)
     }
+    if (shouldApplyAntigravity) {
+      this.trackActiveFailureStreak('antigravity', antigravity)
+    }
     this.updateState({
       ...this.state,
+      antigravity: !shouldApplyAntigravity
+        ? this.state.antigravity
+        : antigravityAccountChanged
+          ? antigravity
+          : this.applyStalePolicy(antigravity, previousState.antigravity),
       grok: this.applyStalePolicy(grok, previousState.grok),
       cursor: cursorAccountChanged ? cursor : this.applyStalePolicy(cursor, previousState.cursor),
       zcode: !shouldApplyZcode

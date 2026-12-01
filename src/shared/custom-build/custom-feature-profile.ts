@@ -11,7 +11,8 @@ export const CUSTOM_ENABLED_TUI_AGENTS = [
 ] as const satisfies readonly TuiAgent[]
 
 export const CUSTOM_ENABLED_RATE_LIMIT_PROVIDERS = [
-  'codex'
+  'codex',
+  'antigravity'
 ] as const satisfies readonly CustomRateLimitProvider[]
 
 export type CustomReviewProvider = 'github' | 'gitlab' | 'bitbucket' | 'azuredevops' | 'gitea'

@@ -10,6 +10,7 @@ import { fetchActiveClaudeRateLimits } from '../providers/claude/claude-active-u
 import { fetchCodexRateLimits } from '../providers/codex/codex-fetcher'
 import { fetchKimiRateLimits } from '../providers/kimi/kimi-fetcher'
 import { RateLimitService } from './rate-limit-service'
+import { MIN_REFETCH_MS } from './service-types'
 
 const { unavailable } = vi.hoisted(() => ({
   unavailable:
@@ -50,6 +51,9 @@ vi.mock('../providers/cursor/cursor-auth', () => ({
 }))
 vi.mock('../providers/zcode/zcode-usage-fetcher', () => ({
   fetchZcodeRateLimits: unavailable('zcode')
+}))
+vi.mock('../providers/antigravity/antigravity-usage-fetcher', () => ({
+  fetchAntigravityRateLimits: unavailable('antigravity')
 }))
 vi.mock('../providers/muse/muse-usage-fetcher', () => ({
   fetchMuseRateLimits: unavailable('muse')
@@ -111,39 +115,49 @@ it('publishes local usage without a window activation and limits repeated owner 
   try {
     expect((await service.refresh()).codex?.session?.usedPercent).toBe(10)
 
+    const step = MIN_REFETCH_MS + 60_000
+    const t1 = start + step
     usedPercent = 60
-    vi.setSystemTime(start + 360_000)
+    vi.setSystemTime(t1)
     await expect(service.refreshOnOwnerReturn()).resolves.toBeUndefined()
     expect((await service.getState()).codex?.session?.usedPercent).toBe(60)
     await vi.waitFor(() => expect(published?.codex?.session?.usedPercent).toBe(60))
 
     usedPercent = 80
     // An unwatched return stamps the interval while leaving the stale reading eligible for refresh.
+    const t2 = t1 + step
     focused = false
-    vi.setSystemTime(start + 720_000)
+    vi.setSystemTime(t2)
     await service.refreshOnOwnerReturn()
     focused = true
-    vi.setSystemTime(start + 780_000)
+    vi.setSystemTime(t2 + 60_000)
     await service.refreshOnOwnerReturn()
     expect((await service.getState()).codex?.session?.usedPercent).toBe(60)
 
-    vi.setSystemTime(start + 1_020_000)
+    const t4 = t2 + MIN_REFETCH_MS
+    vi.setSystemTime(t4)
     await service.refreshOnOwnerReturn()
     expect((await service.getState()).codex?.session?.usedPercent).toBe(80)
 
     usedPercent = 90
     focused = false
-    vi.setSystemTime(start + 1_680_000)
+    vi.setSystemTime(t4 + step + MIN_REFETCH_MS)
     await service.refreshOnOwnerReturn()
     focused = true
-    vi.setSystemTime(start + 1_380_000)
+    const t6 = t4 + step
+    vi.setSystemTime(t6)
     await service.refreshOnOwnerReturn()
     expect((await service.getState()).codex?.session?.usedPercent).toBe(90)
 
     usedPercent = 95
-    vi.setSystemTime(start + 1_680_000)
+    vi.setSystemTime(t6 + MIN_REFETCH_MS)
     await service.refreshOnOwnerReturn()
     expect((await service.getState()).codex?.session?.usedPercent).toBe(95)
+
+    // Manual refresh bypasses the 30-minute automatic refetch cooldown immediately.
+    usedPercent = 99
+    vi.setSystemTime(t6 + MIN_REFETCH_MS + 1_000)
+    expect((await service.refresh()).codex?.session?.usedPercent).toBe(99)
   } finally {
     service.stop()
   }

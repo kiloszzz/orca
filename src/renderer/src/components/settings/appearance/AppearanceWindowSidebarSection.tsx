@@ -52,6 +52,7 @@ type AppearanceWindowSidebarSectionProps = {
 const USAGE_INTERACTION_ITEMS = new Set<StatusBarItem>([
   'claude',
   'codex',
+  'antigravity',
   'opencode-go',
   'kimi',
   'minimax',

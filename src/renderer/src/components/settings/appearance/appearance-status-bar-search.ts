@@ -1,7 +1,10 @@
-import type { StatusBarItem } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { translate } from '@/i18n/i18n'
 import { translateSearchKeyword } from '../search/settings-search-keywords'
+import {
+  getAntigravityStatusBarToggleSearchEntry,
+  type StatusBarToggleSearchEntry
+} from './appearance-status-bar-antigravity-toggle-search'
 import { getMiniMaxStatusBarToggleSearchEntry } from './appearance-status-bar-minimax-toggle-search'
 import { getGrokStatusBarToggleSearchEntry } from './appearance-status-bar-grok-toggle-search'
 import { getCursorStatusBarToggleSearchEntry } from './appearance-status-bar-cursor-toggle-search'
@@ -9,14 +12,6 @@ import { getZcodeStatusBarToggleSearchEntry } from './appearance-status-bar-zcod
 import { getMuseStatusBarToggleSearchEntry } from './appearance-status-bar-muse-toggle-search'
 import { getGitBlameStatusBarToggleSearchEntry } from './appearance-status-bar-git-blame-toggle-search'
 import { isCustomEnabledStatusBarItem } from '../../status-bar/composition/status-bar-agent-gating'
-
-type StatusBarToggleSearchEntry = {
-  id: StatusBarItem
-  title: string
-  description: string
-  keywords: string[]
-  toggleDescription: string
-}
 
 export const getStatusBarToggles = createLocalizedCatalog(
   (): readonly StatusBarToggleSearchEntry[] =>
@@ -98,6 +93,7 @@ export const getStatusBarToggles = createLocalizedCatalog(
             'Show Codex token and cost usage for the active workspace.'
           )
         },
+        getAntigravityStatusBarToggleSearchEntry(),
         {
           id: 'opencode-go',
           title: translate(

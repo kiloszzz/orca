@@ -67,6 +67,7 @@ export type ZcodePlanResolvedConfig = {
 }
 
 export type ClaudeOAuthUsageEnabledResolver = () => boolean
+export type AntigravityUsageEnabledResolver = () => boolean
 export type MuseUsageEnabledResolver = () => boolean
 export type ActiveRateLimitProvider = ProviderRateLimits['provider']
 export type ActiveProviderState = {
@@ -78,11 +79,11 @@ export type ActiveWindowRefreshPlan =
   | { kind: 'full' }
   | { kind: 'providers'; providers: ActiveRateLimitProvider[] }
 
-// Informational Claude quota has a tight endpoint budget; prefer recent snapshots to 429s.
-export const DEFAULT_POLL_MS = 15 * 60 * 1000
+// Default to 30-minute automatic polling and focus refetch cooldown; manual refresh stays immediate.
+export const DEFAULT_POLL_MS = 30 * 60 * 1000
 export const MIN_POLL_MS = 30 * 1000 // Bound renderer input to avoid tight polling loops.
 export const MAX_POLL_MS = 2_147_483_647 // Max safe setInterval delay before Node clamps back to 1ms.
-export const MIN_REFETCH_MS = 5 * 60 * 1000
+export const MIN_REFETCH_MS = 30 * 60 * 1000
 export const ACTIVE_FAILURE_REFETCH_MS = MIN_POLL_MS
 // Back off persistent failures up to poll cadence instead of repeatedly hitting the 30s floor.
 export const MAX_ACTIVE_FAILURE_REFETCH_MS = DEFAULT_POLL_MS
@@ -93,7 +94,7 @@ export const INDIVIDUALLY_REFRESHABLE_PROVIDERS: ReadonlySet<ActiveRateLimitProv
   'codex',
   'grok'
 ])
-export const STALE_THRESHOLD_MS = 30 * 60 * 1000
+export const STALE_THRESHOLD_MS = 60 * 60 * 1000
 // 429 Retry-After and an idle Claude login's lapsed token outlast generic expiry; keep informational quota visible.
 export const LONG_STALE_THRESHOLD_MS = 24 * 60 * 60 * 1000
 // Deduplicate identical per-turn live posts to avoid renderer push floods.
@@ -109,6 +110,7 @@ export type InternalRateLimitState = {
   codex: ProviderRateLimits | null
   opencodeGo: ProviderRateLimits | null
   kimi: ProviderRateLimits | null
+  antigravity: ProviderRateLimits | null
   minimax: ProviderRateLimits | null
   grok: ProviderRateLimits | null
   cursor: ProviderRateLimits | null

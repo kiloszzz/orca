@@ -1,5 +1,6 @@
 import { ZCODE_PLAN_SITE_BASE_URLS } from '../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
 import { isCustomEnabledRateLimitProvider } from '../../../shared/custom-build/custom-feature-profile'
+import { prepareAntigravityUsageFetch } from './service-antigravity-usage-fetch'
 import { RateLimitServiceFetchPolicy } from './service-fetch-policy'
 import {
   EMPTY_MINIMAX_CONFIG_RESULT,
@@ -110,6 +111,7 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
       this.zcodeFetchGeneration += 1
     }
     const zcodeGeneration = this.zcodeFetchGeneration
+    const antigravityGeneration = this.antigravityFetchGeneration
     const zcodePlanCredential = zcodePlanApiKey
       ? {
           apiKey: zcodePlanApiKey,
@@ -121,6 +123,16 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
       current: ProviderRateLimits | null,
       reset = false
     ) => (enabled(provider) ? this.withFetchingStatus(reset ? null : current, provider) : current)
+    const antigravityFetch = prepareAntigravityUsageFetch({
+      signal,
+      enabledByMeter: this.antigravityUsageEnabledResolver?.() ?? true,
+      force: options?.force,
+      shouldSkipAutomated: this.shouldSkipAutomatedFetch('antigravity', previousState.antigravity),
+      previous: previousState.antigravity,
+      target: this.antigravityFetchTarget,
+      networkProxySettings: this.networkProxySettingsResolver?.(),
+      withFetching: (current) => this.withFetchingStatus(current, 'antigravity')
+    })
     this.updateState({
       ...previousState,
       claude: enabled('claude')
@@ -131,6 +143,7 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
         : this.withFetchingStatus(previousState.codex, 'codex'),
       opencodeGo: fetching('opencode-go', previousState.opencodeGo, opencodeConfigChanged),
       kimi: fetching('kimi', previousState.kimi),
+      antigravity: antigravityFetch.stateAtStart,
       minimax: fetching('minimax', previousState.minimax, miniMaxConfigChanged),
       grok: fetching('grok', previousState.grok),
       cursor: fetching('cursor', previousState.cursor),
@@ -280,11 +293,14 @@ export abstract class RateLimitServiceFullCyclePreparation extends RateLimitServ
       miniMaxGeneration,
       zcodeConfigChanged,
       zcodeGeneration,
+      antigravityGeneration,
+      antigravityFetchGated: antigravityFetch.gated,
       claudeFetchGated,
       results: [claudeResult, codexResult, opencodeGoResult, kimiResult, miniMaxResult],
       grokResultPromise,
       cursorResultPromise,
-      zcodeResultPromise
+      zcodeResultPromise,
+      antigravityResultPromise: antigravityFetch.promise
     }
   }
 }

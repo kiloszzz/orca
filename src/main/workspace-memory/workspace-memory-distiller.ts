@@ -14,7 +14,7 @@ import {
   resolveExplicitWorkspaceMemoryAgent,
   type WorkspaceMemorySettingsInput
 } from '../../shared/workspace-memory/workspace-memory-types'
-import type { StructuredAgentSessionAdapter } from '../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
+import type { NetworkProxySettings } from '../../shared/network/network-proxy'
 import { runGenerationRequest } from '../text-generation/agent-generation-request'
 import { resolveCommitMessageSettings as resolveTextGenerationParams } from '../text-generation/commit-message-text-generation'
 import {
@@ -23,7 +23,10 @@ import {
 } from '../text-generation/execution/commit-message-agent-environment'
 import { spawnSourceControlAgent } from '../text-generation/execution/source-control-agent-launch'
 import { cancelLocalGeneration } from '../text-generation/execution/source-control-generation-lanes'
-import { runAntigravityWorkspaceMemoryDistillation } from './workspace-memory-antigravity-distill'
+import {
+  runAntigravityWorkspaceMemoryDistillation,
+  type AntigravityHeadlessRuntime
+} from './workspace-memory-antigravity-distill'
 import { isSubstantiveDistillTranscript } from './workspace-memory-transcript'
 
 const DISTILL_TIMEOUT_MS = 180_000
@@ -46,9 +49,10 @@ export type WorkspaceMemoryDistillExecutionOutcome =
 
 export type WorkspaceMemoryDistillerDeps = {
   getSettings: () => Parameters<typeof resolveTextGenerationParams>[0] &
-    WorkspaceMemorySettingsInput
+    WorkspaceMemorySettingsInput &
+    NetworkProxySettings
   getAgentEnvResolvers: () => CommitMessageAgentEnvironmentResolvers | undefined
-  generateText?: StructuredAgentSessionAdapter['generateText']
+  antigravityRuntime?: AntigravityHeadlessRuntime
 }
 
 function finalizeWorkspaceMemoryDistillOutput(
@@ -102,7 +106,7 @@ export async function runWorkspaceMemoryDistillation(
       signal: input.signal,
       timeoutMs: DISTILL_TIMEOUT_MS,
       settings,
-      generateText: deps.generateText,
+      runtime: deps.antigravityRuntime,
       finalize: finalizeWorkspaceMemoryDistillOutput
     })
   }

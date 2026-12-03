@@ -25,6 +25,23 @@ type RenameStructuredChatDialogProps = {
   onSubmit: (name: string) => Promise<boolean>
 }
 
+async function submitRenameDialog(
+  onSubmit: (name: string) => Promise<boolean>,
+  value: string,
+  onOpenChange: (open: boolean) => void,
+  setSubmitting: (submitting: boolean) => void
+): Promise<void> {
+  setSubmitting(true)
+  try {
+    const saved = await onSubmit(value)
+    if (saved) {
+      onOpenChange(false)
+    }
+  } finally {
+    setSubmitting(false)
+  }
+}
+
 export function RenameStructuredChatDialog({
   open,
   currentName,
@@ -50,15 +67,7 @@ export function RenameStructuredChatDialog({
     if (submitting) {
       return
     }
-    setSubmitting(true)
-    try {
-      const saved = await onSubmit(value)
-      if (saved) {
-        onOpenChange(false)
-      }
-    } finally {
-      setSubmitting(false)
-    }
+    await submitRenameDialog(onSubmit, value, onOpenChange, setSubmitting)
   }
 
   return (

@@ -3,7 +3,8 @@ import {
   computeWorkspaceMemoryDiff,
   countWorkspaceMemoryLines,
   formatWorkspaceMemoryFirstTurnPreamble,
-  formatWorkspaceMemoryUpdatePreamble
+  formatWorkspaceMemoryUpdatePreamble,
+  neutralizeEmbeddedSlashCommands
 } from './workspace-memory-diff'
 import {
   applyWorkspaceMemoryUpdates,
@@ -146,6 +147,40 @@ describe('workspace memory deterministic line-fact diff', () => {
     expect(preamble).toContain('Workspace Memory')
     expect(preamble).toContain('- Ship memory')
     expect(preamble.endsWith('---\n')).toBe(true)
+  })
+
+  it('neutralizes embedded slash commands in memory preambles while preserving paths and URLs', () => {
+    const rawMemory = [
+      '## Decisions & Changes',
+      '- 支持 /compact（session/prompt("/compact")、`/plan`、/goal、/usage、/btw）',
+      '- 路径 /usr/local/bin/orca 与 https://example.com/compact 保持原样'
+    ].join('\n')
+
+    const firstTurn = formatWorkspaceMemoryFirstTurnPreamble(rawMemory)
+    expect(firstTurn).toContain(
+      '- 支持 /\u2060compact（session/prompt("/\u2060compact")、`/\u2060plan`、/\u2060goal、/\u2060usage、/\u2060btw）'
+    )
+    expect(firstTurn).toContain('/usr/local/bin/orca')
+    expect(firstTurn).toContain('https://example.com/compact')
+    expect(neutralizeEmbeddedSlashCommands(firstTurn)).toBe(firstTurn)
+
+    const delta = computeWorkspaceMemoryDiff(
+      '## Decisions & Changes\n- 旧记录 /compact',
+      '## Decisions & Changes\n- 新记录 `/compact`'
+    )
+    expect(delta.kind).toBe('delta')
+    if (delta.kind !== 'delta') {
+      throw new Error('expected delta')
+    }
+    const deltaPreamble = formatWorkspaceMemoryUpdatePreamble(delta)
+    expect(deltaPreamble).toContain('- 新记录 `/\u2060compact`')
+    expect(deltaPreamble).toContain('- 旧记录 /\u2060compact')
+
+    const fullPreamble = formatWorkspaceMemoryUpdatePreamble({
+      kind: 'full',
+      text: '## Active Work\n- 用 /plan 规划'
+    })
+    expect(fullPreamble).toContain('- 用 /\u2060plan 规划')
   })
 })
 

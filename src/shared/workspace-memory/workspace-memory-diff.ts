@@ -155,6 +155,14 @@ function formatFactLines(entries: readonly WorkspaceMemoryFactLine[]): string {
     .join('\n')
 }
 
+// Insert Word Joiner after `/` in embedded `/command` tokens so CLI engines (`agy acp`) do not treat memory notes as slash commands.
+export function neutralizeEmbeddedSlashCommands(text: string): string {
+  return text.replace(
+    /(?<![A-Za-z0-9_.:/\\-])\/([a-z][a-z0-9_-]{1,31})(?![A-Za-z0-9_./\\-])/g,
+    '/\u2060$1'
+  )
+}
+
 export function formatWorkspaceMemoryFirstTurnPreamble(memoryText: string): string {
   const trimmed = memoryText.trim()
   if (!trimmed) {
@@ -163,7 +171,7 @@ export function formatWorkspaceMemoryFirstTurnPreamble(memoryText: string): stri
   return [
     '[Workspace Memory — shared context from prior sessions in this workspace. Consult as background notes; the user’s current message and current files on disk always take precedence.]',
     '',
-    trimmed,
+    neutralizeEmbeddedSlashCommands(trimmed),
     '',
     '---',
     ''
@@ -177,7 +185,7 @@ export function formatWorkspaceMemoryUpdatePreamble(
     return [
       '[Workspace Memory Updated — shared workspace memory changed outside this session. Latest snapshot follows; treat as background notes below the user’s current message.]',
       '',
-      diff.text,
+      neutralizeEmbeddedSlashCommands(diff.text),
       '',
       '---',
       ''
@@ -187,10 +195,10 @@ export function formatWorkspaceMemoryUpdatePreamble(
     '[Workspace Memory Updated — shared workspace memory changed outside this session since your last view. Treat as background notes below the user’s current message.]'
   ]
   if (diff.added.length > 0) {
-    blocks.push('', 'Added:', formatFactLines(diff.added))
+    blocks.push('', 'Added:', neutralizeEmbeddedSlashCommands(formatFactLines(diff.added)))
   }
   if (diff.removed.length > 0) {
-    blocks.push('', 'Removed:', formatFactLines(diff.removed))
+    blocks.push('', 'Removed:', neutralizeEmbeddedSlashCommands(formatFactLines(diff.removed)))
   }
   blocks.push('', '---', '')
   return blocks.join('\n')

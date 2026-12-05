@@ -15,8 +15,16 @@ import {
   BROWSER_DROP_FILES_RUNTIME_CAPABILITY,
   BROWSER_HEADLESS_RUNTIME_CAPABILITY,
   BROWSER_IDENTITY_RUNTIME_CAPABILITY,
+  BROWSER_RUNTIME_CAPABILITIES,
   BROWSER_TAB_CREATE_KNOWN_ID_RUNTIME_CAPABILITY
 } from '../../../shared/browser/runtime/browser-runtime-capabilities'
+import { BOT_RUNTIME_CAPABILITIES } from '../../../shared/bot-runtime-capabilities'
+import {
+  CUSTOM_ENABLE_BOTS,
+  CUSTOM_ENABLE_MANAGED_BROWSER,
+  CUSTOM_ENABLE_MOBILE_EMULATOR
+} from '../../../shared/custom-build/custom-feature-profile'
+import { EMULATOR_RUNTIME_CAPABILITIES } from '../../../shared/remote-runtime/protocol/emulator-runtime-capabilities'
 import { orcaAccountRuntimeCapabilities } from '../../orca-profiles/orca-server-sign-in-slot'
 import { googleRuntimeCapabilities } from '../../google/google-connect-slot'
 import {
@@ -82,6 +90,13 @@ import { supportsDurableTerminalPromptDelivery } from '../terminal/input/durable
 import { RuntimeWorkspaceChangeEvents } from '../workspaces/catalog/runtime-workspace-change-events'
 import { BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY } from '../../../shared/bots/bot-item-version-capability'
 
+// Withhold capabilities whose RPC handlers are pruned in custom builds so peers never probe missing methods.
+const DISABLED_CUSTOM_CAPABILITIES = new Set<string>([
+  ...(CUSTOM_ENABLE_MANAGED_BROWSER ? [] : BROWSER_RUNTIME_CAPABILITIES),
+  ...(CUSTOM_ENABLE_MOBILE_EMULATOR ? [] : EMULATOR_RUNTIME_CAPABILITIES),
+  ...(CUSTOM_ENABLE_BOTS ? [] : BOT_RUNTIME_CAPABILITIES)
+])
+
 export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEvents {
   /** Graph readiness alone, for the small liveness probe a restarting CLI polls. */
   getGraphStatus(): RuntimeStatus['graphStatus'] {
@@ -91,15 +106,19 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
   getStatus(): RuntimeStatus {
     // Advertise screencast for renderer/offscreen backends; headless ownership prevents client-local fallback.
     const hasRenderer = Boolean(this.hasAuthoritativeWindow())
-    const hasOffscreen = !hasRenderer && Boolean(this.offscreenBrowserBackend)
-    const hasHeadlessCommands = runtimeBrowserCommandsFactoryIsHeadless()
-    const canBrowse = hasRenderer || hasOffscreen
-    const canHostClientPages = runtimeBrowserCommandsFactorySupportsClientHosting()
+    const hasOffscreen =
+      CUSTOM_ENABLE_MANAGED_BROWSER && !hasRenderer && Boolean(this.offscreenBrowserBackend)
+    const hasHeadlessCommands =
+      CUSTOM_ENABLE_MANAGED_BROWSER && runtimeBrowserCommandsFactoryIsHeadless()
+    const canBrowse = CUSTOM_ENABLE_MANAGED_BROWSER && (hasRenderer || hasOffscreen)
+    const canHostClientPages =
+      CUSTOM_ENABLE_MANAGED_BROWSER && runtimeBrowserCommandsFactorySupportsClientHosting()
     // TEMPORARY compatibility field: older clients otherwise re-probe WSL capabilities indefinitely.
     const windowsProcessStartTimeAvailable =
       process.platform === 'win32' && isWindowsProcessStartTimeAvailable()
     const capabilities: NonNullable<RuntimeStatus['capabilities']> = RUNTIME_CAPABILITIES.filter(
       (capability) =>
+        !DISABLED_CUSTOM_CAPABILITIES.has(capability) &&
         // The browser engine (an orcad's sidecar app may be older) holds the profiles these clear.
         ((capability !== BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY &&
           capability !== BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY) ||
@@ -126,12 +145,17 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
         (capability !== MOBILE_HOST_ACCOUNT_SIGN_IN_RUNTIME_CAPABILITY ||
           hostAccountSignInRunsOn(process.platform))
     )
-    capabilities.push(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)
+    if (CUSTOM_ENABLE_BOTS) {
+      capabilities.push(BOTS_ITEM_SET_VERSION_RUNTIME_CAPABILITY)
+    }
     if (hasOffscreen || hasHeadlessCommands) {
       capabilities.push(BROWSER_HEADLESS_RUNTIME_CAPABILITY)
     }
     // Only initialized identity stores can serve this process-wide, pre-ready mode; orcad serves its engine's.
-    if (isBrowserIdentityModeStoreInitialized() || runtimeBrowserEngineIdentity()) {
+    if (
+      CUSTOM_ENABLE_MANAGED_BROWSER &&
+      (isBrowserIdentityModeStoreInitialized() || runtimeBrowserEngineIdentity())
+    ) {
       capabilities.push(BROWSER_IDENTITY_RUNTIME_CAPABILITY)
     }
     // Only the daemon inside a distro can receive that distro's projects.
@@ -160,14 +184,16 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       capabilities.push(BROWSER_TAB_PROFILE_SWITCH_RUNTIME_CAPABILITY)
     }
     capabilities.push(...orcaAccountRuntimeCapabilities())
-    capabilities.push(...googleRuntimeCapabilities())
+    if (CUSTOM_ENABLE_BOTS) {
+      capabilities.push(...googleRuntimeCapabilities())
+    }
     if (getManagedServerActions()) {
       capabilities.push(MANAGED_SERVER_RUNTIME_CAPABILITY, MANAGED_SERVER_MOBILE_RUNTIME_CAPABILITY)
     }
     if (getRecipeVmWaker()) {
       capabilities.push(HOST_RECIPE_VM_WAKE_CAPABILITY)
     }
-    if (isDesktopBrowserBridgeHostEnabled()) {
+    if (CUSTOM_ENABLE_MANAGED_BROWSER && isDesktopBrowserBridgeHostEnabled()) {
       capabilities.push(DESKTOP_BROWSER_BRIDGE_RUNTIME_CAPABILITY)
     }
     capabilities.push(...darkSwitchRuntimeCapabilities())
@@ -176,7 +202,10 @@ export abstract class OrcaRuntimeWithGetStatus extends RuntimeWorkspaceChangeEve
       capabilities.push(MOBILE_WEB_BUNDLE_CAPABILITY)
     }
     // Report the actual failure so operators are not told to fix already-correct configuration.
-    const cause = canBrowse || hasHeadlessCommands ? null : runtimeBrowserUnavailableCause()
+    const cause =
+      !CUSTOM_ENABLE_MANAGED_BROWSER || canBrowse || hasHeadlessCommands
+        ? null
+        : runtimeBrowserUnavailableCause()
     const degradations: RuntimeDegradation[] = cause
       ? [
           {

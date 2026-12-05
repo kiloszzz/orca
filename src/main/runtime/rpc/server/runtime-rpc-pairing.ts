@@ -23,6 +23,7 @@ import { getHostDisplayLabelOverrides } from '../../../../shared/execution-host/
 import { DELEGATED_PHONE_NAME_MAX_CHARS } from '../../../../shared/remote-runtime/pairing/delegated-mobile-device-contract'
 import { allocateTerminalSubscriptionStreamId } from '../methods/terminal/terminal-subscription-stream-id'
 import { isStructuredNativeChatDefaultFor } from '../methods/structured-sessions/structured-agent-session-policy'
+import { CUSTOM_ENABLE_MANAGED_BROWSER } from '../../../../shared/custom-build/custom-feature-profile'
 import {
   createWebClientUrl,
   DEVICE_REGISTRY_UNAVAILABLE_GUIDANCE,
@@ -120,7 +121,10 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
               ? 'local-only'
               : 'automatic',
           prepareBrowserHost: async (host) => {
-            if (this.runtime.getStatus().capabilities?.includes('browser.screencast.v1')) {
+            if (
+              CUSTOM_ENABLE_MANAGED_BROWSER &&
+              this.runtime.getStatus().capabilities?.includes('browser.screencast.v1')
+            ) {
               const placement = await hosts.prepareBrowserHost?.(
                 host,
                 this.runtime.requireStore().getSettings().browserClientHostedRemoteEnabled !== false

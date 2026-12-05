@@ -4,6 +4,7 @@ import {
   BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY,
   BROWSER_SCREENCAST_RUNTIME_CAPABILITY
 } from '../../../shared/browser/runtime/browser-runtime-capabilities'
+import { CUSTOM_ENABLE_MANAGED_BROWSER } from '../../../shared/custom-build/custom-feature-profile'
 import { COMPRESSED_FRAMES_CLIENT_CAPABILITY } from '../../../shared/remote-runtime/e2ee/paired-e2ee-compressed-frame'
 import { RUNTIME_COMMIT_MESSAGE_HOST_KEY_PREFIX } from '../../../shared/source-control/ai/generation/commit-message-host-key'
 import {
@@ -41,6 +42,9 @@ export function relayedPhoneCapabilities(capabilities: readonly string[]): reado
   const forwarded = capabilities.filter(
     (capability) => capability !== COMPRESSED_FRAMES_CLIENT_CAPABILITY
   )
+  if (!CUSTOM_ENABLE_MANAGED_BROWSER) {
+    return forwarded
+  }
   return forwarded.includes(BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY)
     ? forwarded
     : [...forwarded, BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY]
@@ -248,6 +252,7 @@ export class RelayedPhoneReplies {
     const result = parsed.result
     let rewritten = false
     if (
+      CUSTOM_ENABLE_MANAGED_BROWSER &&
       open?.browserScreencast?.() &&
       parsed.ok === true &&
       isRecord(result) &&

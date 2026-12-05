@@ -15,6 +15,7 @@ import {
 } from '../../../shared/browser/screencast/browser-screencast-protocol'
 import { COMPRESSED_FRAMES_CLIENT_CAPABILITY } from '../../../shared/remote-runtime/e2ee/paired-e2ee-compressed-frame'
 import { BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY } from '../../../shared/browser/runtime/browser-runtime-capabilities'
+import { CUSTOM_ENABLE_MANAGED_BROWSER } from '../../../shared/custom-build/custom-feature-profile'
 import {
   declareRelayedPhoneCapabilities,
   RelayedPhoneReplies,
@@ -69,7 +70,7 @@ describe('relayed phone capabilities', () => {
 
     expect(relayedPhoneCapabilities(phone)).toEqual([
       'agent-session.turn-item.v1',
-      BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY
+      ...(CUSTOM_ENABLE_MANAGED_BROWSER ? [BROWSER_CLIENT_HOST_RUNTIME_CAPABILITY] : [])
     ])
     expect(JSON.parse(declareRelayedPhoneCapabilities(update)).params.clientCapabilities).toEqual(
       relayedPhoneCapabilities(phone)
